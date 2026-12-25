@@ -20,3 +20,142 @@ Noticed by reading, not by running:
 - `sim/wb.py` is hard-wired to DATAC3 packet sizes, so it can't test six-carrier yet.
 
 refs: handoff/HANDOFF.md · handoff/docs/wideband-datac3-findings.md · handoff/sim/wb.py:decode · ground rules `suspect wideband results`, `settled vs proposed`
+
+<!-- dnote:entry 2026-12-25.72886586
+timestamp: 2026-12-25T15:14:46-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "public UberSDR receivers stream up to 192 kHz IQ, wide enough to test on real bands"
+-->
+## 2026-12-25.72886586 · [finding] · public UberSDR receivers stream up to 192 kHz IQ, wide enough to test on real bands · e88af50
+
+Public UberSDR receivers stream raw IQ over the internet at up to 192 kHz (384 kHz on one), free and without an account, so the whole-band idea can be tested on real spectrum without owning an SDR.
+
+As of 2026-12-25 the directory listed 81 receivers: all offer 48 kHz, 8 offer 96, 4 offer 192. K3GMQ (Buckingham, PA) is the only US one at 192 kHz; DIG647 (Germany) offers 384. KiwiSDR, which the ham_game project uses, gives 12 kHz of IQ (20.25 on some).
+
+- 48 kHz covers any one US automatic segment except 10 m (28.120-28.189).
+- Volunteers run these: keep to one or two streams per receiver.
+- 48 kHz IQ takes about 0.7 GB per stream per hour, 192 kHz about 2.8.
+- The recorder is a Go program with its own compression, so we build it rather than reimplement it.
+
+refs: explore/setup.sh · explore/survey.sh · explore/bands.py:receivers · https://instances.ubersdr.org/api/instances
+
+<!-- dnote:entry 2026-12-25.72887251
+timestamp: 2026-12-25T15:14:47-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "40 m is open all day at K3GMQ, 20 m by day, 80 m overnight"
+-->
+## 2026-12-25.72887251 · [finding] · 40 m is open all day at K3GMQ, 20 m by day, 80 m overnight · e88af50
+
+At K3GMQ (Pennsylvania), 40 m is strong at every hour, 20 m leads from about 9 am to 4 pm EST, and 80 m joins 40 m overnight. 15 m and 17 m are usable around midday; 10, 12 and 60 m were mostly weak.
+
+Measured as the receiver's own ft8_snr figure, hourly medians over 2026-12-20 to 12-24. It shows signals reaching that receiver, not that any particular path is open, and it is one winter week at one site.
+
+UberSDR receivers keep this history themselves in 10-minute steps, so conditions for any past day can be looked up without recording. All nine US automatic segments in explore/bands.py were checked against 47 CFR 97.221(b).
+
+refs: explore/bands.py:day · explore/bands.py:AUTO
+
+<!-- dnote:entry 2026-12-25.72887840
+timestamp: 2026-12-25T15:14:47-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "blind sync search finds real FT8, FT4 and WSPR across 192 kHz"
+-->
+## 2026-12-25.72887840 · [finding] · blind sync search finds real FT8, FT4 and WSPR across 192 kHz · e88af50
+
+Blind sync-pattern search works on real, crowded bands. In 2 minutes of 192 kHz on 40 m and 20 m (K3GMQ, 2026-12-25 19:42 UTC), told nothing about the usual frequencies:
+
+| Mode | Found | Confirmed by WSJT-X | Decoded by WSJT-X, missed by search |
+|---|---|---|---|
+| FT8 | 476 | 409 | 165 |
+| FT4 | 88 | 88 | 58 |
+| WSPR | 11 | 11 | 12 |
+
+It also found 7 confirmed FT8 transmissions away from the usual frequency, near 7.047 and 7.051 MHz. The misses are expected: WSJT-X subtracts strong signals and looks again, and this search does not. WSJT-X was only run around blind hits, so signals elsewhere could be uncounted.
+
+Why these modes: they are always on the air, so they test the method where real Codec2 traffic is too rare to.
+
+refs: explore/identify.py:find_ft · explore/identify.py:verify
+
+<!-- dnote:entry 2026-12-25.72888419
+timestamp: 2026-12-25T15:14:48-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "blind DATAC3/DATAC4 detection holds up in real band noise with fading (20 m, preliminary)"
+-->
+## 2026-12-25.72888419 · [finding] · blind DATAC3/DATAC4 detection holds up in real band noise with fading (20 m, preliminary) · e88af50
+
+Added to real band recordings, stock DATAC3 and DATAC4 packets are nearly always found blind, and with HF fading DATAC4 decodes about 95% at 0 dB SNR while DATAC3 needs 3 to 6 dB.
+
+20 m, 10 minutes of 48 kHz per receiver, two-path 2 ms / 1 Hz fading, 60 packets per cell, decoded:
+
+| Receiver | Mode | 0 dB | +3 | +6 | +10 |
+|---|---|---|---|---|---|
+| EA8-DF4UE | DATAC3 | 41 | 59 | 60 | 59 |
+| EA8-DF4UE | DATAC4 | 57 | 59 | 60 | 60 |
+| K1JFJ | DATAC3 | 20 | 47 | 58 | 60 |
+| K1JFJ | DATAC4 | 55 | 58 | 59 | 60 |
+
+Without fading at +3 dB across 192 kHz of 40 m and 20 m, all six stock modes: 143 of 144 found, 132 decoded.
+
+- SNR here is in 3 kHz against the band's median noise, so it is not the same reference as the handoff tables.
+- Choosing a clear channel made no visible difference in these two recordings; random spots did as well.
+- Preliminary: a survey of 80, 40, 30, 17, 15 and 10 m was still running when this was written.
+
+refs: explore/datac.py:inject · explore/survey.sh · ground rule `SNR`
+
+<!-- dnote:entry 2026-12-25.72888902
+timestamp: 2026-12-25T15:14:48-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "no real Codec2 data packets heard so far; almost nobody is transmitting"
+-->
+## 2026-12-25.72888902 · [finding] · no real Codec2 data packets heard so far; almost nobody is transmitting · e88af50
+
+No real Codec2 data packet has been heard yet. Searched on 2026-12-25: 2 minutes of 192 kHz on 40 m and 20 m, then the first 10 minutes of 48 kHz on 20 m (two receivers) and 17 m. The rest of the 30-minute, seven-band survey was still being searched when this was written.
+
+The likely reason is lack of traffic, not a detector fault: added packets are found reliably, and FreeDATA's public station list showed one station throughout, OH2JRB in Finland on 7.053 MHz, beacon off. Catching a real one probably takes many hours.
+
+Where to listen, from FreeDATA's own frequency menu (USB dial): 7.053, 14.093, 18.106, 21.093, 24.908, 28.093 MHz.
+
+WSJT-X does not include these modes. The only proof accepted is Codec2 decoding the packet with a valid checksum.
+
+refs: explore/datac.py · explore/survey.sh · https://api.freedata.app/explorer.php
+
+<!-- dnote:entry 2026-12-25.72889399
+timestamp: 2026-12-25T15:14:49-05:00
+marker: finding
+parent_commit: "e88af50"
+headline: "six-mode 192 kHz Codec2 search beats real time on an M1 Pro"
+-->
+## 2026-12-25.72889399 · [finding] · six-mode 192 kHz Codec2 search beats real time on an M1 Pro · e88af50
+
+Searching 192 kHz for all six stock Codec2 data modes now runs about 1.6 times faster than real time on an M1 Pro (19 s for 30 s, down from 39), and about 5 times faster for DATAC3 and DATAC4 alone. Detection did not drop: 36 of 36 test packets found, 34 decoded, before and after.
+
+What mattered:
+- DATAC0 and DATAC3 have identical preambles, so one search serves both.
+- DATAC1 is about 60% of the search math because it is wide.
+- A loose first pass plus an exact second look is needed. A faster grid alone lost a real packet: signals between grid points weaken enough to miss the threshold.
+- False hits cost a full Codec2 decode each, about 0.13 s.
+- Not all cores are used: about 3.5 of 8 on average. A quick GPU test ran the FFTs about 5 times faster than one CPU thread; not adopted.
+
+Stock Codec2 builds natively on macOS, so Linux is not required for it. Gotcha: this machine's CC variable names a gcc that isn't installed, which makes cmake fail; setup.sh sets the compiler itself.
+
+refs: explore/datac.py:detect · explore/datac.py:confirm · explore/setup.sh
+
+<!-- dnote:entry 2026-12-25.72889845
+timestamp: 2026-12-25T15:14:49-05:00
+marker: decision
+parent_commit: "e88af50"
+headline: "target is a real-time decoder on modest hardware; explore/ stays experimental"
+-->
+## 2026-12-25.72889845 · [decision] · target is a real-time decoder on modest hardware; explore/ stays experimental · e88af50
+
+The target is a decoder that comfortably runs in real time on modest hardware. The Python tools in explore/ are for experiments only and are fast enough as they are; no more tuning for its own sake.
+
+Why: Rob's call on 2026-12-25, after the experimental decoder passed real time on a laptop. Rejected for now: spreading work across processes or moving to the GPU, which would speed up this version without helping a small computer.
+
+What it implies, as proposals Rob has not confirmed: search few modes (DATAC3 and DATAC4, not DATAC1), listen to one narrow segment rather than a whole band, and perhaps have the network send replies in agreed slots or channels, which gives up some of the "transmit anywhere" ideal. A guess, untested: a Raspberry Pi 5 could handle DATAC3 and DATAC4 across 48 kHz on about one core.
+
+refs: explore/datac.py · handoff/HANDOFF.md section 2 · ground rule `settled vs proposed`
