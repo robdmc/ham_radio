@@ -20,7 +20,7 @@ ground_rules:
   - name: six-carrier
     meaning: "Codec2 DATAC3 patched to 6 carriers to fit 500 Hz; replaces mode 12 in the patched library, so it is not stock DATAC3"
   - name: SNR
-    meaning: "Always in 3 kHz. handoff/six and expC use the steady noise floor; expA and expB use average noise including static crashes; don't compare them"
+    meaning: "In 3 kHz. Reference differs: steady floor (handoff/six, expC), average with crashes (expA, expB), band median (explore/datac.py). Never compare across these"
   - name: signal width
     meaning: "Measured 26 dB down (47 CFR 97.3(a)(8)); quote both readings, power density and total power. Not the nominal mode width"
   - name: strict / loose
@@ -44,6 +44,8 @@ files:
     purpose: "raw outputs behind the findings tables"
   - path: handoff/scratch/
     purpose: "one-off diagnostics kept for reference; not runnable as is"
+  - path: explore/
+    purpose: "experimental tools: band conditions, IQ recording, and blind signal search on real spectrum"
 resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"
@@ -53,3 +55,7 @@ resources:
     purpose: "real 40 m wideband IQ recordings, for replacing the simulated noise"
   - at: "47 CFR Part 97"
     purpose: "authority for US band segments, automatic control and bandwidth limits"
+  - at: https://instances.ubersdr.org/api/instances
+    purpose: "public receivers that stream wideband IQ, with the widths each one allows"
+  - at: https://api.freedata.app/explorer.php
+    purpose: "who is active with Codec2 data modes, and on what frequency"
