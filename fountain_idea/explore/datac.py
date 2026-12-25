@@ -133,10 +133,11 @@ def confirm(X, centres, T, r, q, E, thr, scale, M, out):
     return n
 
 
-def detect(x, fs, modes, threads=8):
-    """[(score, mode name, Hz from centre, packet start in seconds)], best first, one per place and mode."""
-    B, hop_s = fs / NF, NF / fs - 0.16
-    hop, centres = int(hop_s * fs), np.arange(0, NF, round(6.6 / (fs / NF)))
+def detect(x, fs, modes, threads=8, grid_hz=6.6, overlap=0.16, floors={}):
+    """[(score, mode name, Hz from centre, packet start in seconds)], best first, one per place and mode.
+    overlap (s) must exceed the longest pattern; patterns over ~0.2 s also need a finer grid_hz. floors: {mode name: lowest score kept}."""
+    B, hop_s = fs / NF, NF / fs - overlap
+    hop, centres = int(hop_s * fs), np.arange(0, NF, round(grid_hz / (fs / NF)))
     PAD = int(max(m.half for m in modes) / B) + 8
     groups = {}        # (half width, length) -> patterns; identical patterns are searched once
     for m in modes:
@@ -156,6 +157,7 @@ def detect(x, fs, modes, threads=8):
             e, y = np.zeros(M, complex), np.zeros(M); e[k % M] = P; y[k % M] = abs(P) ** 2
             prepared.append((np.conj(P).astype(np.complex64), float((abs(sf.ifft(e)[:W]) ** 2).sum() / abs(sf.ifft(y)[0]) ** 2), owners))
         thr = 1 - FALSE_ALARM ** (1 / (2 * half * length / 8000 - 1))
+        thr = max(thr, min(floors.get(name, 0) for _, _, owners in prepared for name, _ in owners))
         plans.append((M, rt, W, valid, thr, np.ones(len(k), np.complex64), prepared))
 
     def work(job):

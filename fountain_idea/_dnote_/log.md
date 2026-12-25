@@ -287,3 +287,48 @@ It took 23 s for 125 s of recording. The seven-band survey covered only 7.036-7.
 What the detector does know: the fixed start and end patterns of each mode. What makes the test easier than real life: ideal transmitters with no drift or clock error, one fading model, a saved recording, and added packets kept off each other. The missing proof is one real DATAC3 or DATAC4 transmission over a real path.
 
 refs: explore/datac.py:detect · explore/datac.py:inject · 2026-12-25.73975156
+
+<!-- dnote:entry 2026-12-25.80696468
+timestamp: 2026-12-25T17:24:56-05:00
+marker: finding
+parent_commit: "0a3b722"
+headline: "Data2G heard once in the survey: K7EK calling WC9P on 30 m; other bands empty"
+-->
+## 2026-12-25.80696468 · [finding] · Data2G heard once in the survey: K7EK calling WC9P on 30 m; other bands empty · 0a3b722
+
+Real Data2G is in the 2026-12-25 survey recordings: K7EK calling WC9P on 30 m, about 10.1485 MHz at receiver N3NYN, 20:21:17, 20:21:31 and 20:24:02 UTC. All three calls passed the checksum with the same session number, at -10.7 to -12.6 dB by Data2G's own reading, in slow tone modes of the 1.0 beta. No reply decoded. Nothing confirmed on 80, 40, 20, 17, 15 or 10 m.
+
+Covers 27 ten-minute recordings plus two 125 s wide ones: about 30 minutes of one afternoon, so no measure of how widely Data2G is used. It says nothing about how it compares with DATAC3.
+
+Sensitivity: of 31 known faded bursts added at 6 dB, 25 to 27 decoded on each of three recordings. The widest 16QAM mode and a few others were missed repeatedly.
+
+Gotchas:
+- Data2G 0.6.x and 1.0 beta use different signals on the air, so both receivers are needed.
+- Its receiver only looks 150 Hz either side of its centre. Tiling it over 48 kHz would take about 14 h for this set; correlating for the openings first takes about 90 s per ten minutes.
+- Openings up to 0.64 s need finer frequency steps (1.5 Hz) and longer block overlap than DATAC3 does.
+
+NOT RETESTED: the results came from scratch scripts. explore/data2g.py, data2g_bursts.py, the Data2G part of setup.sh and the changed datac.detect are a tidied version committed at the user's request without a test run.
+
+refs: explore/data2g.py · explore/data2g_bursts.py · explore/setup.sh · explore/datac.py:detect · 2026-12-25.74535443
+
+<!-- dnote:entry 2026-12-25.80696753
+timestamp: 2026-12-25T17:24:56-05:00
+marker: finding
+parent_commit: "0a3b722"
+headline: "VARA's edge is speed range on strong signals; Data2G looks the better open candidate"
+-->
+## 2026-12-25.80696753 · [finding] · VARA's edge is speed range on strong signals; Data2G looks the better open candidate · 0a3b722
+
+VARA is closed but reverse engineered, and its edge over Codec2 is a wide range of speeds on strong signals, not better error correction. The better candidate for this project, if it moves beyond Codec2, looks like Data2G. That is Claude's recommendation; the user has not decided.
+
+- VARA: 2018 spec is only an outline. vara-by-ear (MIT) decodes it from audio; XARA was a compatible modem, withdrawn by its author, with copies remaining. The VARA author can break compatibility and briefly did in November 2026.
+- VARA 500 Hz: 13 levels, 18 to 1543 bit/s, FSK to 32QAM, turbo code rate 1/3 to 5/6, 9 dB peak-to-average (author's figure). DATAC3: QPSK, LDPC 1/2, 321 bit/s, about 3.8 dB (handoff).
+- No evidence that hams abandoned Codec2 for VARA; VARA was established first.
+- hf-modem-bench (independent, wide modes, fading, S:N measured): VARA about twice Mercury on strong signals, roughly level near 0 dB; Data2G about 2 to 3 times VARA. Data2G's 500 Hz advantage over VARA comes only from its own author's simulation.
+- Data2G: open spec and code, 500 Hz limit, broadcast mode, no fountain code found.
+
+Open: DATAC3 against Data2G's 500 Hz modes on the same recordings, same fading, equal peak power. Not run in this session.
+
+Caution: vara-native's protocol notes derive partly from VARA's own data files, so they are not a clean-room source.
+
+refs: https://github.com/jjones9527/hf-modem-bench docs/results/7-fading.md · https://github.com/arodland/Data2G docs/speedtests/vara-500.md · https://github.com/whatthebaud/vara-by-ear · https://github.com/cybermaksx/vara-native doc/protocol.md · handoff/HANDOFF.md
