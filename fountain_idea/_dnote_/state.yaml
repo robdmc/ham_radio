@@ -1,0 +1,55 @@
+# dnote state — what is true about this project now. Edited by hand (the agent drafts,
+# the user approves: nothing enters this file without a yes) and validated at every checkpoint.
+#
+#   purpose        the project's reason for being, one short paragraph (≤ ~500 chars)
+#   ground_rules   standing choices: what terms mean, what data is in/out, how work is done
+#                  name ≤ 40 · meaning ≤ 160, one double-quoted line
+#   files          index of project files, any kind: path (file, dir/, or glob) + purpose ≤ 100
+#   resources      external homes the project depends on: at (a locator) + purpose ≤ 100
+#
+# Any record may carry  see: "YYYY-MM-DD.NNNNNNNN"  pointing at the log entry with the full story.
+# Describe purpose/role, never contents or status — that is what keeps entries from drifting.
+meta:
+  schema_version: 1
+purpose: >
+  Brainstorm and design an HF ham radio messaging network. An off-grid operator's radio asks for
+  messages; several networked stations answer in parallel on different frequencies with
+  fountain-coded packets, so any sufficient mix from any stations rebuilds the message. One wideband
+  SDR finds and decodes everything, and the operator sends "done" when enough has arrived.
+ground_rules:
+  - name: six-carrier
+    meaning: "Codec2 DATAC3 patched to 6 carriers to fit 500 Hz; replaces mode 12 in the patched library, so it is not stock DATAC3"
+  - name: SNR
+    meaning: "Always in 3 kHz. handoff/six and expC use the steady noise floor; expA and expB use average noise including static crashes; don't compare them"
+  - name: signal width
+    meaning: "Measured 26 dB down (47 CFR 97.3(a)(8)); quote both readings, power density and total power. Not the nominal mode width"
+  - name: strict / loose
+    meaning: "In handoff/results/F_*.json: loose = six-carrier before the sync fix, strict = after it. Use strict"
+  - name: suspect wideband results
+    meaning: "handoff/results/A, B, C.jsonl and the spacing figures predate a decoder memory-bug fix; treat as provisional until rerun"
+  - name: settled vs proposed
+    meaning: "HANDOFF.md section 2 separates what Rob settled from what Claude proposed; proposals are not decisions until Rob confirms them"
+files:
+  - path: handoff/HANDOFF.md
+    purpose: "start here: design, modem facts, rules, next steps, and how to run the code"
+  - path: handoff/docs/
+    purpose: "full simulation findings, including superseded tables, and the audio demo"
+  - path: handoff/build.sh
+    purpose: "fetches the pinned Codec2 and builds the stock and six-carrier libraries"
+  - path: handoff/six/
+    purpose: "six-carrier modem patch and its known-position decode and width tests"
+  - path: handoff/sim/
+    purpose: "wideband simulator, blind detector and decoder, and the experiments that use them"
+  - path: handoff/results/
+    purpose: "raw outputs behind the findings tables"
+  - path: handoff/scratch/
+    purpose: "one-off diagnostics kept for reference; not runnable as is"
+resources:
+  - at: https://github.com/drowe67/codec2
+    purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"
+  - at: https://github.com/Rhizomatica/mercury
+    purpose: "closest prior art: HF modem with RaptorQ broadcast; GPL-licensed"
+  - at: "Zenodo record 848699"
+    purpose: "real 40 m wideband IQ recordings, for replacing the simulated noise"
+  - at: "47 CFR Part 97"
+    purpose: "authority for US band segments, automatic control and bandwidth limits"
