@@ -61,3 +61,6 @@ resources:
     purpose: "which FreeDATA stations are active, and where; not a guide to DATAC3, which it no longer sends"
   - at: https://rmsradar.ku0hn.radio
     purpose: "unofficial map of Winlink gateways; the service code shows which ones run Mercury"
+  - at: https://github.com/arodland/Data2G
+    purpose: "open HF modem with 500 Hz and broadcast modes; 0.6.x and 1.0 differ on the air"
+    see: "2026-12-25.80696753"
