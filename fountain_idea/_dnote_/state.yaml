@@ -50,7 +50,7 @@ resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"
   - at: https://github.com/Rhizomatica/mercury
-    purpose: "closest prior art: HF modem with RaptorQ broadcast; GPL-licensed"
+    purpose: "closest prior art: HF modem using stock DATAC3 and its own modes; RaptorQ broadcast; GPL-licensed"
   - at: "Zenodo record 848699"
     purpose: "real 40 m wideband IQ recordings, for replacing the simulated noise"
   - at: "47 CFR Part 97"
@@ -58,4 +58,4 @@ resources:
   - at: https://instances.ubersdr.org/api/instances
     purpose: "public receivers that stream wideband IQ, with the widths each one allows"
   - at: https://api.freedata.app/explorer.php
-    purpose: "who is active with Codec2 data modes, and on what frequency"
+    purpose: "which FreeDATA stations are active, and where; not a guide to DATAC3, which it no longer sends"

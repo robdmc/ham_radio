@@ -205,3 +205,85 @@ FreeDATA listed one station the whole time, OH2JRB on 7.053 MHz with its beacon 
 DATAC13 produces the most false hits, up to about 1,300 in 10 minutes at K1JFJ, and those decode attempts took longer than the search itself.
 
 refs: explore/survey.sh · explore/datac.py
+
+<!-- dnote:entry 2026-12-25.74535163
+timestamp: 2026-12-25T15:42:15-05:00
+marker: finding
+parent_commit: "bdfad27"
+headline: "DATAC3 lives on mainly in Mercury, with 6 HF gateway operators; FreeDATA dropped it"
+-->
+## 2026-12-25.74535163 · [finding] · DATAC3 lives on mainly in Mercury, with 6 HF gateway operators; FreeDATA dropped it · bdfad27
+
+DATAC3 is still in use on the air, but mainly inside Mercury, which few stations run. FreeDATA, assumed earlier to be the main user, has replaced it with its own 500 Hz mode (data_ofdm_500), so FreeDATA traffic is no yardstick for DATAC3.
+
+As of 2026-12-25:
+- Winlink's public list shows 6 HF gateway operators on Mercury (10 channels), against VARA 359, ARDOP 156 and PACTOR 139.
+- Mercury's datac3 and datac4 settings are identical to stock Codec2 (compared at Mercury b9bfd10). No Mercury signal has been decoded yet, so compatibility on the air is unproven.
+- DATAC3 is one of about eight speeds, used only in middling conditions. Control frames normally use DATAC16, Mercury's own mode, so DATAC16 is the better thing to hunt for.
+- Gateways transmit when called. The optional beacon is off by default and uses DATAC16.
+- FreeDATA's speed ladder is now datac4, data_ofdm_500, datac1, data_ofdm_2438.
+
+That DATAC3 is rare on the air is inferred from station counts; no measurement of actual use was found.
+
+Low use by others does not count against DATAC3 for this project, since the network would run both ends. It only means testing needs our own signal.
+
+refs: explore/bands.py:gateways · https://github.com/Rhizomatica/mercury docs/MODES.md, docs/GATEWAY-BEACON.md · https://github.com/DJ2LS/FreeDATA freedata_server/arq_session.py
+
+<!-- dnote:entry 2026-12-25.74535443
+timestamp: 2026-12-25T15:42:15-05:00
+marker: finding
+parent_commit: "bdfad27"
+headline: "7-band survey: no stock DATAC packets, but Mercury and FreeDATA modes were not searched"
+supersedes: ["2026-12-25.73975462"]
+-->
+## 2026-12-25.74535443 · [finding] · 7-band survey: no stock DATAC packets, but Mercury and FreeDATA modes were not searched · bdfad27
+
+The empty survey now has a better explanation, and a smaller claim: it shows no stock DATAC0, 3, 4, 13 or 14 packets, not an absence of Codec2-family traffic. The counts in the superseded entry stand.
+
+What changed: it blamed the lack of listed FreeDATA stations, but FreeDATA no longer sends DATAC3, and the detector does not look for FreeDATA's or Mercury's own modes. Mercury sessions rely on DATAC16, so one could have gone by unnoticed unless it used DATAC3 or DATAC4.
+
+We were tuned to the right places: 8 of the 10 listed Mercury channels fell inside the 30-minute recordings. It was also 30 minutes on Christmas Day, which may not be typical.
+
+A better hunt would add DATAC16 to the detector and watch the Mercury channels for several hours.
+
+refs: explore/datac.py:MODES · explore/bands.py:gateways · explore/survey.sh
+
+<!-- dnote:entry 2026-12-25.74535732
+timestamp: 2026-12-25T15:42:15-05:00
+marker: finding
+parent_commit: "bdfad27"
+headline: "FT8/FT4/WSPR search was blind in frequency, but used the clock for timing"
+supersedes: ["2026-12-25.72887840"]
+-->
+## 2026-12-25.74535732 · [finding] · FT8/FT4/WSPR search was blind in frequency, but used the clock for timing · bdfad27
+
+The FT8, FT4 and WSPR search was blind in frequency but not in time. It used the clock: these modes start on fixed UTC slots (15 s, 7.5 s, 2 min) and only starts within about 3 s of a slot were searched. The counts in the superseded entry stand; its silence about timing did not.
+
+So this result shows that finding unknown frequencies in a crowded real band works. It does not show that finding unknown start times works on real transmissions. Only the added DATAC packets test that, because explore/datac.py searches every moment and every frequency.
+
+Misses are also undercounted: WSJT-X ran only in windows around blind hits.
+
+refs: explore/identify.py:find_ft · explore/identify.py:verify
+
+<!-- dnote:entry 2026-12-25.74536018
+timestamp: 2026-12-25T15:42:16-05:00
+marker: finding
+parent_commit: "bdfad27"
+headline: "full-band 40 m blind test: 192 of 200 faded packets found, 171 decoded"
+-->
+## 2026-12-25.74536018 · [finding] · full-band 40 m blind test: 192 of 200 faded packets found, 171 decoded · bdfad27
+
+With no hint of time, frequency, strength or count, the detector found 192 of 200 faded packets spread over nearly the whole 40 m recording (about 7.010 to 7.182 MHz) and decoded 171. The packets were simulated and added to a real 125 s recording from K3GMQ, on top of whatever was there.
+
+Decoded, 25 per cell:
+
+| Mode | 0 dB | +3 | +6 | +10 | Found |
+|---|---|---|---|---|---|
+| DATAC3 | 17 | 20 | 23 | 21 | 95 of 100 |
+| DATAC4 | 18 | 24 | 23 | 25 | 97 of 100 |
+
+It took 23 s for 125 s of recording. The seven-band survey covered only 7.036-7.084 on 40 m, so this is the full-band evidence. Random contents must come back exactly to count as decoded.
+
+What the detector does know: the fixed start and end patterns of each mode. What makes the test easier than real life: ideal transmitters with no drift or clock error, one fading model, a saved recording, and added packets kept off each other. The missing proof is one real DATAC3 or DATAC4 transmission over a real path.
+
+refs: explore/datac.py:detect · explore/datac.py:inject · 2026-12-25.73975156

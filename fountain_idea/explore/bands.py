@@ -5,6 +5,7 @@
   bands.py now                rank the bands at this moment, next to what's usual at this hour
   bands.py day                typical FT8 strength for each band and hour of the day
   bands.py spectrum 40m       live band picture and free channels in the automatic segments
+  bands.py gateways           where Winlink gateways running Mercury (stock DATAC3 and more) listen
 
 "FT8" is the receiver's own ft8_snr figure: how far FT8 activity stands above the noise.
 It shows that signals are reaching this receiver, not that a particular path is open.
@@ -14,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 DIRECTORY = "https://instances.ubersdr.org/api/instances"
+GATEWAYS = "https://rmsradar.ku0hn.radio/api/gateways"   # unofficial map of Winlink's public list
 BANDS = ["160m", "80m", "60m", "40m", "30m", "20m", "17m", "15m", "12m", "10m"]
 # US automatic segments, 47 CFR 97.221(b), kHz. Recheck before any on-air use.
 AUTO = {"80m": [(3585, 3600)], "40m": [(7100, 7105)], "30m": [(10140, 10150)],
@@ -102,9 +104,25 @@ def spectrum(args):
         print("  centers, kHz: " + " ".join(f"{f / 1000:.2f}" for f in free))
 
 
+def gateways(args):
+    """Mercury gateways are listed under VARA; only the service code tells them apart."""
+    operators, channels = {}, []
+    for g in get(GATEWAYS):
+        for c in g["channels"]:
+            if c["frequency_hz"] < 30e6:
+                kind = "Mercury" if "MERCURY" in (c["service_code"] + c["mode"]).upper() else c["mode_family"]
+                operators.setdefault(kind, set()).add(g["base_callsign"])
+                if kind == "Mercury":
+                    channels.append((c["center_frequency_hz"], g["callsign"], c["mode"], c["gridsquare"]))
+    print("HF gateway operators: " + ", ".join(f"{k} {len(v)}" for k, v in sorted(operators.items(), key=lambda i: -len(i[1]))))
+    print("\nMercury channels, center MHz. A gateway normally transmits only when called.")
+    for hz, call, mode, grid in sorted(channels):
+        print(f"{hz / 1e6:>9.4f}  {call:<10} {mode:<12} {grid}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["receivers", "now", "day", "spectrum"])
+    p.add_argument("command", choices=["receivers", "now", "day", "spectrum", "gateways"])
     p.add_argument("band", nargs="?", default="40m", choices=BANDS)
     p.add_argument("--receiver", default="https://ubersdr.k3gmq.com", help="receiver URL (default: %(default)s)")
     p.add_argument("--days", type=int, default=5, help="days of history (default: 5)")

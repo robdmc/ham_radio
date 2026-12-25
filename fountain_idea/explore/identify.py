@@ -6,7 +6,9 @@
 
   uv run explore/identify.py k3gmq_14096000_2026-12-25T19:43:55.000Z.wav
 
-The search covers the whole recording and is not told where the usual frequencies are.
+The search covers every frequency and is not told where the usual ones are. It does use the clock: these modes start
+on fixed UTC slots, and only starts within about 3 s of a slot are searched. (datac.py searches every moment.)
+WSJT-X is run only around blind hits, so signals elsewhere are not counted as missed.
 WSJT-X's own decoders, whose messages carry checksums or strong coding, are the judge.
 """
 import json, re, subprocess, sys, tempfile, wave
