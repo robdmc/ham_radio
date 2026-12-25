@@ -1,0 +1,15 @@
+{"kind": "hiss", "snr": -3, "n": 120, "found": 119, "genie": 12, "genie_noblank": 12, "blind": 13, "false_hits": 8, "cands": 128, "det_rt": 0.29}
+{"kind": "hiss", "snr": 0, "n": 120, "found": 119, "genie": 89, "genie_noblank": 89, "blind": 85, "false_hits": 9, "cands": 132, "det_rt": 0.28}
+{"kind": "hiss", "snr": 3, "n": 120, "found": 120, "genie": 119, "genie_noblank": 119, "blind": 117, "false_hits": 12, "cands": 136, "det_rt": 0.29}
+{"kind": "hiss", "snr": 6, "n": 120, "found": 120, "genie": 116, "genie_noblank": 116, "blind": 119, "false_hits": 15, "cands": 137, "det_rt": 0.33}
+{"kind": "hiss", "snr": 10, "n": 120, "found": 120, "genie": 120, "genie_noblank": 120, "blind": 119, "false_hits": 14, "cands": 135, "det_rt": 0.45}
+{"kind": "typical", "snr": -3, "n": 120, "found": 120, "genie": 111, "genie_noblank": 36, "blind": 110, "false_hits": 13, "cands": 138, "det_rt": 0.44}
+{"kind": "typical", "snr": 0, "n": 120, "found": 118, "genie": 113, "genie_noblank": 76, "blind": 114, "false_hits": 15, "cands": 135, "det_rt": 0.44}
+{"kind": "typical", "snr": 3, "n": 120, "found": 118, "genie": 104, "genie_noblank": 103, "blind": 105, "false_hits": 12, "cands": 134, "det_rt": 0.45}
+{"kind": "typical", "snr": 6, "n": 120, "found": 120, "genie": 117, "genie_noblank": 115, "blind": 114, "false_hits": 14, "cands": 136, "det_rt": 0.46}
+{"kind": "typical", "snr": 10, "n": 120, "found": 120, "genie": 120, "genie_noblank": 117, "blind": 119, "false_hits": 12, "cands": 134, "det_rt": 0.47}
+{"kind": "stormy", "snr": -3, "n": 120, "found": 118, "genie": 95, "genie_noblank": 36, "blind": 95, "false_hits": 10, "cands": 130, "det_rt": 0.46}
+{"kind": "stormy", "snr": 0, "n": 120, "found": 119, "genie": 106, "genie_noblank": 76, "blind": 101, "false_hits": 15, "cands": 137, "det_rt": 0.45}
+{"kind": "stormy", "snr": 3, "n": 120, "found": 120, "genie": 103, "genie_noblank": 100, "blind": 107, "false_hits": 9, "cands": 129, "det_rt": 0.45}
+{"kind": "stormy", "snr": 6, "n": 120, "found": 120, "genie": 112, "genie_noblank": 113, "blind": 112, "false_hits": 13, "cands": 137, "det_rt": 0.49}
+{"kind": "stormy", "snr": 10, "n": 120, "found": 120, "genie": 109, "genie_noblank": 118, "blind": 112, "false_hits": 12, "cands": 137, "det_rt": 0.47}

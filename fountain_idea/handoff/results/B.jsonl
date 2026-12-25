@@ -1,0 +1,12 @@
+{"mode": "random", "load": 1, "n": 13, "ok": 12, "weak": "3/3", "strong": "7/7"}
+{"mode": "random", "load": 5, "n": 65, "ok": 56, "weak": "14/18", "strong": "18/19"}
+{"mode": "random", "load": 10, "n": 130, "ok": 107, "weak": "29/41", "strong": "37/40"}
+{"mode": "random", "load": 20, "n": 261, "ok": 152, "weak": "29/72", "strong": "79/104"}
+{"mode": "grid", "load": 1, "n": 12, "ok": 12, "weak": "4/4", "strong": "6/6"}
+{"mode": "grid", "load": 5, "n": 60, "ok": 53, "weak": "18/20", "strong": "24/24"}
+{"mode": "grid", "load": 10, "n": 120, "ok": 93, "weak": "21/37", "strong": "37/41"}
+{"mode": "grid", "load": 20, "n": 240, "ok": 160, "weak": "44/79", "strong": "63/80"}
+{"mode": "clear", "load": 1, "n": 12, "ok": 11, "weak": "4/4", "strong": "3/4"}
+{"mode": "clear", "load": 5, "n": 60, "ok": 55, "weak": "15/17", "strong": "23/24"}
+{"mode": "clear", "load": 10, "n": 120, "ok": 101, "weak": "33/43", "strong": "38/41"}
+{"mode": "clear", "load": 20, "n": 240, "ok": 188, "weak": "49/71", "strong": "84/94"}
