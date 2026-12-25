@@ -159,3 +159,49 @@ Why: Rob's call on 2026-12-25, after the experimental decoder passed real time o
 What it implies, as proposals Rob has not confirmed: search few modes (DATAC3 and DATAC4, not DATAC1), listen to one narrow segment rather than a whole band, and perhaps have the network send replies in agreed slots or channels, which gives up some of the "transmit anywhere" ideal. A guess, untested: a Raspberry Pi 5 could handle DATAC3 and DATAC4 across 48 kHz on about one core.
 
 refs: explore/datac.py · handoff/HANDOFF.md section 2 · ground rule `settled vs proposed`
+
+<!-- dnote:entry 2026-12-25.73975156
+timestamp: 2026-12-25T15:32:55-05:00
+marker: finding
+parent_commit: "677a65e"
+headline: "blind DATAC3/DATAC4 finds 99% of packets on 7 real bands; clear channels matter on busy ones"
+supersedes: ["2026-12-25.72888419"]
+-->
+## 2026-12-25.73975156 · [finding] · blind DATAC3/DATAC4 finds 99% of packets on 7 real bands; clear channels matter on busy ones · 677a65e
+
+Across seven real bands with HF fading, 99% of added stock packets were found blind, and picking a clear channel is worth more than extra signal on busy bands. This replaces the 20 m-only result and overturns its note that clear channels made no difference.
+
+Nine 10-minute, 48 kHz recordings (80, 40, 30, 20, 17, 15, 10 m), 2026-12-25 19:57 UTC, two-path 2 ms / 1 Hz fading. Percent decoded, 270 packets per cell:
+
+| Mode | Channel | 0 dB | +3 | +6 | +10 |
+|---|---|---|---|---|---|
+| DATAC3 | random | 65 | 90 | 89 | 96 |
+| DATAC3 | clear | 72 | 93 | 99 | 100 |
+| DATAC4 | random | 90 | 94 | 96 | 98 |
+| DATAC4 | clear | 96 | 99 | 99 | 100 |
+
+- Biggest gap: 80 m at Wessex, DATAC3 at +6 dB, 17 of 30 random against 29 of 30 clear. 17 m and 40 m at K3FEF also gained. On quiet bands the two were alike.
+- "Clear" means among the quietest fifth over the previous 2 s, judged at the receiver. A sender elsewhere may not hear the same thing.
+- Worst case was DATAC3 at 0 dB at K1JFJ on 20 m, 20 of 60. Not explained.
+- Not covered: frequency drift, two of our own signals colliding, night on 20 m and above.
+
+refs: explore/datac.py:inject · explore/survey.sh · ground rule `SNR`
+
+<!-- dnote:entry 2026-12-25.73975462
+timestamp: 2026-12-25T15:32:55-05:00
+marker: finding
+parent_commit: "677a65e"
+headline: "no real Codec2 data packets in 4.5 receiver-hours on 7 bands"
+supersedes: ["2026-12-25.72888902"]
+-->
+## 2026-12-25.73975462 · [finding] · no real Codec2 data packets in 4.5 receiver-hours on 7 bands · 677a65e
+
+No real Codec2 data packet was heard in 4.5 receiver-hours across seven bands. This completes the survey that was still running in the superseded entry.
+
+Searched 30 minutes from 2026-12-25 19:57 UTC on nine 48 kHz streams (80, 40 x2, 30, 20 x2, 17, 15, 10 m) for DATAC0, 3, 4, 13 and 14. DATAC1 was left out for speed, and 12 m was not recorded. The false hits all failed the checksum, so there were no false packets either.
+
+FreeDATA listed one station the whole time, OH2JRB on 7.053 MHz with its beacon off; S55HH in Slovenia was recording that frequency. So the result says traffic is rare, not that detection fails: in the same recordings 99% of added packets were found.
+
+DATAC13 produces the most false hits, up to about 1,300 in 10 minutes at K1JFJ, and those decode attempts took longer than the search itself.
+
+refs: explore/survey.sh · explore/datac.py
