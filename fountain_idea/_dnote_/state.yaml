@@ -59,3 +59,5 @@ resources:
     purpose: "public receivers that stream wideband IQ, with the widths each one allows"
   - at: https://api.freedata.app/explorer.php
     purpose: "which FreeDATA stations are active, and where; not a guide to DATAC3, which it no longer sends"
+  - at: https://rmsradar.ku0hn.radio
+    purpose: "unofficial map of Winlink gateways; the service code shows which ones run Mercury"
