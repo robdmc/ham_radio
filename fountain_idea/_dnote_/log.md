@@ -426,3 +426,36 @@ Writing our own software that speaks VARA's on-air signal looks legally possible
 - Safe habit here: work from audio-derived sources such as vara-by-ear, not from vara-native's notes, which partly derive from VARA's own files.
 
 refs: explore/vara.py docstring · 2026-12-25.80696753
+
+<!-- dnote:entry 2026-12-26.14869604
+timestamp: 2026-12-25T23:07:49-05:00
+marker: finding
+parent_commit: "b7a9515"
+headline: "Data2G matches VARA 500 Hz at equal average power, carries 20-75% more at equal peak power"
+-->
+## 2026-12-26.14869604 · [finding] · Data2G matches VARA 500 Hz at equal average power, carries 20-75% more at equal peak power · b7a9515
+
+Data2G 1.0 and VARA 500 Hz carry about the same at equal average power. At equal peak power, which is what limits most SSB transmitters, Data2G carries roughly 20-75% more from 3 dB up and ties at 0 dB.
+
+Useful bit/s, best 500 Hz mode at each level, nine real recordings, two-path 1 Hz fading, 72 frames per mode and level:
+
+| SNR | avg: DATAC3 | VARA | Data2G | peak: DATAC3 | VARA | Data2G |
+|---|---|---|---|---|---|---|
+| -6 | 12 | 55 | 70 | | | |
+| 0 | 185 | 213 | 207 | 38 | 138 | 136 |
+| 3 | 226 | 341 | 294 | 137 | 158 | 209 |
+| 6 | 268 | 441 | 425 | 211 | 216 | 295 |
+| 15 | 280 | 816 | 852 | 277 | 451 | 607 |
+| 20 | 288 | 1087 | 1110 | 281 | 649 | 778 |
+
+Why: most Data2G modes peak about 3 dB above average; VARA's faster ones 8-9 dB.
+
+Limits:
+- Favors VARA: told its mode and rough place, lead-in not counted. Data2G had to find the burst and read its header.
+- Favors Data2G: our VARA decoder may be weaker than the real one; no control data counted in the n10 modes.
+- One-way only, no replies. Changing only DATAC3's packet contents moved one figure from 76 to 83%, so ignore small gaps.
+- Peak columns are interpolated from the average-power runs by a scratch script, not by compare.py.
+
+The user has not chosen a modulation.
+
+refs: explore/compare.py:data2g_burst, data2g_decode · 2026-12-26.14155215 · 2026-12-25.80696753
