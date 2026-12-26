@@ -20,7 +20,7 @@ ground_rules:
   - name: six-carrier
     meaning: "Codec2 DATAC3 patched to 6 carriers to fit 500 Hz; replaces mode 12 in the patched library, so it is not stock DATAC3"
   - name: SNR
-    meaning: "In 3 kHz. Reference differs: steady floor (handoff/six, expC), average with crashes (expA, expB), band median (explore/datac.py). Never compare across these"
+    meaning: "In 3 kHz. Reference differs: steady floor (handoff/six, expC), average with crashes (expA, expB), band median (explore/). Never compare across these"
   - name: signal width
     meaning: "Measured 26 dB down (47 CFR 97.3(a)(8)); quote both readings, power density and total power. Not the nominal mode width"
   - name: strict / loose

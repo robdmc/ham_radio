@@ -332,3 +332,97 @@ Open: DATAC3 against Data2G's 500 Hz modes on the same recordings, same fading, 
 Caution: vara-native's protocol notes derive partly from VARA's own data files, so they are not a clean-room source.
 
 refs: https://github.com/jjones9527/hf-modem-bench docs/results/7-fading.md · https://github.com/arodland/Data2G docs/speedtests/vara-500.md · https://github.com/whatthebaud/vara-by-ear · https://github.com/cybermaksx/vara-native doc/protocol.md · handoff/HANDOFF.md
+
+<!-- dnote:entry 2026-12-26.14154907
+timestamp: 2026-12-25T22:55:54-05:00
+marker: finding
+parent_commit: "7d5cc41"
+headline: "VARA heard in the recordings: 187 data frames, mostly 20 m and 80 m, all at slow speeds"
+-->
+## 2026-12-26.14154907 · [finding] · VARA heard in the recordings: 187 data frames, mostly 20 m and 80 m, all at slow speeds · 7d5cc41
+
+VARA is in our recordings, unlike Codec2: a blind search of all 29 (seven bands, 25 December 2026) found 187 data frames with passing checksums and about 405 control signals.
+
+| band | data | control |
+|---|---|---|
+| 20 m | 154 | 249 |
+| 80 m | 27 | 130 |
+| 40 m | 4 | 25 |
+| 15 m | 1 | 1 |
+| 30 m | 1 | 0 |
+| 17, 10 m | 0 | 0 |
+
+- One 20 m receiver (K1JFJ) heard 148 of the 187, so the counts reflect receiver location as much as band use.
+- Traffic was slow: only levels 500/1-6, 500/15 and 2300/1-2, mostly 10-60 bit/s, never above about 265. No higher level confirmed. Some of it was VarAC calling.
+- The lone 30 m frame has no control signal to back it up. Expected false checksum passes across the whole search: well under 1.
+- The first nine tone searches used older, looser control thresholds, so control counts are not perfectly uniform.
+- Not proof of absence at high speed: in a test with added frames, the search missed most of the top QAM levels (500/12, 500/16, 2300/15-17, 2750/15-17) even at 20 dB.
+
+The recordings and hit lists are temporary and not in git; hit lists contain other people's traffic, so do not commit them.
+
+refs: explore/vara.py:search · 2026-12-25.74535443 · 2026-12-25.80696468
+
+<!-- dnote:entry 2026-12-26.14155215
+timestamp: 2026-12-25T22:55:55-05:00
+marker: finding
+parent_commit: "7d5cc41"
+headline: "VARA 500 Hz modestly beats DATAC3 on weak signals, about even on peak power, twice as fast when strong"
+-->
+## 2026-12-26.14155215 · [finding] · VARA 500 Hz modestly beats DATAC3 on weak signals, about even on peak power, twice as fast when strong · 7d5cc41
+
+On weak signals VARA 500 Hz is modestly better than DATAC3 for the same average power, and about even if the radio is limited by peak power. On strong signals it carries about twice as much: roughly 510-630 bit/s against 275 at 10 dB.
+
+Percent decoded, 72 frames per figure, nine real recordings on seven bands, simulated fading (two paths, 2 ms, 1 Hz):
+
+| mode | bytes | airtime | peak | -3 | 0 | 3 | 10 dB |
+|---|---|---|---|---|---|---|---|
+| DATAC4 | 54 | 5.4 s | 3.9 dB | 85 | 92 | 92 | 96 |
+| VARA 5 | 90 | 4.2 s | 1.5 dB | 69 | 92 | 93 | 94 |
+| DATAC3 | 126 | 3.4 s | 4.1 dB | 18 | 62 | 76 | 93 |
+| VARA 6 | 132 | 4.0 s | 5.6 dB | 46 | 81 | 90 | 93 |
+| VARA 8 | 260 | 3.6 s | - | 3 | 11 | 51 | 88 |
+
+- Level 6 needs about 2 dB less average power than DATAC3, but peaks about 1.5 dB higher.
+- Level 5 is the sturdy option: far better than DATAC3 below 3 dB, with low peaks.
+
+Limits: place known to about 5 Hz and 5 ms, so this is decoding, not finding. VARA's lead-in and replies are left out. Our receiver may be weaker than the real program. Data2G was not in this comparison. The user has not chosen a modulation.
+
+refs: explore/compare.py · explore/datac.py:fade · 2026-12-25.80696753
+
+<!-- dnote:entry 2026-12-26.14155499
+timestamp: 2026-12-25T22:55:55-05:00
+marker: finding
+parent_commit: "7d5cc41"
+headline: "blind VARA search of 48 kHz beats real time on an M1 Pro, all 51 levels"
+-->
+## 2026-12-26.14155499 · [finding] · blind VARA search of 48 kHz beats real time on an M1 Pro, all 51 levels · 7d5cc41
+
+One blind search covers every frequency and start time for all 51 VARA levels in about 4 minutes per 10-minute, 48 kHz recording on the M1 Pro. The tone signals alone take 1-2 minutes. This is an experiment, not the modest-hardware decoder.
+
+Why it is fast: one shared spectrum per symbol length, scored against patterns VARA always sends (24 pilot tones in tone frames, repeated cells in phase frames), so cost barely depends on channel count. Control signals carry no checksum; they are confirmed by looking up which of the generator's 2^24 states could produce the tones. That check was the bottleneck until it became a sorted lookup index.
+
+Checks:
+- All 51 levels round-trip through our own test encoder.
+- Real off-air samples from vara-by-ear decode with passing checksums.
+- 102 faded frames added to a 40 m recording: all tone and nearly all phase frames found and decoded at 6 dB, nearly all levels at 20 dB except the highest QAM; no false checksum passes. Run before the final control-threshold changes; the data-frame search did not change after it.
+
+Source: written from reading vara-by-ear (MIT), with two seed numbers from XARA's MIT source. No VARA file used. Building an existing Rust receiver was blocked in this session, so there is no comparison against another decoder.
+
+refs: explore/vara.py:search, scan_tones, scan_repeats, find_state, inject · 2026-12-25.72889845
+
+<!-- dnote:entry 2026-12-26.14155787
+timestamp: 2026-12-25T22:55:55-05:00
+marker: finding
+parent_commit: "7d5cc41"
+headline: "a VARA-compatible modem looks legally possible; no patent found in one search"
+-->
+## 2026-12-26.14155787 · [finding] · a VARA-compatible modem looks legally possible; no patent found in one search · 7d5cc41
+
+Writing our own software that speaks VARA's on-air signal looks legally possible, but this is a reading from one search, not legal advice.
+
+- No patent on VARA's modulation turned up. One search is not a clearance.
+- What is protected: VARA's code, its data tables, its license terms and its name. Its license reportedly forbids reverse engineering, which matters to anyone who installed it.
+- The practical risk is compatibility: the author can change the signal, and briefly did in November 2026 (4.9.1, reversed in 4.9.3).
+- Safe habit here: work from audio-derived sources such as vara-by-ear, not from vara-native's notes, which partly derive from VARA's own files.
+
+refs: explore/vara.py docstring · 2026-12-25.80696753
