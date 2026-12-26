@@ -1210,3 +1210,99 @@ Costas rejected: found about the same (15 of 18 at -12 dB, against 14) but 15 fa
 The 128- and 32-byte messages now share the same known runs, so one search should find both (not tested together). The scores in 2026-12-26.68397477 are from the old runs; not rerun on the scoring recordings.
 
 refs: explore/cpm.py:Cpm (alike), explore/find.py; entry 2026-12-26.68397477
+
+<!-- dnote:entry 2026-12-26.75957873
+timestamp: 2026-12-26T16:05:57-05:00
+marker: finding
+parent_commit: "f575e31"
+headline: "two of our signals 500 Hz apart don't affect each other even at +20 dB; on the same frequency the stronger wins and equals block"
+-->
+## 2026-12-26.75957873 · [finding] · two of our signals 500 Hz apart don't affect each other even at +20 dB; on the same frequency the stronger wins and equals block · f575e31
+
+Two of our own signals 500 Hz apart do not affect each other, even with the other 20 dB louder. On the same frequency the stronger one gets through and two equal ones mostly block each other.
+
+Useful bit/s of the wanted signal (0 dB SNR, 128 bytes, gives up after 8 s; 399 alone), by how the other compares:
+
+| apart | -10 dB | -5 | equal | +10 | +20 |
+|---|---|---|---|---|---|
+| 0 Hz | 324 | 205 | 33 | 0 | 0 |
+| 125 | 347 | 279 | 137 | 0 | 0 |
+| 250 | 384 | 371 | 330 | 118 | 0 |
+| 375 | 398 | 395 | 398 | 359 | 176 |
+| 500 | 393 | 394 | 394 | 390 | 393 |
+
+- Same frequency and same start is worse (303, 115, 11 at -10, -5, equal), because the shared known runs line up.
+- No wrong answers in any cell.
+- So stations answering at once should sit 375-500 Hz apart and start at slightly different times.
+- The finder is weaker than the decoder beside a louder neighbour: at 250 Hz and +10 dB it found 8% where 75% could be decoded when told. Probably partly because it drops weaker finds within 250 Hz of a better one.
+- Not built: subtract the decoded louder signal, whose waveform is then known, and decode the one underneath.
+
+Limits: 12 messages per cell, one neighbour, measured paths but simulated noise, nothing above +20 dB, no transmitter splatter.
+
+refs: explore/crowd.py, explore/find.py:apart; entry 2026-12-26.74980906
+
+<!-- dnote:entry 2026-12-26.75958218
+timestamp: 2026-12-26T16:05:58-05:00
+parent_commit: "f575e31"
+headline: "a page of text (3,000 characters) takes about 2 min at -6 dB, 1 1/4 min at 0 dB, one station, uncompressed"
+-->
+## 2026-12-26.75958218 · a page of text (3,000 characters) takes about 2 min at -6 dB, 1 1/4 min at 0 dB, one station, uncompressed · f575e31
+
+Rob's recurring question, "how long to send a page of text?": about 2 minutes on a weak signal (-6 dB) and 1 1/4 minutes on a fair one (0 dB), for one station, uncompressed. A page here is 3,000 characters, about 500 words.
+
+| SNR | ours | best of VARA and Data2G |
+|---|---|---|
+| -15 dB | 10 1/2 min | 36 min |
+| -12 | 4 min | 17 min |
+| -6 | 2 min | 6 1/2 min |
+| 0 | 1 1/4 min | 2 1/4 min |
+| 6 | 50 s | 1 1/4 min |
+| 10 | 45 s | 55 s |
+
+Page size divided by the test-bed speeds: equal peak power, measured paths. Not one long transfer actually sent. The two lowest rows use 32-byte messages; -12 dB uses the 128-byte blind result for ours.
+
+- Compressing to half (assumed, not built) halves these. Four equal stations answering in parallel would quarter them (arithmetic, not tested).
+- Leaves out the request, "done" and gaps.
+- What a signal at these strengths does to an S-meter, at 6 dB per unit, signal plus noise in 3 kHz: 10 dB is about 1 3/4 units above the noise, 0 dB half a unit, -6 dB under a quarter.
+
+refs: ground rule SNR; entries 2026-12-26.68397477, 2026-12-26.67304580, 2026-12-26.74980906, 2026-12-26.63782325
+
+<!-- dnote:entry 2026-12-26.75958549
+timestamp: 2026-12-26T16:05:58-05:00
+marker: finding
+parent_commit: "f575e31"
+headline: "why our modem leads: about half the -6 dB gain is constant power; energy per bit is similar to FT8's, so it is believable"
+-->
+## 2026-12-26.75958549 · [finding] · why our modem leads: about half the -6 dB gain is constant power; energy per bit is similar to FT8's, so it is believable · f575e31
+
+The lead over VARA and Data2G is believable, and at weak signals about half of it is constant power. At -6 dB the best rival carries 61 bit/s at equal peak power and 113 at equal average power; ours carries 208. So constant power is worth about 1.8 times, and everything else (endless code, reading phase, a receiver that goes back over the signal) about 1.8 times more. These were not separated further.
+
+Sanity check: at -6 dB ours spends about 5.6 dB of energy per bit over the noise density, on measured paths. FT8 at its -21 dB limit spends about 5.1 (77 bits, 12.6 s, limit quoted from memory). So nothing here is beyond known practice; the faster HF modes leave energy unused. Ours gets 56-68% of its own calculated ceiling.
+
+Where the lead may shrink on the air:
+- Strong signals: at 10 dB and equal average power it is only about 8%, and wide modes (2300 Hz VARA) should be much faster there.
+- "Done" is free in the tests, while test messages last 2-5 s, so a one-second turnaround would hurt. Longer messages would fix much of it.
+- Real transmitters tolerate some clipping, which helps the rivals.
+- VARA is read by our own receiver, and the rivals had no notch (ours led without one).
+- We built both the modem and the test.
+
+The proof would be a side-by-side on-air test at the same peak power.
+
+refs: ground rule SNR; entries 2026-12-26.68397477, 2026-12-26.66668797, 2026-12-26.68398135
+
+<!-- dnote:entry 2026-12-26.75958877
+timestamp: 2026-12-26T16:05:58-05:00
+parent_commit: "f575e31"
+headline: "side question: our approach could probably beat FT8 by 2-3 dB in 15 s, more by adding up repeats; arithmetic only"
+-->
+## 2026-12-26.75958877 · side question: our approach could probably beat FT8 by 2-3 dB in 15 s, more by adding up repeats; arithmetic only · f575e31
+
+Side question from Rob, outside this project's direction: could the same approach beat FT8 at FT8's data rate? Probably by 2-3 dB in the same 15 seconds. Arithmetic only, nothing simulated; FT8 and FST4 figures are from memory.
+
+- Room: FT8 decodes to about -21 dB (noise in 2.5 kHz, unlike our 3 kHz). The theoretical limit for 77 bits in that time is about -27 dB, so 6 dB is the most anyone could gain.
+- Sources of gain: reading phase, 1-2 dB on a calm path; fewer known symbols (13% against FT8's 27%), about 0.8 dB.
+- The larger win is an endless code that adds up repeats, about 3 dB per doubling of time: roughly -23 to -24 dB at 15 s, -26 to -27 at 30 s, -29 to -30 at a minute.
+
+Cautions: at these strengths there may be too little signal to follow the phase before the path shifts, so the phase gain could vanish on disturbed paths. FST4 with one-minute transmissions already reaches about -28 dB, so the edge would be adapting automatically more than depth. FT8 reaches about -24 dB when it can guess part of the message; a fair comparison allows that to both.
+
+refs: explore/cpm.py; entry 2026-12-26.67304580
