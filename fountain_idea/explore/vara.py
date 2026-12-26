@@ -262,7 +262,7 @@ def unpack(level, received):
 
 def modulate(level, body, over=4):
     """One frame as complex baseband at 12 kHz, unit average power. body: level.bytes - 2 bytes."""
-    info = np.zeros(level.k, np.uint8); b = np.unpackbits(np.frombuffer(body + crc(body), np.uint8)); info[:len(b)] = b ^ whitening()[:len(b)]
+    b = np.unpackbits(np.frombuffer(body + crc(body), np.uint8)); info = np.pad(b, (0, level.k - len(b))) ^ whitening()[:level.k]      # filler bits are whitened too: seen on the air at 500/3
     air = _encode(info, level.turbo, level.period, level.n)[level.channel]; fs = FS * over
     if level.kind == "Fsk":
         value = np.empty(level.symbols, int); value[level.pilot_at] = level.pilot_value

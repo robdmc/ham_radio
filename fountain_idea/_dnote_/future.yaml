@@ -12,3 +12,6 @@ open:
   - thread: "Retest explore/ after the Data2G tidy-up: setup.sh from scratch (the 1.0 build alone now works), data2g.py --inject 6 (expect about 25 of 31) and on N3NYN 30 m (expect K7EK calls), and datac.py --inject for unchanged DATAC3/4 results"
     see: "2026-12-25.80696468"
     last_reviewed: 2026-12-25
+  - thread: "Simulate our own constant-power modem: work through the try-list (ceiling tool with memory, GMSK baseline, linked frequency paths with a middle tone, N-tone sweep), then score survivors on the test-bed (compare.py, measured and simulated paths) against VARA and Data2G"
+    see: "2026-12-26.58564182"
+    last_reviewed: 2026-12-26

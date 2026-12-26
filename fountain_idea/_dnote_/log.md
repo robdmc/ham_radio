@@ -459,3 +459,437 @@ Limits:
 The user has not chosen a modulation.
 
 refs: explore/compare.py:data2g_burst, data2g_decode · 2026-12-26.14155215 · 2026-12-25.80696753
+
+<!-- dnote:entry 2026-12-26.55806689
+timestamp: 2026-12-26T10:30:06-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "on peak power per delivered bit, VARA slow PSK and Data2G QPSK lead; Codec2 is 3-4 dB behind"
+-->
+## 2026-12-26.55806689 · [finding] · on peak power per delivered bit, VARA slow PSK and Data2G QPSK lead; Codec2 is 3-4 dB behind · df535aa
+
+Scored the measured 500 Hz modes on Rob's two goals together: peak power close to mean power, and least energy per delivered bit. Peak-to-average (dB) plus the least energy needed per delivered bit (dB) is the peak-power cost per bit. VARA's slow PSK and Data2G's 10-carrier QPSK lead; Codec2 is 3-4 dB behind.
+
+| mode | full bit/s | peak dB | energy/bit dB | total dB |
+|---|---|---|---|---|
+| VARA 500/3 (8-FSK) | 57 | 0.0 | <=12.2 | <=12.2 |
+| VARA 500/5 (PSK) | 171 | 1.5 | 10.9 | 12.4 |
+| Data2G n10-qpsk-r1/3 | 173 | 2.9 | 10.3 | 13.2 |
+| Data2G fsk8r50-r1/2 | 45 | 0.5 | <=13.1 | <=13.6 |
+| Data2G n10-qpsk-r1/2 | 259 | 2.8 | 11.1 | 13.9 |
+| Data2G n10-16qam-r1/3 | 342 | 2.9 | 11.6 | 14.5 |
+| DATAC3 | 296 | 4.1 | 12.1 | 16.2 |
+| DATAC4 | 80 | 3.9 | 12.5 | 16.4 |
+| VARA 500/7 (OFDM) | 431 | 8.1 | 11.8 | 19.9 |
+| Data2G n10-16qam-r3/4 | 796 | 3.9 | 17.2 | 21.1 |
+| VARA 500/10 (OFDM) | 871 | 8.8 | 15.9 | 24.7 |
+
+How: energy per delivered bit = SNR + 10 log10(3000 / (full rate x share delivered)), minimised over the tested SNRs (interpolated). It is usually lowest at 50-70% delivery. The tone modes still delivered over 80% at -6 dB, the weakest level tested, so their figures are upper limits. Data2G's fsk figure includes a control codeword that takes half the airtime. Gaps under about 1 dB mean nothing; the caveats of 14869604 apply. Computed by a temporary script, not in git, from the JSON that compare.py --out writes.
+
+refs: explore/compare.py; entries 2026-12-26.14869604, 2026-12-26.14155215; ground rule SNR
+
+<!-- dnote:entry 2026-12-26.55806995
+timestamp: 2026-12-26T10:30:06-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "calculated 500 Hz ceilings at -6 dB: MSK 291 bit/s, 8-FSK 143, four phases per cell 497, Shannon 561"
+-->
+## 2026-12-26.55806995 · [finding] · calculated 500 Hz ceilings at -6 dB: MSK 291 bit/s, 8-FSK 143, four phases per cell 497, Shannon 561 · df535aa
+
+Calculated, not tested: in 500 Hz under fading, MSK read by phase (417 symbols/s, constant power) has a ceiling of 291 bit/s at -6 dB. Energy-detected 8-tone FSK has 143; the best mode measured delivered 70. But MSK is not near the limit either: four phases in every cell would reach 497.
+
+bit/s in 500 Hz, fading, SNR as average power in 3 kHz:
+
+| SNR dB | Shannon | 4 phases/cell | MSK | 8-FSK energy | measured, equal avg | measured, equal peak |
+|---|---|---|---|---|---|---|
+| -9 | 354 | 337 | 225 | 113 | - | - |
+| -6 | 561 | 497 | 291 | 143 | 70 | ~45 |
+| -3 | 835 | 659 | 342 | 163 | 136 | 85 |
+| 0 | 1171 | 794 | 375 | 174 | 213 | 138 |
+| 3 | 1559 | 884 | 395 | 181 | 341 | 209 |
+| 6 | 1983 | 938 | 405 | 184 | 441 | 295 |
+
+What this shows:
+- FSK's shortfall is mostly sparse use of cells, not ignoring phase. Reading the same 8 tones by phase gives only 159 at -6 dB; halving their spacing as well gives 276.
+- -6 dB in 3 kHz is +1.8 dB inside 500 Hz, so bandwidth already matters there. MSK in 2.5 kHz: 680 at -6 dB, 1357 at 0 dB.
+- 4 phases/cell is a bound: filtered to 500 Hz it would not have constant power.
+
+How: Monte Carlo mutual information; ideal code, receiver knows the channel, fading fully averaged. MSK counted as two-phase at 500/1.2 symbols/s. Ceilings are not directly comparable with a real receiver's results. Scripts were temporary, not in git.
+
+refs: entry 2026-12-26.14869604; ground rule SNR
+
+<!-- dnote:entry 2026-12-26.55807506
+timestamp: 2026-12-26T10:30:07-05:00
+parent_commit: "df535aa"
+headline: "proposed own modem: constant-power MSK read by phase, one endless low-rate code, no speed levels"
+-->
+## 2026-12-26.55807506 · proposed own modem: constant-power MSK read by phase, one endless low-rate code, no speed levels · df535aa
+
+Proposal by Claude, not a decision: a two-station link built from the physics, for Rob's goals of constant power and least energy per bit. Now the starting point to test, not a proven or optimal scheme.
+
+- Signal: MSK, two tones 208 Hz apart, switching every 2.4 ms with continuous phase; 417 symbols/s in 500 Hz, 0 dB peak ("fractional FSK" at half spacing).
+- Known bits: about 8%, scattered, for timing, tuning and a first channel estimate, refined from decoded data.
+- Code: one low-rate code, any prefix usable, every data bit spread over the whole transmission, sent until the receiver says done. No packets, no speed levels.
+- Receiver: two-or-three-tap echo model, soft values weighted by local noise, a few rounds of decode and re-estimate.
+
+Why: fading near 1 Hz spans about 100 symbols, so the channel is cheap to learn; the code should average over fades, not survive them packet by packet; one endless code replaces mode selection.
+
+Correction to what Rob was told: Claude called MSK near-optimal at weak signals, with denser signals needed only above about 6 dB, and said bandwidth is not scarce. Wrong: MSK reaches 52% of Shannon at -6 dB. A denser constant-power signal (four-level or smoother CPM) is worth evaluating from the start.
+
+Rejected: energy-detected 8-FSK with 16 ms slots. It is a fast FT8, nearly what VARA 500/1-3 and Data2G fsk8r50 already send, and its ceiling is low.
+
+Unproven: any real receiver. Assuming 3 dB of loss (a guess) plus 8% known bits, MSK would give about 205 bit/s at -6 dB. Real band noise, faster fading and long echoes would cost more. Natural test: build it into explore/compare.py on the same recordings.
+
+refs: entries 2026-12-26.55806995, 2026-12-26.14869604; explore/compare.py; ground rule settled vs proposed
+
+<!-- dnote:entry 2026-12-26.55808023
+timestamp: 2026-12-26T10:30:08-05:00
+parent_commit: "df535aa"
+headline: "Rob's phase-function modulation: cross-talk can be undone, the starting guess is the hard part; not evaluated"
+-->
+## 2026-12-26.55808023 · Rob's phase-function modulation: cross-talk can be undone, the starting guess is the hard part; not evaluated · df535aa
+
+Rob's idea: one interval T, constant power, phase phi(t) = sum of a_k phi_k(t) with orthogonal phi_k. Status: reasoned about, not evaluated. Claude's objections were unquantified and one was wrong (weak in-band signal does not prevent correlation over a long interval).
+
+What the reasoning established:
+- Budget: tones x symbols/s = B; orthogonal waveforms in B x T number at most B x T, and FSK and LoRa reach it. FSK rate = B log2(M)/M.
+- Expanding exp(j phi): term n holds sigma^(2n) exp(-sigma^2)/n! of the power (sigma = rms phase swing, radians). Term 1 is the linear scheme and never exceeds 37%; higher terms are deterministic cross-talk.
+- The cross-talk can be undone. Sensitivities j phi_k exp(j phi) are orthonormal at every point when the phi_k are, so no dual basis is needed: rotate the received signal back by the current guess, correlate the leftover with each phi_k, correct, repeat.
+- It fails globally: the guess must be within about a quarter turn everywhere, and far-apart messages can give nearly equal waveforms (FM's threshold).
+- Pieces that do not overlap in time have no cross-talk at all; that is FSK and CPM.
+- Binary a_k: decisions are exact and can be peeled; start every a at 1/2; leftover is about half a step x sqrt(N), so more functions means smaller steps. Sparse a_k keeps the swing small.
+
+Prior work found in three searches: constant-envelope OFDM with index modulation (IEEE TVT 2024, abstract only); sparse superposition codes (reach capacity, but linear, not constant power); combinatorial FSK (NASA 1991). Nothing found that is sparse, constant power, strongly coded and aimed at weak HF signals.
+
+Open: achievable rate, and a receiver under echo and fading. Needs calculation or simulation.
+
+refs: entries 2026-12-26.55806995, 2026-12-26.55807506
+
+<!-- dnote:entry 2026-12-26.58562604
+timestamp: 2026-12-26T11:16:02-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "exact-cancellation phase families (N^2 symbols in N cells) spill out of band at constant power; gain under 10%"
+-->
+## 2026-12-26.58562604 · [finding] · exact-cancellation phase families (N^2 symbols in N cells) spill out of band at constant power; gain under 10% · df535aa
+
+Phase built from powers of time gives exact cancellations, but the symbol family they produce does not fit a real band at constant power: charged for the width it occupies, it gains under 10% over plain tones.
+
+On paper: N cells per symbol (N prime), sample phase 2*pi*(k*n + c*n^2)/N, so N tones x N sweep rates = N^2 symbols. Any two are orthogonal or correlated at exactly 1/sqrt(N) (checked: 0.378 for N=7, 0.277 for N=13). It is a Reed-Solomon code written into the phase. Energy-only ceilings at -6 dB, fading, N=13: tones 110 bit/s, tones x sweeps 200, with a cubic layer 267.
+
+Why it fails: steep sweeps must wrap round the band edge, and each wrap spills. Constant-power streams held 99% of their power in 1.29-1.79 x the band (N=13, 3 to 13 sweep rates) against 1.01 for tones; the cubic layer needs about 1.6 x. Charged for that: N=13 tones 119, 7 sweep rates 131, all 13 120; N=7 143 -> 147. Filtering the spill away brings the peaks back.
+
+Underlying reason: a constant-power signal in a band has one free quantity per cell, how its frequency moves. Cancellations move power around but add no second quantity.
+
+Related exact shapes: ramp of one turn = pure tone; parabola = flat spectrum; square of a quarter turn each way = two-phase PSK; sinusoid of 2.405 rad removes the carrier. Two sinusoidal phase tones at 2.405 rad (touch-tone in the phase, 4 x 4 = 16 symbols) need 57 cells for 99% of power, far worse than 16-FSK; a starting phase theta only rotates line n by n*theta.
+
+How: Monte Carlo mutual information, ideal outer code, fading constant per symbol.
+
+refs: explore/ceilings/poly.py, explore/ceilings/spill2.py, explore/ceilings/dtmf.py; entry 2026-12-26.55808023
+
+<!-- dnote:entry 2026-12-26.58563136
+timestamp: 2026-12-26T11:16:03-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "calculated: frequency paths between tones carry 1.6-2x FSK at constant power without channel phase"
+-->
+## 2026-12-26.58563136 · [finding] · calculated: frequency paths between tones carry 1.6-2x FSK at constant power without channel phase · df535aa
+
+Calculated, not tested: symbols that are frequency paths between tones, never wrapping, stay in band at constant power and carry 1.6-2 times FSK when the receiver does not know the channel phase.
+
+A symbol is a start tone and an end tone joined by a straight sweep, optionally bent through a middle tone: N^2 or N^3 choices per N cells. Neighbouring paths correlate up to 0.90-0.96 (median about 0.3), so the outer code must take soft evidence on every candidate; hard decisions per symbol would be poor. Receiver: undo each candidate sweep, then one small Fourier transform. Symbols last 10-14 ms in 500 Hz.
+
+Ceilings, bit/s, fading, sized so 99% of power is in 500 Hz, at -6 / 0 / 3 dB:
+
+| signal | phase needed | -6 | 0 | 3 |
+|---|---|---|---|---|
+| 7 tones (FSK) | no | 140 | 178 | 188 |
+| 7 tones, straight paths (49) | no | 234 | 337 | 364 |
+| 7 tones, curved paths (343) | no | 255 | 406 | 462 |
+| 7 tones, curved paths | yes | 338 | 465 | 499 |
+| MSK | yes | 295 | 379 | 399 |
+
+Sized by the 26 dB rule every figure shrinks and the ranking against smoothed MSK changes; see the width entry logged with this one.
+
+Why paths and not the exact-cancellation family: they need no wrap, so they do not spill.
+
+Unproven: an echo makes a path look like its neighbour (not modelled); fading within a symbol; a real outer code; prior art not searched (nearest names: partial-response CPM, chirp-slope keying).
+
+refs: explore/ceilings/lines.py, explore/ceilings/smooth.py; ground rule SNR
+
+<!-- dnote:entry 2026-12-26.58563647
+timestamp: 2026-12-26T11:16:03-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "by the 26 dB width rule plain MSK is 3.2 symbol rates wide; no frequency jumps is what contains a signal"
+-->
+## 2026-12-26.58563647 · [finding] · by the 26 dB width rule plain MSK is 3.2 symbol rates wide; no frequency jumps is what contains a signal · df535aa
+
+Sized by this project's 26 dB width rule, plain MSK is 3.16 symbol rates wide and its ceiling at -6 dB falls from 295 to 136 bit/s. The condition that contains a constant-power signal is no frequency jumps between symbols; smoother polynomial joins add nothing more.
+
+Widths in nominal bands (99% of power / 99.75%, the total-power reading / density 26 dB below the in-band mean), then ceilings in bit/s at -6 and 0 dB when the density width is 500 Hz, without phase ; with phase:
+
+| signal | widths | -6 dB | 0 dB |
+|---|---|---|---|
+| MSK | 1.19 / 2.03 / 3.16 | - ; 136 | - ; 152 |
+| GMSK BT 0.3 | 0.91 / 1.03 / 1.25 | - ; 272 | - ; 359 |
+| 7 tones, jumps | 1.03 / 1.31 / 1.91 | 89 ; 93 | 99 ; 103 |
+| 7 tones, short quintic glides | 1.00 / 1.06 / 1.38 | 115 ; 127 | 136 ; 140 |
+| curved paths, jumps | 1.09 / 1.34 / 1.81 | 194 ; 237 | 272 ; 298 |
+| linked straight paths | 0.97 / 1.09 / 1.41 | 127 ; 174 | 216 ; 243 |
+| same, quintic joins | 1.03 / 1.16 / 1.41 | 126 ; 163 | 214 ; 240 |
+| same, flat at band edge | 1.00 / 1.12 / 1.34 | 140 ; 179 | 226 ; 255 |
+| linked, with middle tone | 1.16 / 1.34 / 1.69 | 177 ; 230 | 293 ; 317 |
+
+"Linked": a symbol starts on the tone where the last ended, a new tone every half symbol. "Flat at band edge": frequency = A sin(straight line), the Chebyshev-style substitution; worth 5-10%, nothing once a middle tone is added. Cubic and quintic joins and flatter-ended middle shapes matched straight lines within noise, because they move faster mid-symbol. What limits containment is speed: a sweep at rate mu smears by about sqrt(mu).
+
+Corrections: earlier ceilings used 99% of power. With phase known, GMSK matches or beats every path family tried; the paths' advantage is only without phase. The MSK in proposal 55807506 should be Gaussian-smoothed.
+
+Assumed: GMSK loses 0.5 dB to MSK (from memory). The density reading is Claude's own implementation, about 8 Hz resolution. About 25 combinations tried, not a search.
+
+refs: explore/ceilings/smooth.py; ground rule signal width; entry 2026-12-26.55807506
+
+<!-- dnote:entry 2026-12-26.58564182
+timestamp: 2026-12-26T11:16:04-05:00
+parent_commit: "df535aa"
+headline: "what to try next for our own modem: 13 items, ceiling tool first, then GMSK and linked-path candidates"
+-->
+## 2026-12-26.58564182 · what to try next for our own modem: 13 items, ceiling tool first, then GMSK and linked-path candidates · df535aa
+
+What Claude thinks we should try for our own modem, in order. Rob asked for the list; none of it is decided.
+
+To rank ideas before building:
+1. A ceiling calculator that handles memory (information rate of a finite-state signal). Needed for Gaussian-smoothed paths and any linked scheme; today's ceilings are genie-aided per-interval bounds.
+2. Check what the ranking rests on: GMSK's assumed 0.5 dB loss, the 26 dB density reading against the width test in handoff/six, and prior art for the path family.
+
+Candidates, constant power, 500 Hz by the 26 dB rule:
+3. Phase-known baseline: GMSK BT 0.3 (ceiling 272 bit/s at -6 dB), about 8% known bits, iterative channel estimate, two-or-three-tap echo model.
+4. No-phase candidate: linked paths with a middle tone (7 tones, a new tone every half symbol; ceiling 177), and curved paths with jumps (194).
+5. Gaussian smoothing applied to 4.
+6. Sweep of tone count (2, 4, 5, 7, 8, 13), tone spacing including closer than one per symbol, and time between tones. Four tones was never calculated on its own terms.
+7. A four-level Gaussian-smoothed signal for 0 dB and up, where two levels saturate near 400 bit/s.
+8. Path shapes found by numerical optimisation against the 26 dB limit; prolate-spheroidal shapes.
+9. Band-edge flattening on linked straight paths (5-10%).
+10. Rob's overlapping phase-function idea with sparse or binary coefficients: a rate calculation, then the rotate-and-correlate receiver.
+11. Above about 0 dB, give up constant power: filtered four-phase at equal peak power. Also 2.5 kHz in place of 500 Hz (MSK ceiling 680 against 292 at -6 dB, 99% reading).
+
+Code and receiver:
+12. One low-rate code sent until "done", each bit spread over the whole transmission; outer code fed soft evidence on all 49-343 candidates per symbol; evidence weighted by local noise.
+
+Test, for whatever survives:
+13. Build into explore/compare.py: same recordings and real noise, equal average and equal peak power, widths by both 26 dB readings, against VARA and Data2G. Then echo and fading from real, perhaps recorded, channels.
+
+Low priority, both shown inefficient: sinusoidal phase tones at 2.405 rad; wrapped sweep families.
+
+refs: entries 2026-12-26.58562604, 2026-12-26.58563136, 2026-12-26.58563647, 2026-12-26.55807506, 2026-12-26.55808023, 2026-12-26.55806995; explore/ceilings/; explore/compare.py
+
+<!-- dnote:entry 2026-12-26.60523406
+timestamp: 2026-12-26T11:48:43-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "decoded VARA frames give real HF paths: 51 paths on 13 links, fading as assumed, echoes milder"
+-->
+## 2026-12-26.60523406 · [finding] · decoded VARA frames give real HF paths: 51 paths on 13 links, fading as assumed, echoes milder · df535aa
+
+A decoded VARA frame can be turned into a measurement of its path: the checksum tells us exactly what was sent, so what arrived is fitted to delayed copies of it with smoothly changing strengths. Of 119 decoded 500 Hz frames, 51 on 13 links were strong enough (over 2 dB in 3 kHz) and are in explore/paths.npz.
+
+Evidence it works:
+- Known two-path channels: predicts a different signal to -17 to -29 dB of its power at up to 1 Hz fading, -11 to -25 dB at 3 Hz (paths.py check).
+- Real frames: for typical frames the unexplained part equals the noise beside the signal. PSK frames leave 3-8 dB more, so our copy of those is less exact.
+
+Real paths, median (10-90%): fading 0.8 Hz (0.3-1.2), swing within a frame 9 dB (4-17), delay spread 0.55 ms (0.26-1.2), unevenness across 460 Hz 4 dB (1.7-7.9). The simulated 2 ms / 1 Hz path measured the same way: 0.8 Hz, 10 dB, 1.1 ms, 12 dB. Fading as assumed, echoes milder.
+
+Limits: 500 Hz only (2300 Hz frames were too weak); about 5 s each; echoes under 1 ms apart not separated; fitting error matters above about 20 dB SNR. One afternoon, 20/40/80 m, half the frames from the two ends of one 20 m contact.
+
+Gotchas: vara.cut scales its output by fs/3000 (24 dB at 48 kHz), so never compare its power with raw samples. VARA whitens filler bits too (500/3: 12 of 12 frames); vara.modulate now does the same, decoding is unaffected. Searching for failed copies of known frames was inconclusive.
+
+refs: explore/paths.py, explore/paths.npz, explore/vara.py:modulate; ground rule SNR
+
+<!-- dnote:entry 2026-12-26.60523956
+timestamp: 2026-12-26T11:48:43-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "modes decode somewhat better on measured paths than on simulated ones, and rank about the same"
+-->
+## 2026-12-26.60523956 · [finding] · modes decode somewhat better on measured paths than on simulated ones, and rank about the same · df535aa
+
+Through measured paths, modes decode somewhat better than through our simulated 2 ms / 1 Hz path, and rank about the same. So earlier comparisons stand, on the harsh side.
+
+Percent decoded, equal average power, 54 frames per cell, nine T20:07 recordings, each frame evened to the same power:
+
+| mode, SNR | no fading | measured, run 1 | measured, run 2 | simulated |
+|---|---|---|---|---|
+| 500/5, -6 dB | 57 | 52 | 39 | 28 |
+| n10-qpsk-r1/3, -6 | 78 | 69 | 61 | 39 |
+| n10-qpsk-r1/2, -3 | 84 | 71 | 63 | 50 |
+| DATAC3, -3 | 59 | 50 | 35 | 19 |
+| 500/7, 0 | 76 | 72 | 63 | 54 |
+| n10-16qam-r1/2, 3 | 82 | 65 | 59 | 52 |
+
+The two runs differ only in which paths and packet contents were drawn: up to 15 points, moving all modes together. So with 13 links, compare modes only within one run, where they share paths, and do not quote absolute rates to better than about 1 dB. Claude first told Rob "about 1 dB easier" from run 1 alone; run 2 says less.
+
+Run 1 was a throwaway script; run 2 is compare.py --path measured. The default --path simulated still reproduces the earlier DATAC3 and DATAC4 results exactly.
+
+refs: explore/compare.py, explore/paths.py:replay; entries 2026-12-26.14155215, 2026-12-26.14869604
+
+<!-- dnote:entry 2026-12-26.60524496
+timestamp: 2026-12-26T11:48:44-05:00
+marker: decision
+parent_commit: "df535aa"
+headline: "queued modem experiments are to be judged on one realistic test-bed: real noise plus measured and simulated paths"
+-->
+## 2026-12-26.60524496 · [decision] · queued modem experiments are to be judged on one realistic test-bed: real noise plus measured and simulated paths · df535aa
+
+Rob wants a realistic test-bed over which every queued modem experiment is evaluated. Its first version exists: compare.py puts a signal through a chosen path, adds it to real band recordings with real noise, and scores decoding.
+
+How to use it (Claude's rules, from what the measurements showed):
+- Run each design on --path measured for realism and --path simulated (or simulated-even) for stress; trust a winner only if it leads on both.
+- Compare within one run, so modes share paths, places and noise. Report equal average and equal peak power.
+- Stay within 500 Hz and about 20 dB SNR. Paths are about 5 s; longer signals replay them back and forth.
+- Each frame is evened to the same power, so slow fades between frames are not included yet.
+
+Why both paths: the library holds only paths good enough to decode a frame. Probably modest, since slow tone probes are tough and we set SNR ourselves; the larger biases are that people choose working links, extreme paths are missing, and there are few links.
+
+To make it more realistic, best first:
+1. Measure the bias: send probe levels through ever worse simulated paths, find where they stop decoding, weight the library by it.
+2. HF beacons on 14.100 and 18.110 MHz: fixed public schedule, both inside our recordings, so absences count too. Mostly carriers: good for fading, poor for echoes.
+3. VARA control frames (about 400): identified by tone pattern, not checksum.
+4. More recordings: other times of day, dawn and dusk, more bands and receivers.
+5. A slot for our own modems in compare.py, whose list of modes is now VARA, DATAC and Data2G only.
+6. Slow fades between frames, and wider probes for 2.5 kHz.
+
+Recordings (29) and decoded-frame lists are now in explore/recordings/, ignored by git: they hold other people's messages.
+
+refs: explore/compare.py, explore/paths.py; entries 2026-12-26.60523406, 2026-12-26.60523956, 2026-12-26.58564182
+
+<!-- dnote:entry 2026-12-26.63767464
+timestamp: 2026-12-26T12:42:47-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "path library grown to 111 paths on 23 links; using only decoded frames hides little"
+supersedes: ["2026-12-26.60523406"]
+-->
+## 2026-12-26.63767464 · [finding] · path library grown to 111 paths on 23 links; using only decoded frames hides little · df535aa
+
+The path library now holds 111 paths on 23 links (was 51 on 13), and building it only from decoded frames hides little. Added: 20 minutes on nine receivers from 16:54 UTC on 2026-12-26. 398 frames decoded, 225 above 2 dB, at most 40 kept per link; one 40 m contact gave 154.
+
+Why the bias is small:
+- Each of the first 51 paths, sent new frames of its own level at its measured strength in white noise: 100% decode.
+- 500/1 to 500/3 at +2 dB decode through every simulated path tried, up to 30 Hz fading and 8 ms echoes; 500/4 loses only the 30 Hz ones, 500/5 also most 8 ms echoes.
+- Of 173 rejected frames only 9 stood out strongly beside their channel; the rest were simply weak.
+So no path weighting was added. Not covered: this decoder was told where the frame was, so losses in the blind search are untested, and links nobody tried to use are still absent (see the time-station entry).
+
+Median path (10-90%): fading 0.6 Hz (0.35-1.1), swing 10 dB (5-18), delay spread 0.9 ms (0.3-1.7), unevenness 6 dB (1.7-14). The new 40 m link is rougher across frequency than the 20 m ones.
+
+Gotcha: our VARA receiver often reports PSK frames exactly one symbol rate (93.75 Hz) off frequency. The bits still decode, but a waveform rebuilt there does not fit. paths.py now tries the neighbouring tunings, which rescued 20 frames; the frequencies in the hit lists are still wrong by that much. A link now also means one two-hour session.
+
+refs: explore/paths.py:measure_one, explore/paths.py:bias, explore/survey.sh (paths)
+
+<!-- dnote:entry 2026-12-26.63767809
+timestamp: 2026-12-26T12:42:47-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "WWV time-station check: the path library is realistic if slightly kind, the simulated path is harsh"
+-->
+## 2026-12-26.63767809 · [finding] · WWV time-station check: the path library is realistic if slightly kind, the simulated path is harsh · df535aa
+
+The measured path library resembles what the always-on time station WWV shows; the simulated 2 ms / 1 Hz path is much harsher than either. WWV transmits whether or not anyone can decode it, so it checks the library independently of decoding.
+
+Medians over 5 s pieces, all measured the same way:
+
+| | WWV | library | simulated |
+|---|---|---|---|
+| fading, Hz | 0.39 | 0.47 | 0.99 |
+| swing at one frequency, dB | 11 | 8 | 16 |
+| likeness 200 Hz apart (1 = same) | 0.96 | 0.98 | 0.40 |
+
+The library is slightly kind. The simulated path is not unreal, though: the one ocean link (EA8, 15 MHz) faded at 1.4 Hz with 16 dB swing, no gentler than it. Hence the rule to lead on both.
+
+Slow fading: mean power of 5 s pieces varied by 2.2 to 4.8 dB (standard deviation) over ten minutes, median 3.4. That sets the new measured-slow path.
+
+Thin evidence: four usable links (K3GMQ 10 and 20 MHz, N3NYN 15, EA8DF4UE 15), one ten-minute session at 16:55 UTC on 2026-12-26; likeness from three of them. WWV 5 MHz at K1JFJ, 20 MHz at S55HH and CHU 14.67 at Wessex were too weak.
+
+Dead ends: HF beacons on 14.100 and 18.110 MHz were too weak, two or three of 18 visible. Comparing tones 500 Hz apart misleads: a 2 ms echo repeats every 500 Hz and the library's delay grid every 600 Hz. Receivers refuse iq (12 kHz) mode; use iq48.
+
+refs: explore/stations.py, explore/paths.py:SLOW; recordings in explore/recordings/timestations (git-ignored)
+
+<!-- dnote:entry 2026-12-26.63768127
+timestamp: 2026-12-26T12:42:48-05:00
+marker: decision
+parent_commit: "df535aa"
+headline: "the modem test-bed is finished for 500 Hz signals, with a slot for our own modems and equal-peak-power scoring"
+supersedes: ["2026-12-26.60524496"]
+-->
+## 2026-12-26.63768127 · [decision] · the modem test-bed is finished for 500 Hz signals, with a slot for our own modems and equal-peak-power scoring · df535aa
+
+The test-bed Rob asked for is finished for 500 Hz signals. Our own modems now plug in through explore/modems.py and are scored beside VARA, Data2G and DATAC3. The earlier rules stand: a winner must lead on both measured and simulated paths, and modes are compared within one run.
+
+What changed since the first version:
+- A slot for our modems. Endless codes are charged only for the airtime they needed, and that claim is rechecked on shortened audio. A test modem that always answered and one that understated its airtime were both caught.
+- Each run ranks modes at equal average and equal peak power, with ranges over recordings, and shows widths by 99% power and by the 26 dB rule.
+- measured-slow adds drift in strength between frames.
+- compare.py now defaults to measured,simulated-even. Use --path simulated --average-only to reproduce older tables; DATAC3 and DATAC4 came out identical.
+- Known answers (compare.py --check): uncoded tone errors match theory (0.337 against 0.337 at -12 dB), and DATAC3 through our slot scores within one frame of 80 of the built-in one.
+
+Dropped from the old list: weighting the library (bias is small), HF beacons (too weak, WWV used instead), VARA control frames (not needed once the bias proved small).
+
+Still missing: dawn, dusk and night; paths wider than 500 Hz; more receivers. To add a session: survey.sh record DIR 2, then survey.sh paths DIR, with DIR under explore/recordings. It measures decoding, not finding. Recordings are 5.9 GB and exist only on Rob's machine.
+
+refs: explore/compare.py, explore/modems.py, explore/paths.py, explore/stations.py, explore/survey.sh; try-list 2026-12-26.58564182
+
+<!-- dnote:entry 2026-12-26.63768452
+timestamp: 2026-12-26T12:42:48-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "scores to beat at equal peak power: Data2G leads from 0 dB up, level with VARA at -3 dB"
+-->
+## 2026-12-26.63768452 · [finding] · scores to beat at equal peak power: Data2G leads from 0 dB up, level with VARA at -3 dB · df535aa
+
+The scores our own modem has to beat: at equal peak power Data2G leads from 0 dB up, and at -3 dB it is level with VARA. Useful bit/s of each family's best mode, measured / simulated-even paths, peak power in 3 kHz:
+
+| peak SNR | VARA | Data2G | DATAC3 |
+|---|---|---|---|
+| -6 dB | 49 / 46 | 58 / 36 | 0 / 0 |
+| -3 dB | 102 / 98 | 110 / 88 | 5 / 27 |
+| 0 dB | 133 / 140 | 174 / 143 | 66 / 44 |
+| 3 dB | 152 / 149 | 220 / 210 | 213 / 186 |
+| 6 dB | 159 / 152 | 328 / 265 | 241 / 252 |
+| 10 dB | 338 / 321 | 453 / 448 | 263 / 263 |
+
+At 0 dB on simulated paths Data2G's lead over VARA is within the error range (131-167 against 127-152).
+
+At equal average power VARA's OFDM levels 7 and 8 lead from 0 dB (313 against 215 at 0 dB, 420 against 328 at 3 dB, measured); their 9 dB peaks cost them that lead when peak power is what counts.
+
+With slow fading added, scores fall by roughly 5-25% and the ranking holds.
+
+Run of 2026-12-26: 54 frames per cell, 18 recordings (the T20:07 set and noon T17:04), ten modes: 500/2, /4, /5, /7, /8, DATAC3, n10 qpsk 1/5, 1/3, 1/2 and 16qam 1/2. VARA is read by our own receiver, which may be weaker than the real one. No clipping: real transmitters clip a little, which would help the OFDM levels.
+
+refs: explore/compare.py:score; entries 2026-12-26.60523956, 2026-12-26.55806689
+
+<!-- dnote:entry 2026-12-26.63782325
+timestamp: 2026-12-26T12:43:02-05:00
+marker: finding
+parent_commit: "df535aa"
+headline: "scores to beat at equal peak power: Data2G leads from 0 dB up, level with VARA below; slow fading costs both 4-23%"
+supersedes: ["2026-12-26.63768452"]
+-->
+## 2026-12-26.63782325 · [finding] · scores to beat at equal peak power: Data2G leads from 0 dB up, level with VARA below; slow fading costs both 4-23% · df535aa
+
+At equal peak power Data2G leads from 0 dB up, and at -3 dB and below it is level with VARA. The table in the entry this supersedes is right; its sentence on slow fading was not ("scores fall by roughly 5-25% and the ranking holds").
+
+What slow fading (measured-slow) really does, useful bit/s at equal peak power, without / with it:
+
+| peak SNR | VARA | Data2G | DATAC3 |
+|---|---|---|---|
+| -6 dB | 49 / 46 | 58 / 45 | 0 / 0 |
+| -3 dB | 102 / 98 | 110 / 89 | 5 / 33 |
+| 0 dB | 133 / 117 | 174 / 141 | 66 / 82 |
+| 3 dB | 152 / 140 | 220 / 186 | 213 / 164 |
+| 6 dB | 159 / 149 | 328 / 260 | 241 / 219 |
+| 10 dB | 338 / 281 | 453 / 395 | 263 / 246 |
+
+VARA and Data2G lose 4-23%. DATAC3 gains where it was barely working, because strong moments now get frames through. Data2G's small edge at -3 and -6 dB disappears; its lead from 0 dB up stays.
+
+Same run as before: 54 frames per cell, 18 recordings, 2026-12-26.
+
+refs: explore/compare.py:score, explore/paths.py:slow; entry 2026-12-26.63768452
