@@ -893,3 +893,320 @@ VARA and Data2G lose 4-23%. DATAC3 gains where it was barely working, because st
 Same run as before: 54 frames per cell, 18 recordings, 2026-12-26.
 
 refs: explore/compare.py:score, explore/paths.py:slow; entry 2026-12-26.63768452
+
+<!-- dnote:entry 2026-12-26.65334788
+timestamp: 2026-12-26T13:08:54-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "our GMSK modem with an endless code beats VARA and Data2G at equal peak power up to 3 dB: 165 against 61 bit/s at -6 dB"
+-->
+## 2026-12-26.65334788 · [finding] · our GMSK modem with an endless code beats VARA and Data2G at equal peak power up to 3 dB: 165 against 61 bit/s at -6 dB · 54f101d
+
+Our first own modem works and beats VARA, Data2G and DATAC3 at weak signals: constant-power GMSK (BT 0.3, 400 symbols/s, 500 Hz by the 26 dB rule, 0 dB peak) with one endless code. So the receiver can follow phase on real HF paths at -6 dB, which was the question that decided the queue's order.
+
+Useful bit/s at equal peak power, measured / simulated-even paths, best mode of each family. 54 frames per cell, 18 recordings, GMSK not tuned on them:
+
+| peak SNR | GMSK, 128 bytes | Data2G | VARA | Data2G if it always guessed the best speed |
+|---|---|---|---|---|
+| -6 dB | 165 / 161 | 61 / 49 | 60 / 47 | 88 / 64 |
+| -3 | 205 / 204 | 118 / 96 | 102 / 105 | 159 / 130 |
+| 0 | 229 / 230 | 182 / 148 | 130 / 146 | 219 / 206 |
+| 3 | 255 / 255 | 210 / 210 | 152 / 155 | 300 / 252 |
+| 6 | 286 / 291 | 308 / 289 | 159 / 162 | 379 / 372 |
+| 10 | 308 / 321 | 429 / 463 | 305 / 321 | 448 / 478 |
+
+Two levels cap it near 333 bit/s, so it loses above about 6 dB (above 0 dB against perfect speed choice).
+
+Not only the endless code: one fixed frame, same 80 bytes in the same 3.7 s, decodes 88% at -6 dB average, Data2G r1/3 65% (about 25% at equal peak).
+
+Against theory at -6 dB: white noise, steady 288 of 330 bit/s; white noise, measured paths 227 of 259 (long-run fading limit). On the band the loss is mostly 3 of 54 frames sitting under another signal 14-26 dB above the noise, a quarter of all airtime. No wrong answers, and none in 120 noise-only or foreign-GMSK trials.
+
+Not tested: finding the signal blind, the cost of saying "done", transmitters. 128-byte messages take 3-6 s, longer than some rival frames.
+
+refs: explore/gmsk.py, explore/modems.py:MODEMS; try-list 2026-12-26.58564182 items 3 and 12; entry 2026-12-26.63782325
+
+<!-- dnote:entry 2026-12-26.65552045
+timestamp: 2026-12-26T13:12:32-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "calculated with memory: 4-12 gliding tones beat GMSK at every strength (550 against 361 bit/s at 0 dB) at constant power; shape barely matters"
+-->
+## 2026-12-26.65552045 · [finding] · calculated with memory: 4-12 gliding tones beat GMSK at every strength (550 against 361 bit/s at 0 dB) at constant power; shape barely matters · 54f101d
+
+Four or more gliding tones beat two at every strength, at constant power: calculated ceilings rise 20-25% at -6 dB and 50-75% at 3-6 dB over GMSK. Paths between tones and multi-level smoothed FSK are the same thing: a linked straight path is a multi-level signal with a triangular pulse. So try-list items 4 to 9 are one family (tones, spacing, pulse), and one calculator with memory ranks them.
+
+Ceilings, bit/s, fading, phase known, 500 Hz by the 26 dB rule, equal peak power:
+
+| signal (tones, spacing in symbol rates, pulse) | -6 dB | 0 | 6 | 10 |
+|---|---|---|---|---|
+| 2, 1/2, Gaussian 0.3 (GMSK) | 282 | 361 | 391 | 399 |
+| 4, 1/4, Gaussian 0.25 | 353 | 532 | 634 | 666 |
+| 4, 1/6, Gaussian 0.25 | 334 | 543 | 719 | 787 |
+| 8, 1/8, half-sine over 2 symbols | 344 | 550 | 709 | 768 |
+| 8, 1/10, triangular (linked paths) | 337 | 551 | 746 | 829 |
+| 12, 1/16, triangular | 334 | 555 | 797 | 939 |
+| offset 4-phase, 35% roll-off, clipped to 2.0 dB peak | 340 | 566 | 688 | 721 |
+| 16-level, 20% roll-off, clipped to 5.0 dB peak | 244 | 581 | 1051 | 1332 |
+
+- Pulse shape and tone count hardly matter: about 40 of 130 combinations lie within 5% of the best at 0 dB. No case left for optimising path shapes (item 8) or band-edge flattening (item 9).
+- Two levels with very heavy smoothing (raised cosine over 7 symbols) reach 335 / 487 / 572, still behind.
+- Smaller spacing helps strong signals and costs a little when weak.
+- Constant power gives up nothing at weak signals. Giving it up pays from about 6 dB (16-level).
+
+How: information rate of a finite-state signal; plain MSK matches the exact answer within 0.006 bit. About 1% simulation noise. Clipped rows ignore clipping distortion. Equally likely symbols, receiver knows the path.
+
+refs: explore/ceilings/memory.py; entries 2026-12-26.58564182, 2026-12-26.58563647, 2026-12-26.58563136
+
+<!-- dnote:entry 2026-12-26.66668797
+timestamp: 2026-12-26T13:31:08-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "our 8-tone gliding modem leads VARA, Data2G and DATAC3 at every SNR from -6 to 10 dB at equal peak power, 187 to 513 bit/s"
+-->
+## 2026-12-26.66668797 · [finding] · our 8-tone gliding modem leads VARA, Data2G and DATAC3 at every SNR from -6 to 10 dB at equal peak power, 187 to 513 bit/s · 54f101d
+
+Our second modem leads at every strength tested: 8 gliding tones, constant power, 484 Hz wide by the 26 dB rule, one endless code. At equal peak power it beats VARA, Data2G and DATAC3 from -6 to 10 dB; at equal average power it matches or beats them.
+
+Useful bit/s, 128-byte messages, measured / simulated-even paths, 54 frames per cell, 18 recordings not used for tuning:
+
+| SNR | 8 tones | GMSK | Data2G, equal peak | VARA, equal peak | best rival, equal average |
+|---|---|---|---|---|---|
+| -6 dB | 187 / 173 | 184 / 183 | 61 / 49 | 60 / 47 | 113 / 94 |
+| -3 | 240 / 240 | 219 / 221 | 118 / 96 | 102 / 105 | 179 / 143 |
+| 0 | 294 / 303 | 241 / 245 | 182 / 148 | 130 / 146 | 289 / 281 |
+| 3 | 363 / 359 | 272 / 267 | 210 / 210 | 152 / 155 | 366 / 370 |
+| 6 | 442 / 467 | 291 / 292 | 308 / 289 | 159 / 162 | 442 / 443 |
+| 10 | 513 / 551 | 317 / 322 | 429 / 463 | 305 / 321 | 485 / 495 |
+
+It also beats Data2G given perfect speed choice (88 at -6 dB, 448 at 10). No wrong answers. With 32-byte messages: 147, 269, 405 at -6, 0, 10 dB.
+
+Design: 267 symbols/s; a symbol names one of 8 phases, and the tone is whatever carries the phase there; known symbols 5 in 40. What mattered in the receiver, by measuring what each stage lost: not counting unknown symbols as noise in the first path fit, centring on the middle of the echoes, and refitting from half-trusted guesses (full trust runs away). These took simulated-path information at 10 dB from 312 to 586 bit/s.
+
+Prior art (web, 2026-12-26): known pieces: CPM with a phase-naming precoder, and turbo-decoded CPM. No HF or ham modem found combining them with an endless code; a quick search, not proof.
+
+Limits: place given to 5 Hz and 5 ms, VARA read by our own receiver, "done" costs nothing here, one Mac core decodes faster than real time in Python.
+
+refs: explore/cpm.py, explore/modems.py:MODEMS; entries 2026-12-26.65334788, 2026-12-26.65552045
+
+<!-- dnote:entry 2026-12-26.66669134
+timestamp: 2026-12-26T13:31:09-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "Rob's phase-function modulation: sines are poor (281 bit/s at 0 dB), overlapping smooth steps are the 8-tone modem (550)"
+-->
+## 2026-12-26.66669134 · [finding] · Rob's phase-function modulation: sines are poor (281 bit/s at 0 dB), overlapping smooth steps are the 8-tone modem (550) · 54f101d
+
+Rob's overlapping phase functions (try-list item 10): with sine functions they are poor, but with smooth steps as the functions they are the 8-tone modem that now leads. So the idea is evaluated, and its good form is built.
+
+Phase = sum of a_k f_k(t) over a block, receiver knowing the channel phase, 500 Hz by the 26 dB rule, fading, calculated:
+
+| functions and allowed values | -6 dB | 0 | 10 |
+|---|---|---|---|
+| sines, 3 per block, 8 values each | 169 | 281 | 407 |
+| sines, 5 per block, values -1, 0, 1 | 133 | 251 | 363 |
+| sines, 6 per block, present or absent (0/1) | 68 | 121 | 162 |
+| overlapping smooth steps, 8 tones (explore/cpm.py) | 344 | 550 | 768 |
+
+- Present/absent is the worst choice: the average phase is a constant offset that carries power and no information.
+- Sines lose because fast ones make the frequency swing hard, which widens the signal. Steps move the phase and leave it there, so each buys distance that lasts.
+- The rotate-and-correlate receiver is what cpm.py:search does: undo each candidate history's phase, correlate, and keep all histories in play instead of one guess.
+
+55 sine combinations tried (2 to 8 functions, five step sizes); 3000 trials each, so a few percent of noise.
+
+refs: explore/cpm.py:search; entries 2026-12-26.55808023, 2026-12-26.65552045
+
+<!-- dnote:entry 2026-12-26.67304580
+timestamp: 2026-12-26T13:41:44-05:00
+marker: decision
+parent_commit: "54f101d"
+headline: "drop separate no-phase signals: our phase-reading modems still lead at -15 dB, 38-40 bit/s against 11 for the best rival"
+-->
+## 2026-12-26.67304580 · [decision] · drop separate no-phase signals: our phase-reading modems still lead at -15 dB, 38-40 bit/s against 11 for the best rival · 54f101d
+
+Our phase-reading modems keep working down to -15 dB, where they carry 2.5 to 4 times what the rivals' modes without phase do. That was the last place a no-phase signal might have been needed, so the no-phase candidates (try-list items 4 and 5) are dropped as separate designs; their good part, gliding between tones, is in the 8-tone modem.
+
+Useful bit/s, equal peak power, measured paths, 54 frames per cell, 18 recordings, our messages 32 bytes with up to 20 s to arrive:
+
+| SNR | 8 tones | GMSK | best VARA | best Data2G | best no-phase ceiling calculated |
+|---|---|---|---|---|---|
+| -15 dB | 38 (91% arrive) | 40 (89%) | 9 | 11 | 49 |
+| -12 | 53 | 51 | 23 | 22 | 92 |
+| -9 | 83 | 85 | 41 | 24 (62 at equal average) | 145 |
+
+The no-phase ceilings (7 tones, curved paths) are above what we achieve at -12 and -9 dB, but a ceiling assumes a perfect code and receiver, and the phase-reading ceiling is higher still at -6 dB and up. So this is a judgement on likely payoff, not a proof.
+
+Choosing not to build them also avoids a second receiver.
+
+refs: explore/cpm.py; explore/ceilings/smooth.py; entries 2026-12-26.66668797, 2026-12-26.58563136
+
+<!-- dnote:entry 2026-12-26.68397477
+timestamp: 2026-12-26T13:59:57-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "8-tone modem with a notch for narrow interference: 208 bit/s at -6 dB to 526 at 10 dB, narrowest by every width reading"
+supersedes: ["2026-12-26.66668797"]
+-->
+## 2026-12-26.68397477 · [finding] · 8-tone modem with a notch for narrow interference: 208 bit/s at -6 dB to 526 at 10 dB, narrowest by every width reading · 54f101d
+
+The 8-tone modem now removes other people's narrow signals inside its channel, which raises it to 208 bit/s at -6 dB and 526 at 10 dB (from 187 and 513). These are its current scores; the table of rivals in the entry this supersedes stands.
+
+Useful bit/s, constant power, measured / simulated-even paths, 54 frames per cell, 18 recordings:
+
+| SNR | 128 bytes | 32 bytes |
+|---|---|---|
+| -6 dB | 208 / 194 | 174 / 147 |
+| -3 | 260 / 256 | 246 / 192 |
+| 0 | 307 / 317 | 297 / 307 |
+| 3 | 381 / 388 | 347 / 365 |
+| 6 | 462 / 489 | 383 / 407 |
+| 10 | 526 / 561 | 416 / 434 |
+
+How: narrow spots far louder than their surroundings are cut before the first try, then only what our own decoded signal does not explain is cut. Chosen on 108 frames of other recordings: 95% to 100% arrive, about 12% faster. The rivals' receivers were not given a notch, so part of this gain is receiver, not modulation; without it 8 tones still led.
+
+Width in Hz, all readings (99% of power / total outside 26 dB down / density 26 dB below the inside's mean / below the highest point): 8 tones 312 / 375 / 484 / 422; GMSK 359 / 422 / 500 / 469; Data2G n10 531 / 562 / 641 / 625; VARA 500/5 531 / 578 / 641 / 625. Ours is narrowest on every one.
+
+Checks on the final code: 0 false answers in 105 trials (noise, foreign 8-tone signals, right known symbols with a garbage message); compare.py --check passes. Speed, one core of the Mac, Python: 2.4 s of work for a 3.4 s message at -6 dB; worst case, pure noise for 16 s, 16.5 s, just over real time.
+
+Still lost: 2 of 54 frames at -6 dB, under wide signals 20 dB or more above the noise.
+
+refs: explore/cpm.py:loud, explore/cpm.py:Cpm; ground rule signal width; entry 2026-12-26.66668797
+
+<!-- dnote:entry 2026-12-26.68397819
+timestamp: 2026-12-26T13:59:57-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "Data2G tidy-up retested: clean setup, injected bursts, K7EK's real calls and DATAC results all as logged"
+-->
+## 2026-12-26.68397819 · [finding] · Data2G tidy-up retested: clean setup, injected bursts, K7EK's real calls and DATAC results all as logged · 54f101d
+
+The Data2G tidy-up works as committed; the retests noted on 2026-12-25 are done and nothing needed changing.
+
+- setup.sh from scratch, in an empty copy: all six builds and burst files made, under 2 minutes.
+- data2g.py --inject 6 --seconds 100: 23, 26 and 25 of 31 bursts decoded (K3FEF 40 m, N3NYN 30 m, K1JFJ 20 m, all 2026-12-25 20:07 UTC); 25 to 27 was logged before. The low one is the busy 40 m recording; I do not know which recordings the earlier figures came from.
+- data2g.py on N3NYN 30 m, 20:17 UTC: K7EK's calls to WC9P found again, same session number, -10.7 to -12.6 dB. Took 107 s.
+- datac.py --inject 0,3,6,10 --each 25 on K3GMQ 40 m: 171 of 200 decoded, 192 found, every cell the same as entry 2026-12-25.74536018.
+
+refs: explore/setup.sh, explore/data2g.py, explore/datac.py:inject; entry 2026-12-25.80696468
+
+<!-- dnote:entry 2026-12-26.68398135
+timestamp: 2026-12-26T13:59:58-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "calculated: width is the biggest lever left for our modem, 2.8x at 0 dB from 500 to 2500 Hz; shape and varying power matter less"
+-->
+## 2026-12-26.68398135 · [finding] · calculated: width is the biggest lever left for our modem, 2.8x at 0 dB from 500 to 2500 Hz; shape and varying power matter less · 54f101d
+
+Where more speed could come from, calculated only, nothing built. Ceilings in bit/s, fading, phase known, equal peak power:
+
+| option | -6 dB | 0 | 10 |
+|---|---|---|---|
+| 8 tones as built, 500 Hz | 344 | 550 | 768 |
+| 8 tones, smoother pulse (raised cosine over 3 symbols), 500 Hz | 355 | 572 | 851 |
+| 12 tones, 1/16 spacing, 500 Hz | 334 | 555 | 939 |
+| 16-level, 20% roll-off, clipped to 5.0 dB peak, 500 Hz | 244 | 581 | 1332 |
+| 8 tones, 1000 Hz | 492 | 895 | 1455 |
+| 8 tones, 2500 Hz | 696 | 1554 | 3200 |
+
+- Width is the big lever, even at weak signals: five times the width is worth 2 times at -6 dB, 2.8 at 0, 4 at 10. Total power is the same in every row.
+- The smoother pulse needs a search about 8 times larger for 3-10%.
+- Giving up constant power pays only for strong signals.
+- What we get now is 56-68% of the ceiling. About 12% goes to known symbols; following fading between them and the code's own gap were the next largest losses in white noise.
+
+At 2500 Hz an echo spans several symbols, so the receiver's search would need changing. Whether 500 Hz is a hard limit is Rob's call: automatic stations are held to it outside certain segments (47 CFR 97.221).
+
+This covers the rest of try-list items 6, 7, 8 and 11.
+
+refs: explore/ceilings/memory.py; entries 2026-12-26.65552045, 2026-12-26.58564182
+
+<!-- dnote:entry 2026-12-26.72758915
+timestamp: 2026-12-26T15:12:38-05:00
+parent_commit: "54f101d"
+headline: "where our own modem stands: try-list worked through, 8 tones leads, blind finding and on-air use untested"
+-->
+## 2026-12-26.72758915 · where our own modem stands: try-list worked through, 8 tones leads, blind finding and on-air use untested · 54f101d
+
+The first pass through the try-list is over, and the 8-tone constant-power modem (explore/cpm.py) is the leading candidate for our own modulation. Rob has the step-by-step report but has not yet confirmed the choice of modulation.
+
+What happened to each item of the try-list:
+
+| items | outcome |
+|---|---|
+| 1, 2 | done: ceiling calculator with memory, all width readings, a quick prior-art search. GMSK's assumed 0.5 dB loss was never confirmed from sources; its ceiling is now calculated directly |
+| 3, 12, 13 | built and scored on the test-bed |
+| 6, 7 | tone counts and spacings calculated; only GMSK and the 8-tone and one 4-tone kind were built |
+| 10, 11 | calculated only, apart from the smooth-step form of 10, which is the 8-tone modem |
+| 4, 5, 8, 9 | not built: 4 and 5 by judgement (no-phase signals), 8 and 9 because shape barely matters |
+
+GMSK's current scores are 184 bit/s at -6 dB to 317 at 10 dB (measured paths, equal peak). The 165 to 308 in its own entry came from an earlier version of the receiver.
+
+Not shown by any test so far:
+- finding the signal blind: the receiver is given the place to 5 Hz and 5 ms
+- a real transmitter, night or dawn bands
+- the cost of saying "done"
+- VARA's own receiver: ours stands in for it
+
+Waiting on Rob:
+- whether to close the "simulate our own modem" thread
+- whether 500 Hz is a hard limit. If not, a wider version is the biggest calculated gain; if so, Claude suggests blind finding next.
+
+refs: explore/cpm.py, explore/gmsk.py, explore/ceilings/memory.py, explore/ceilings/phasefn.py; entries 2026-12-26.58564182, 2026-12-26.65334788, 2026-12-26.66668797, 2026-12-26.68397477, 2026-12-26.67304580, 2026-12-26.68398135
+
+<!-- dnote:entry 2026-12-26.74980906
+timestamp: 2026-12-26T15:49:40-05:00
+marker: finding
+parent_commit: "54f101d"
+headline: "blind finding works: 214 of 216 added signals found, 209 decoded against 210 when told the place, down to -12 dB"
+-->
+## 2026-12-26.74980906 · [finding] · blind finding works: 214 of 216 added signals found, 209 decoded against 210 when told the place, down to -12 dB · 54f101d
+
+Our 8-tone signal can be found with no knowledge of where or when, at almost no loss: over 18 recordings not used for tuning, 214 of 216 added signals found and 209 decoded, against 210 when the receiver is told the place. Finding is not the weak link: the four frames missed in tuning at -12 dB could not be decoded when told either.
+
+128-byte messages, 36 frames per row, bit/s:
+
+| SNR, path | found | decoded blind / told | bit/s blind / told |
+|---|---|---|---|
+| -12 dB, measured | 35 | 34 / 35 | 104 / 108 |
+| -6, measured | 36 | 35 / 35 | 229 / 228 |
+| 0, measured | 35 | 35 / 35 | 343 / 341 |
+| 6, measured | 36 | 35 / 35 | 418 / 417 |
+| -6, simulated-even | 36 | 35 / 35 | 224 / 224 |
+| 0, simulated-even | 36 | 35 / 35 | 352 / 353 |
+
+- Place comes out within about 1 Hz and 5 ms, about 1-2 s into the signal on average.
+- False finds: 18 in 54 minutes of 48 kHz band, each costing a failed decode; no wrong answers, and 0 of 60 in the noise and foreign-signal trials.
+- Cost: 0.12-0.13 s of one Mac core per second of 48 kHz band, search only.
+- 32-byte messages: 71 of 72 decoded blind, but slower at -6 dB (133 and 204 bit/s in the two halves, against 198 and 215 told): some are over before the finder is sure.
+
+What made it work: judging each fit against what is usual at that frequency (713 false finds in a minute became 1 in 6, together with a better pattern), and a second look that adds the runs in step for half a second.
+
+Not tested: signals side by side (overlapping ones were 700 Hz or more apart), live streaming (whole recordings are searched after the fact), real transmitters. This settles the first item under "not shown" in 2026-12-26.72758915.
+
+refs: explore/find.py:find, explore/find.py:confirm; entries 2026-12-26.72758915, 2026-12-26.68397477
+
+<!-- dnote:entry 2026-12-26.74981246
+timestamp: 2026-12-26T15:49:41-05:00
+marker: decision
+parent_commit: "54f101d"
+headline: "all known runs in our 8-tone signal are now the same 5 symbols: search about 9x cheaper, no measurable speed cost; Costas tried, not chosen"
+-->
+## 2026-12-26.74981246 · [decision] · all known runs in our 8-tone signal are now the same 5 symbols: search about 9x cheaper, no measurable speed cost; Costas tried, not chosen · 54f101d
+
+Every known run in our 8-tone signal is now the same 5 symbols (named phases 0 3 1 1 1), and the opening is that run four times. Before, every run was different. Rob said a slight cost in the waveform is fine if it makes the signal easier to detect, and suggested Costas arrays.
+
+Why: one pattern to look for in place of dozens. The old signal is found about as well (16 of 18 at -12 dB, against 14) but its search took 1.55 s of one core per second of 48 kHz band, slower than real time, against 0.17 s.
+
+Cost: no measurable speed. Same places, tuning recordings, 54 frames per cell, measured paths:
+
+| known runs | -6 dB | 0 | 6 |
+|---|---|---|---|
+| all different (before) | 245 | 389 | 504 |
+| 0 3 1 1 1 (chosen) | 248 | 391 | 513 |
+| Costas, tones 0 7 5 6 1 | 244 | 392 | 511 |
+
+Width by the strictest reading (density) rises from 484-496 to 500 Hz, so no margin is left; the other readings are 316-441 Hz. Power is still constant.
+
+Costas rejected: found about the same (15 of 18 at -12 dB, against 14) but 15 false finds against 2 in 4.5 minutes of band. Our tones are 33 Hz apart, closer than a short block can separate, so all-different tones help less than in FT8. The chosen run came from trying all 4096 for least likeness to any steady tone; my first pick, 0 3 1 6 2, was 77% like one and drew hundreds of false finds.
+
+The 128- and 32-byte messages now share the same known runs, so one search should find both (not tested together). The scores in 2026-12-26.68397477 are from the old runs; not rerun on the scoring recordings.
+
+refs: explore/cpm.py:Cpm (alike), explore/find.py; entry 2026-12-26.68397477

@@ -23,7 +23,15 @@ def near(y, half, fs=8000):
     Y = np.fft.fft(y); Y[abs(np.fft.fftfreq(len(y), 1 / fs)) > half] = 0; return np.fft.ifft(Y)
 
 
-MODEMS = {}
+def _gmsk(*a, **k):
+    import gmsk; return gmsk.Gmsk(*a, **k)
+
+
+def _tones(*a, **k):
+    import cpm; return cpm.Cpm(*a, **k)
+
+
+MODEMS = {"tones8-128": lambda: _tones(128, 16.), "tones8-32": lambda: _tones(32, 8.), "gmsk-128": lambda: _gmsk(128, 16.)}       # useful bytes, seconds until the sender gives up
 
 
 # ---------------------------------------------------------------- known answers, used by compare.py --check
