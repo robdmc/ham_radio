@@ -139,9 +139,13 @@ class Cpm:
         while t < self.seconds and not self.fixed: yield round(t * self.rate) / self.rate; t *= 1.05
         yield self.seconds
 
+    def front(self, y):
+        """Audio as in modems.py -> filtered, tone 0 at 0 Hz: what attempt and begin take, cut to length. The same for every size."""
+        y = np.convolve(np.r_[np.zeros(120), y, np.zeros(120)], self.fir, "valid"); return y * np.exp(1j * np.pi * (self.M - 1) / self.M * (np.arange(len(y)) - 2000) / self.sps)
+
     def receive(self, y, since=0.):
         """y as in modems.py. since: seconds of signal already tried in vain. Returns (body, seconds of signal needed) or None."""
-        y = np.convolve(np.r_[np.zeros(120), y, np.zeros(120)], self.fir, "valid"); y = y * np.exp(1j * np.pi * (self.M - 1) / self.M * (np.arange(len(y)) - 2000) / self.sps)      # untwisted: tone 0 at 0 Hz
+        y = self.front(y)
         for t in self.tries():
             if t <= since: continue
             end = int((.25 + t + .014) * FS) - 120
@@ -183,14 +187,17 @@ class Cpm:
         """Soft bits -> phase probabilities."""
         p = 1 / (1 + np.exp(-l)); return np.prod([np.where(self.bit[:, j] == 0, p[:, j, None], 1 - p[:, j, None]) for j in range(self.b)], 0)
 
-    def attempt(self, y, n, loops=10):
-        code, M = self.code, self.M; quiet = y - loud(y, FS) if self.notch else y; tuning = self.tune(quiet, n); raw = self.cut(y, n, tuning); z = self.cut(quiet, n, tuning); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]
-        P = np.where(known[:, None], np.eye(M)[self.v[:n]], 1 / M); prior = P.copy(); ext, state, before = np.zeros(code.k), None, 0
+    def begin(self, y, n):
+        """First look at n symbols, using known ones only: the same for every message size, so that one look can serve to tell the size (talk.py)."""
+        M = self.M; quiet = y - loud(y, FS) if self.notch else y; tuning = self.tune(quiet, n); raw = self.cut(y, n, tuning); z = self.cut(quiet, n, tuning); known = self.known[:n]
+        P = np.where(known[:, None], np.eye(M)[self.v[:n]], 1 / M); prior = P.copy(); Q, state = self.listen(z, P, prior, None, False)
+        for _ in range(2): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)      # refine the path from half-trusted guesses before the first decode
+        return raw, P, prior, Q, state, self.heard
+
+    def attempt(self, y, n, loops=10, begun=None):
+        code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; ext, before = np.zeros(code.k), 0
         for loop in range(loops):
-            if loop and self.notch: z = raw - loud(raw - self.heard, self.R)       # take out only what our own signal does not explain
-            Q, state = self.listen(z, P, prior, state, loop > 0)
-            if loop == 0:                                    # refine the path from half-trusted guesses before the first decode
-                for _ in range(2): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)
+            if loop: Q, state = self.listen(raw - loud(raw - self.heard, self.R) if self.notch else raw, P, prior, state)      # take out only what our own signal does not explain
             x = np.clip(self.bits(Q[~known], prior[~known]) * sign - before, -40, 40)
             if loop == 2 and known_bits(x) < .8 * code.k: return None              # far too little so far: wait for more signal
             c = np.bincount(slot.ravel(), x.ravel(), 5 * code.k); full, ext = code.soft(c, ext, 3); b = np.packbits(full[:code.k] < 0).tobytes()

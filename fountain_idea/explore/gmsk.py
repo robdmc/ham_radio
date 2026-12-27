@@ -79,6 +79,21 @@ def siso(lu, lp, nxt, out):
     return L
 
 
+@nb.njit(cache=True)
+def apart(left, s):
+    """Takes the first number at least s from each of the last s taken, over and over; stops short if there is none."""
+    k = n = len(left); out = np.empty(k, np.int64)
+    for i in range(k):
+        for j in range(n):
+            ok = True
+            for w in out[max(0, i - s):i]:
+                if abs(left[j] - w) < s: ok = False; break
+            if ok: break
+        else: return out[:i]
+        out[i] = left[j]; left[j:n - 1] = left[j + 1:n].copy(); n -= 1
+    return out
+
+
 class Code:
     """k message bits -> an endless stream. order[i]: which of the 5k coded bits goes out i-th."""
     def __init__(self, k, n):
@@ -93,12 +108,8 @@ class Code:
     def spread(rng, k, s):
         """A shuffle in which neighbours land at least s apart."""
         while True:
-            left, out = list(rng.permutation(k)), []
-            while left:
-                j = next((j for j, v in enumerate(left) if all(abs(v - w) >= s for w in out[-s:])), None)
-                if j is None: break
-                out.append(left.pop(j))
-            if not left: return np.array(out)
+            out = apart(rng.permutation(k), s)
+            if len(out) == k: return out
             s = max(1, int(s * .95))
 
     def send(self, u): return np.r_[u, encode(u, NXT, OUT).ravel(), encode(u[self.perm], NXT, OUT).ravel()][self.order]
