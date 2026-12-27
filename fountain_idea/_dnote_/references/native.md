@@ -72,10 +72,12 @@ Static Linux binaries from the Mac (targets added with `rustup target add`):
 ```
 RUSTFLAGS="-C linker=rust-lld" cargo build --release -p app --target aarch64-unknown-linux-musl      # 64-bit Pi
 RUSTFLAGS="-C linker=rust-lld" cargo build --release -p app --target armv7-unknown-linux-musleabihf  # 32-bit Pi
+RUSTFLAGS="-C linker=rust-lld" cargo build --release -p app --target arm-unknown-linux-musleabihf    # original Pi Zero and Pi 1 (ARMv6)
 RUSTFLAGS="-C linker=rust-lld" cargo build --release -p app --target x86_64-unknown-linux-musl
 docker run --rm --platform linux/arm64 --cpus 4 --memory 512m -v DIR:/w alpine /w/fountain bench --lean
+docker run --rm --platform linux/arm64 --cpus 0.22 --memory 512m -v DIR:/w alpine /w/fountain rx /w/FILE.wav --lean --live
 ```
 
-Docker on an Apple-silicon Mac runs the 64-bit build directly and the 32-bit one under emulation: it checks that they work and how much memory they need, not how fast a Pi is. On a Pi: `./fountain bench`, then `./fountain bench --lean`, then `--live` added to whichever says yes. Windows has not been linked from the Mac.
+Docker on an Apple-silicon Mac runs the 64-bit build directly and the 32-bit one under emulation: it checks that they work and how much memory they need, not how fast a Pi is. The last line above is the nearest thing to a Pi without one: a ready-made recording played no faster than the clock, with the container held to a share of one Mac core (`--cpus`). One Docker core ran the search at about the speed of one Mac core. Use `rx` on a file for this, not `bench`, which makes its band inside the same share. The container sees one core, so one search thread and one reading thread run. On a Pi: `./fountain bench`, then `./fountain bench --lean`, then `--live` added to whichever says yes. Windows has not been linked from the Mac.
 
 To time something on a slow core of the Mac: `taskpolicy -b COMMAND` (background priority, small cores only). To profile: `/usr/bin/sample PID 5 -file OUT` by its full path.

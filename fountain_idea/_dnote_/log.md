@@ -2014,3 +2014,45 @@ Those seven earlier entries name native/NOTES.md in their refs lines; read _dnot
 Also moved out of the session's scratch folder so it is not lost: native/tools/sum.awk, which adds up `fountain rx` output over many files.
 
 refs: _dnote_/references/native.md; commit 157d549 (last copy of native/NOTES.md); native/tools/sum.awk
+
+<!-- dnote:entry 2026-12-27.77272622
+timestamp: 2026-12-27T16:27:52-05:00
+marker: finding
+parent_commit: "7f0654c"
+headline: "Held to a Pi-sized share of the Mac in Docker, the live receiver keeps up down to the Zero 2 W's share with unchanged results"
+-->
+## 2026-12-27.77272622 · [finding] · Held to a Pi-sized share of the Mac in Docker, the live receiver keeps up down to the Zero 2 W's share with unchanged results · 7f0654c
+
+Held to a Pi-sized share of the Mac in Docker, the receiver keeps up with a live band down to the Zero 2 W's share and gives the same results as at full speed. At a quarter of that share it does not.
+
+A ready-made 120 s recording played no faster than the clock (`fountain rx FILE.wav --live`), 64 signals in the 192 kHz one and 16 in the 48 kHz one, container capped at 512 MB. Share is of one M1 core; one Docker core ran the search at about the speed of one Mac core.
+
+| Share | Stands for | 48 kHz full | 48 kHz lean | 192 kHz full | 192 kHz lean |
+|---|---|---|---|---|---|
+| 1.33 | Pi 5 | | | 61 read, 0.05 s behind | 59 read, 0.04 s |
+| 0.52 | Pi 4 | 16 read, 0.04 s | | 61 read, 0.08 s | 59 read, 0.06 s |
+| 0.22 | Zero 2 W | 16 read, 0.10 s | 16 read, 0.12 s | not run | 59 read, 2.9 s at worst |
+| 0.05 | original Zero, a guess | | fell 111 s behind, 0 read | | |
+
+None read wrongly anywhere. Unpaced on the Mac the same files give 61 (full) and 59 (lean) of 64, and 16 of 16.
+
+What this does not show: the shares rest on recalled speed ratios (Pi 5 core 1/3 of an M1 core, Pi 4 0.13, Zero 2 W 0.055, four cores each), not on a measurement. Docker gives the share in bursts on one fast core, where a Pi has four slow ones, slower memory and may throttle when hot. Still nothing has run on a real Pi.
+
+Also: the ARMv6 build for the original Pi Zero (target arm-unknown-linux-musleabihf) links and reads 4 of 4 under emulation. This replaces the earlier Docker budget test, which was invalid because `bench` made its band inside the same share.
+
+refs: _dnote_/references/native.md (Other machines); native/app/src/main.rs (rx --live); entry 2026-12-27.75726620
+
+<!-- dnote:entry 2026-12-27.78686901
+timestamp: 2026-12-27T16:51:26-05:00
+parent_commit: "7f0654c"
+headline: "Missed-message problem spares the addressed station while the stop signal works; it bites late joiners and monitors. Rob: consider per-message compression"
+-->
+## 2026-12-27.78686901 · Missed-message problem spares the addressed station while the stop signal works; it bites late joiners and monitors. Rob: consider per-message compression · 7f0654c
+
+The missed-message problem does not touch the two stations of a contact while the stop signal works: the sender keeps sending until "done" arrives, so the station addressed reads every message and its compressor history stays in step. It bites everyone else: a station that joins partway, anyone monitoring the band (which is what the whole-band receiver is for), and the addressed station when the sender stops without a true "done" (a false stop detection, or the operator giving up).
+
+Why this is recorded: Claude had called it the biggest open hole for keyboard chat; Rob pointed out that the fountain scheme was meant to prevent missed messages, and for the addressed station it does. The hole is one layer up, in the compressor leaning on earlier messages, not in the radio link.
+
+Direction, Rob's, not yet a decision: once the Rust work is wrapped up, consider compressing each message by itself, so that no message leans on earlier ones. The cost in message size has not been measured. The other way out noted earlier, a few bits in the block that identify the history, stays open.
+
+refs: entry 2026-12-27.75734938; explore/squeeze/pred.py; native/app/src/text.rs:unpack
