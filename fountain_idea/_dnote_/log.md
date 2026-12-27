@@ -1789,3 +1789,228 @@ The CW speed at each strength is an estimate, good to several dB, not a test. Bu
 
 May be unfair to the best operators: familiar exchanges copy below the QST figure, and satellite listening tests reached about -16 dB in 3 kHz (key-down) for 10 wpm digits sent three times (W2RS, by way of PA3FWM). CW also gives each letter as it comes and lets the other station break in; ours shows nothing until the block decodes.
 refs: explore/cw.py, explore/talk.py
+
+<!-- dnote:entry 2026-12-27.75725854
+timestamp: 2026-12-27T16:02:05-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "Rust port matches the Python piece by piece: compressor and transmitter byte for byte, decoder same airtime on 236 signals, 12-20x less computing"
+-->
+## 2026-12-27.75725854 · [finding] · Rust port matches the Python piece by piece: compressor and transmitter byte for byte, decoder same airtime on 236 signals, 12-20x less computing · 157d549
+
+The Rust workspace native/ reproduces the Python piece by piece. Compressor (squeeze): same bytes on the 27 fixed messages and 100 more, same output on 274 garbage inputs. Transmitter (tx): numpy's random generator, turbo code, symbols and waveform for all 16 sizes and the stop pattern all equal reference values taken from the Python modem. Decoder (rx), place and size given, 236 corpus signals: all read, none wrong, seconds of signal equal to Python's on every row (contacts 2.15/1.08/0.74/0.61 s at -12/-6/0/6 dB; pages 66.6/26.9/16.8/13.3).
+
+Why bit for bit: the signal format is defined by numpy draws, so the generator itself had to be ported (SeedSequence, PCG64, bounded integers, shuffle).
+
+Computing, decoder alone, one M1 core: a contact at -12 dB takes 1.87 s in Python and about 0.09-0.16 s in Rust; a page 54.6 s against 3.2-4.4 s (Rust timed with other jobs running).
+
+Gotcha: in single precision, 1 - p rounds to 0 for odds near +-30, which made pages decode one try late until both sides were worked out directly.
+
+Not in git: native/squeeze/tests/extra.txt (its garbage cases come out as callsign-like text); its test skips without it.
+
+refs: commit 157d549; native/NOTES.md; native/tools/ref.py, corpus.py; native/tx/tests/ref.rs; native/squeeze/tests/fixed.rs; native/rx/src/recv.rs:phases; `fountain corpus DIR --python`
+
+<!-- dnote:entry 2026-12-27.75726250
+timestamp: 2026-12-27T16:02:06-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "Rust whole-band receiver, told nothing: 275 of 288 signals read on 18 recordings, none wrong (Python search finds 279)"
+-->
+## 2026-12-27.75726250 · [finding] · Rust whole-band receiver, told nothing: 275 of 288 signals read on 18 recordings, none wrong (Python search finds 279) · 157d549
+
+The Rust receiver finds and reads our signals anywhere in a wide band without being told where. On 18 real 48 kHz recordings with 288 signals added at -12 to 0 dB it finds 275 and reads 275, none wrong (Python search: 279; Python decoder told the place: 283). On two 192 kHz files with 128 signals, lean search: 118 found, 116 read.
+
+Design, new rather than a port of find.py: the input is split into channels 1.6 kHz apart; a first look fits the known runs at every time and frequency step with one FFT per frame, after cutting down any 44 Hz bin over 8 times the channel's median (without that, FT8 gives 100 times more false finds); a second look on a narrow stream with loud spots removed confirms; confirmed signals are read on worker threads.
+
+Signal needed where both read: 7.25/4.86/3.48/1.68 s at -12/-9/-6/0 dB against 6.83/4.27/3.20/1.49 for Python told the place. Noticing, not decoding, sets the time for 83 of the 275 (noticed after 0.9 s at 0 dB, 3.5 s at -12 dB).
+
+Gotchas: the give-up rules must be judged on the signal's own time, not whenever a worker thread gets to them (that race lost 7 of 288). With one worker and a file fed at full speed only 269 are found: a hit within 250 Hz of a signal still being read is passed over. A very strong signal is also read faintly 3,200 Hz to the side.
+
+The thresholds were set by eye on six files and held on all 18.
+
+refs: commit 157d549; native/rx/src/band.rs, search.rs, confirm.rs, track.rs, whole.rs; native/tools/wide.py; native/NOTES.md
+
+<!-- dnote:entry 2026-12-27.75726620
+timestamp: 2026-12-27T16:02:06-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "Whole receiver costs 0.04 of an M1 core at 48 kHz, 0.04-0.08 at 192 kHz; ARM builds run in Docker; no real Pi run, Pi speed is a projection"
+-->
+## 2026-12-27.75726620 · [finding] · Whole receiver costs 0.04 of an M1 core at 48 kHz, 0.04-0.08 at 192 kHz; ARM builds run in Docker; no real Pi run, Pi speed is a projection · 157d549
+
+Computing for the whole Rust receiver, one M1 Pro core, per second of band: 48 kHz 0.040 in all (search 0.014, second looks 0.005, reading 0.020; 18 recordings); 192 kHz, self-made test band with 24 signals, 0.083 with the full search and 0.043 lean. The Python search alone took 0.66-0.71 at 192 kHz. The Rust search alone at 192 kHz: 0.047 full, 0.020 lean on one core, and it spreads over cores (0.017 and 0.008 by the clock on four).
+
+Nothing has run on a real Pi. Known instead: static Linux builds for 64-bit and 32-bit ARM run and decode in Docker on the Mac (64-bit: 24 of 24 read in a container held to 4 cores and 512 MB, 60 MB used; 32-bit under emulation: 4 of 4). Docker says nothing about Pi speed. A live-paced 192 kHz run confined to the Mac's two small cores at background priority kept up: search at most 0.14 s behind, 58 of 64 read (the Python search also found 58).
+
+Projection only, from core speeds recalled, not measured (Pi 5 core about a third of an M1 core, Pi 4 0.13, Zero 2 W 0.055): lean 192 kHz would take about a fifth of a Zero 2 W. Running `fountain bench` on a Pi gives the real answer; its yes is a little optimistic because its band has no FT8 or carriers.
+
+Why the search got cheap: fits kept as bytes, each window built on the shorter one, eight channels side by side in registers. Hits unchanged: 36 of 40 dumps identical, the rest differ in the second decimal.
+
+refs: commit 157d549; native/rx/src/search.rs, lanes.rs; native/app/src/bench.rs; native/NOTES.md
+
+<!-- dnote:entry 2026-12-27.75733811
+timestamp: 2026-12-27T16:02:13-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "First-look soft bits claim 2-5x too much at -12 dB; scaling them by a self-check cuts signal needed 3-5% there, no loss elsewhere (Rust only)"
+-->
+## 2026-12-27.75733811 · [finding] · First-look soft bits claim 2-5x too much at -12 dB; scaling them by a self-check cuts signal needed 3-5% there, no loss elsewhere (Rust only) · 157d549
+
+At low SNR the receiver's first-look soft bits claim more than they deliver, and scaling them down before decoding cuts the signal needed at -12 dB by 3% for contacts and 5% for pages, with no loss at -6 dB and up (236 corpus signals, place and size given: contacts 2.15 -> 2.08 s, pages 66.6 -> 63.3 s). Only the Rust decoder has this; the Python does not.
+
+The measure: for honest soft bits, how often the code's two halves and the plain bits agree equals how often they claim to. That ratio is 1.0 at 0 dB and up, about 0.6 at -6 dB and 0.2-0.45 at -12 dB. Before each decoding pass the bits are multiplied by a scale, moved in two steps of scale *= ratio^0.5, floor 0.3.
+
+Why a self-check: an over-confident input hurts a turbo decoder, but a fixed scale of 0.4-0.7 that helped at -12 dB cost 3-7% at 0 dB and up. Exponents 0.3-0.7 and 1-4 steps gave the same result; exponent 1 was slightly worse.
+
+Side effects: the scaled bits give an honest count of bits known, about 1.0 of the bits needed at the moment of reading at every SNR (the raw count ran from 1.0 to 2.0); and a wrong block size mostly drives the scale to its floor, which helps tell it apart.
+
+Not done: the same over-confidence inside the first look itself is untouched (its passes only damp the odds with a square root).
+
+refs: commit 157d549; native/rx/src/recv.rs:honesty, attempt; `fountain corpus DIR` against `fountain corpus DIR --python`; native/NOTES.md
+
+<!-- dnote:entry 2026-12-27.75734190
+timestamp: 2026-12-27T16:02:14-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "96% of full decoding effort went into failed tries; giving up early and trying three sizes cuts reading cost a third and airtime 7% at -12 dB"
+-->
+## 2026-12-27.75734190 · [finding] · 96% of full decoding effort went into failed tries; giving up early and trying three sizes cuts reading cost a third and airtime 7% at -12 dB · 157d549
+
+Reading one found signal: 96% of the listens spent in full decoding tries went into tries that failed, 73% on wrong guesses of the block size and 23% on the right size too early (236 corpus signals, size not given). After the changes below, reading costs 3-4% of a signal's airtime on an M1 core (was 5-6%), and contacts at -12 dB need 2.17 s instead of 2.34 (Python blind 2.83, told 2.08).
+
+What was learnt: the size test (talk.fits) cannot be a sharp gate. On wrong sizes its spread is 1.6-2.2, not 1, because its terms share parity checks; for small blocks at -12 dB the right size often scores below zero until just before it can be read.
+
+What was done: a full try is given up early when the bits honestly hold under 0.75 of what is needed, or look like a wrong size, or from the third pass the decoder stops getting surer. Listens in full tries fell to a quarter; about 3% of signals are read one try later. With failures cheap, the best three sizes scoring over 0 are tried instead of the best two over 3; big blocks must score over 0.06 sqrt(bits) - 1.
+
+Rejected: re-listening only to the last few seconds on each try saves a third of the work on pages but costs about 2.5% more signal. It is in the code, switched off.
+
+For slow computers, a try that comes late uses all the signal there is, so they make fewer tries rather than fall behind.
+
+refs: commit 157d549; native/rx/src/recv.rs:attempt, worth; native/rx/src/track.rs:advance; `fountain corpus DIR --track --whole`; native/NOTES.md
+
+<!-- dnote:entry 2026-12-27.75734566
+timestamp: 2026-12-27T16:02:14-05:00
+parent_commit: "157d549"
+headline: "fountain program has say, hear, live, bench and stop commands; text and stop listener agree with the Python both ways"
+-->
+## 2026-12-27.75734566 · fountain program has say, hear, live, bench and stop commands; text and stop listener agree with the Python both ways · 157d549
+
+The fountain program now does the whole job from the command line: say (text to a WAV), hear (a WAV to text), live (raw I/Q on standard input from any radio's own program, messages printed as they are read), bench (makes its own test band and says whether the machine keeps up), stop (listens for the "done" reply).
+
+Checked against the Python. Text to block: byte for byte on 63 texts over all 16 sizes. Rust-sent signals read by Python: 12 of 12 with the place given, 6 of 6 blind. Python-sent signals read by the Rust whole-band receiver: 18 of 18. Stop listener on 131 synthetic stretches: same hint, slot and start wherever Python's odds are under 1e-3, odds equal to four decimal places, 0.014 s a listen against Python's 0.050.
+
+Limits: the text checks used plain added noise, with no fading and no real recordings. live has only been fed recordings through a pipe, never a radio.
+
+How text becomes a block: the compressor is primed with model.bin, the example contacts in qso.txt and every earlier message of the contact; the smallest of the 16 sizes that fits is zero-filled, then masked; there is no end marker.
+
+refs: commit 157d549; native/app/src/text.rs, live.rs, bench.rs, stopcmd.rs; native/rx/src/stop.rs; native/tools/stop_ref.py; native/rx/examples/stopcheck.rs; native/NOTES.md
+
+<!-- dnote:entry 2026-12-27.75734938
+timestamp: 2026-12-27T16:02:14-05:00
+marker: finding
+parent_commit: "157d549"
+headline: "A receiver that missed an earlier message of a contact decodes the next as nonsense and cannot tell; recompressing as a check fails"
+-->
+## 2026-12-27.75734938 · [finding] · A receiver that missed an earlier message of a contact decodes the next as nonsense and cannot tell; recompressing as a check fails · 157d549
+
+A receiver that missed an earlier message of a contact decodes the next one as nonsense and cannot tell. The checksum covers the block, not the compressor's history, and the text only comes out right when both ends have read the same earlier messages.
+
+Tried as a check: recompress the decoded text and compare it with the block. A model that had missed two messages still passed 121 of 175 blocks, so that does not work.
+
+Ways out, Claude's suggestions, nothing decided: a few bits in the block that identify the history (a change to the message format), or messages that do not lean on earlier ones, at some cost in size.
+
+Open points from the same work: the receiver cannot tell which contact a message belongs to, so hear and live read every message as the first of its own contact unless told otherwise. Both ends need the same qso.txt, which is gitignored; --plain does without it at both ends.
+
+refs: commit 157d549; native/app/src/text.rs:unpack, hear; explore/squeeze/pred.py; entry 2026-12-27.53801431
+
+<!-- dnote:entry 2026-12-27.75911509
+timestamp: 2026-12-27T16:05:11-05:00
+parent_commit: "157d549"
+headline: "Rust receiver, measurements along the way: first version's 246 false tracks and what fixed them, 192 kHz full search, speed-ups, reading by SNR"
+-->
+## 2026-12-27.75911509 · Rust receiver, measurements along the way: first version's 246 false tracks and what fixed them, 192 kHz full search, speed-ups, reading by SNR · 157d549
+
+Measurements from the day the Rust receiver was built that the summary entries leave out. All on one M1 Pro core; later entries hold the final figures.
+
+Whole band, first version, 18 recordings: 266 found, 265 read, but 246 false or unfinished tracks, 114,253 second looks, 0.50 core per second of 48 kHz. What fixed it: the second look on a narrow stream with loud narrow spots removed (false tracks fell to the Python's rate); cutting down any 44 Hz bin over 8 times the channel median (raw hits in one busy 7 MHz file 198,561 -> 2,086); telling a live signal by whether its known runs still fit (37-76 with a -12 dB signal there, 8-17 after it ends) instead of by fitted strength against noise, which cannot tell.
+
+192 kHz, two files, 128 signals, before the later decoder changes: full search 120 found (Python 118), 120 read; lean 118 found, 117 read.
+
+Cost at 48 kHz over the day: 0.064 -> 0.056 -> 0.040 core per second of band.
+
+Decoder speed-ups: path fit 259 -> 27 ns a sample (sums gathered per knot interval); turbo decoder 100-248 -> 16-20 ns a bit.
+
+Reading alone, size not given, seconds of signal at -12/-6/0/6 dB: contacts 2.17/1.10/0.75/0.63 (Python blind 2.83/1.35/0.85/0.73); pages 63.6/26.6/17.0/13.7 (Python blind 67.1/27.1/16.8/13.3).
+
+A small Mac core at background priority is 6.5-7.6 times slower than a big one. Live 192 kHz lean on two of them: 0.66 of one such core in all (search 0.25, reading 0.35).
+
+refs: entries 2026-12-27.75726250, 2026-12-27.75726620, 2026-12-27.75734190; native/rx/src/confirm.rs:Runs::present; native/rx/src/search.rs
+
+<!-- dnote:entry 2026-12-27.75911895
+timestamp: 2026-12-27T16:05:11-05:00
+parent_commit: "157d549"
+headline: "Rust transmitter and receiver: what is missing, untested or not yet tried (no real Pi, radio or drifting clocks; joining partway; CQ)"
+-->
+## 2026-12-27.75911895 · Rust transmitter and receiver: what is missing, untested or not yet tried (no real Pi, radio or drifting clocks; joining partway; CQ) · 157d549
+
+What the Rust transmitter and receiver do not yet do, or have not been tried on, as of 27 Dec 2026.
+
+Never run: on a real Pi; with a real radio (live has only been fed recordings through a pipe); with a transmitter on the air; on Windows (not linked from the Mac); on the tuning list of recordings (the thresholds were set and checked on the scoring list only).
+
+Missing from the design or the port: joining a signal partway (the search looks for a signal's start only); CQ and turn-taking; any rule for overload beyond late tries using all the signal there is.
+
+Untested: sender and receiver clocks that differ. A long page from a cheap sound card may drift by more than the receiver allows.
+
+Known weak spots: strong short signals are noticed only after 0.6-1.0 s; on a slow computer a signal within 250 Hz of one still being read is passed over; a very strong signal's faint copy 3,200 Hz to the side is hidden by hear and live, not prevented; first looks at 5% steps (three listens over everything so far) are now most of the reading cost.
+
+Ideas not tried: a quarter-second first window with an early second look, to notice strong signals at about 0.35 s; channels 1.5 times oversampled instead of 2; an armv6 build (arm-unknown-linux-musleabihf) for the original Pi Zero, which on paper could manage 48 kHz with the lean search; redoing the Docker test at a Pi's share of a core with `rx FILE.wav --live` on a ready-made recording (bench makes its band inside the same budget, so that test was unfair).
+
+refs: _dnote_/references/native.md; native/rx/src/whole.rs:near; native/rx/src/confirm.rs; entries 2026-12-27.75726250, 2026-12-27.75726620
+
+<!-- dnote:entry 2026-12-27.75912275
+timestamp: 2026-12-27T16:05:12-05:00
+parent_commit: "157d549"
+headline: "Porting gotchas: Python quirks that must be kept (unused random draw, take on bad blocks) and Rust and tool traps"
+-->
+## 2026-12-27.75912275 · Porting gotchas: Python quirks that must be kept (unused random draw, take on bad blocks) and Rust and tool traps · 157d549
+
+Things that cost time while porting the Python to Rust, so the next port does not pay again.
+
+The Python's behaviour that must be kept:
+- pred.take on an empty or corrupt code still teaches the receiver's model junk. Call it (Model::take) only on blocks whose checksum passed; text.rs:unpack does.
+- Code.__init__ makes a random draw it never uses; it moves the generator, so it must stay.
+- A known run that starts in the last 5 symbols of a frame keeps random phases.
+- Python's strip() also removes the characters 0x1c-0x1f; tx::stop::pattern does the same to callsigns.
+- numpy's default_rng: bounded whole numbers by Lemire's method, shuffle by mask-and-redraw, small types drawn from a buffer. All three had to be copied for the same symbols to come out.
+
+Rust and tools:
+- Single precision: 1 - p rounds to 0 for odds near +-30; work out both sides directly (recv.rs:phases).
+- Sums and maxima over floats are not vectorized by the compiler unless written lane by lane.
+- serde_json without its float_roundtrip feature can miss the last bit of a decimal: exact comparisons with Python must carry raw bits, not decimals.
+- cargo may not rebuild a file copied in with an old timestamp: touch it.
+- /usr/bin/sample must be called by its full path here; a Python script of the same name shadows it.
+- fountain find panics with "Broken pipe" when piped into head; harmless.
+- Two cargo builds in one workspace clobber each other: helper agents each need their own copy.
+
+refs: native/tx/src/npr.rs, code.rs, stop.rs; native/rx/src/recv.rs:phases; native/app/src/text.rs:unpack; entry 2026-12-27.75725854
+
+<!-- dnote:entry 2026-12-27.75912655
+timestamp: 2026-12-27T16:05:12-05:00
+marker: decision
+parent_commit: "157d549"
+headline: "Working notes files are transient: native/NOTES.md retired, its content moved to a dnote reference document and the log"
+-->
+## 2026-12-27.75912655 · [decision] · Working notes files are transient: native/NOTES.md retired, its content moved to a dnote reference document and the log · 157d549
+
+Rob's decision: working notes files are transient. Anything worth keeping goes into dnote: how-things-are into a reference document, results and lessons into the log, what each file is for into state. Claude had kept native/NOTES.md as the durable record of the Rust work and pointed other entries at it; that was the mistake.
+
+Done: native/NOTES.md is removed. Its content now lives in:
+- _dnote_/references/native.md: crates, the receiver's modules, the fountain commands, how to make the test data, how to run the checks, building for other machines.
+- Entries 2026-12-27.75725854 (port matches Python), .75726250 (whole-band result), .75726620 (computing, Pi status), .75733811 (honest soft bits), .75734190 (failed tries), .75734566 (commands), .75734938 (missed-message problem).
+- Three entries written with this one: measurements along the way, what is missing or untried, and porting gotchas.
+
+Those seven earlier entries name native/NOTES.md in their refs lines; read _dnote_/references/native.md instead. The file as it last stood is in commit 157d549.
+
+Also moved out of the session's scratch folder so it is not lost: native/tools/sum.awk, which adds up `fountain rx` output over many files.
+
+refs: _dnote_/references/native.md; commit 157d549 (last copy of native/NOTES.md); native/tools/sum.awk

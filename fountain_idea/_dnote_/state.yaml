@@ -46,6 +46,12 @@ files:
     purpose: "one-off diagnostics kept for reference; not runnable as is"
   - path: explore/
     purpose: "our own modem, finder, stop signal and text compressor, plus the band, recording and test-bed tools"
+  - path: native/
+    purpose: "Rust port of explore/: compressor, transmitter, whole-band receiver and the fountain program"
+    see: "2026-12-27.75725854"
+  - path: _dnote_/references/native.md
+    purpose: "how the Rust workspace is laid out, how its checks are run and how its test data is made"
+    see: "2026-12-27.75912655"
 resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"
