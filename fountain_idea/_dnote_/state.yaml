@@ -45,7 +45,7 @@ files:
   - path: handoff/scratch/
     purpose: "one-off diagnostics kept for reference; not runnable as is"
   - path: explore/
-    purpose: "experimental tools: band conditions, IQ recording, blind signal search, and the modem test-bed"
+    purpose: "our own modem, finder, stop signal and text compressor, plus the band, recording and test-bed tools"
 resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"

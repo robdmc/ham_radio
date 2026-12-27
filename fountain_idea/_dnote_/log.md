@@ -1306,3 +1306,376 @@ Side question from Rob, outside this project's direction: could the same approac
 Cautions: at these strengths there may be too little signal to follow the phase before the path shifts, so the phase gain could vanish on disturbed paths. FST4 with one-minute transmissions already reaches about -28 dB, so the edge would be adapting automatically more than depth. FT8 reaches about -24 dB when it can guess part of the message; a fair comparison allows that to both.
 
 refs: explore/cpm.py; entry 2026-12-26.67304580
+
+<!-- dnote:entry 2026-12-26.77187419
+timestamp: 2026-12-26T16:26:27-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "a 1 s reply known in advance is heard 92% at -12 dB, 99% at -6, with no false stops in 6,000 pauses; plain-noise thresholds fail"
+-->
+## 2026-12-26.77187419 · [finding] · a 1 s reply known in advance is heard 92% at -12 dB, 99% at -6, with no false stops in 6,000 pauses; plain-noise thresholds fail · e16623f
+
+A short reply whose whole waveform the listener knows in advance is heard reliably and is not confused with strangers' replies. One second is the right default length. Simulated only: measured paths, plain noise, nothing built into the modem.
+
+Percent heard, 8 possible replies, starting anywhere in 0.9 s, up to 9 Hz off, bar set for one false stop in a million pauses:
+
+| length | -15 dB | -12 | -9 | -6 |
+|---|---|---|---|---|
+| 0.5 s | 43 | 77 | 85 | 96 |
+| 1 s | 79 | 92 | 98 | 99 |
+| 2 s | 93 | 100 | 100 | 100 |
+
+- False stops, 0.5 s reply: none in 6000 pauses holding only a stranger's reply at 0-20 dB; the best chance match scored 9e-4 against a bar of 1e-6. One in a million is extrapolated, not measured.
+- Gotcha: the usual plain-noise threshold fails badly, since our signals are not plain noise to each other (strangers passed 95% at odds of 1e-3). Each fit must be judged against how well the wrong replies fit around the same moment. Averaging over the whole window, or per instant, was not enough.
+- With an earlier, narrower detector (160 ms window), a stranger's reply on top, same frequency and time, at -6 dB: 86% heard if equal, 51% at +6 dB, 13% at +10.
+- Not tested in the wide window: ordinary messages, real band noise.
+
+refs: explore/reply.py:stat; entry 2026-12-26.75957873
+
+<!-- dnote:entry 2026-12-26.77187759
+timestamp: 2026-12-26T16:26:27-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "pausing to hear 'done' costs about 10% on a 2,000-byte message but doubles a 128-byte one; computer audio is the slow part"
+-->
+## 2026-12-26.77187759 · [finding] · pausing to hear 'done' costs about 10% on a 2,000-byte message but doubles a 128-byte one; computer audio is the slow part · e16623f
+
+Pausing to listen for "done" costs about 10% on a 2,000-byte message but doubles a 128-byte one. Real switching times make pauses 1.5 s on a well-connected radio and about 2.5 s on a slow one (my estimates), not the 0.9 s first assumed. All our earlier speeds leave this out.
+
+Total time against sending non-stop, averaged over -12 to 6 dB:
+
+| message | 0.9 s pause | 1.5 s | 2.5 s |
+|---|---|---|---|
+| 128 bytes | 1.66 | 1.91 | 2.33 |
+| 512 | 1.21 | 1.29 | 1.40 |
+| 2,000 | 1.07 | 1.09 | 1.12 |
+
+Assumes the signal's strength is known from the last exchange, the receiver says how much more it needs to about 25%, and decoding finishes 0.3 s after the last sound. Our Python decoder does not manage that yet.
+
+Switching times, from a web search:
+- IC-7300, transmit to receive: about 15 ms (ARRL figures, garbled copy, confirm before relying on it).
+- PACTOR asks for under 30 ms each way.
+- ARDOP copes with sound-operated switching up to 300 ms.
+- Software radios through virtual audio cables: about 470 ms or more (a VARA guide on Scribd).
+
+So the computer's audio is the slow part, not the radio.
+
+refs: explore/pauses.py; https://winlink.org/node/2308; entry 2026-12-26.74980906
+
+<!-- dnote:entry 2026-12-26.77188098
+timestamp: 2026-12-26T16:26:28-05:00
+parent_commit: "e16623f"
+headline: "proposed stop signal: a pattern computed from the message itself; network replies on a separate clear frequency with no pauses"
+-->
+## 2026-12-26.77188098 · proposed stop signal: a pattern computed from the message itself; network replies on a separate clear frequency with no pauses · e16623f
+
+Proposed way to stop an endless signal, not yet built or confirmed by Rob in detail. Rob asked for few false stops, stops that can't be confused with other people's on a crowded band, and allowance for real transmit/receive switching.
+
+The reply: "done" is a pattern computed from the decoded message itself, so only someone who has it can send it and the sender knows exactly what to look for. "Need this much more" is computed from a contact number carried in every block. Silence means nothing decoded yet. About 1 s long.
+
+Network version (Claude suggests building this first; Rob has not chosen):
+- The operator replies on a separate clear frequency. An idle station, linked by internet, hears it and tells the others to stop. Nobody pauses.
+
+Two-station version:
+- The sender pauses when the message should be finished, judging by the last exchange, and accepts a reply starting anywhere in 0.9 s; the window narrows as stations learn each other's delay.
+- Anything unclear means keep sending. After a stop it listens a few seconds more, so a false stop can be undone.
+
+Which frequency: Rob dislikes replying on the sender's frequency, to avoid QRM, and prefers one heard as clear, but was unsure. Claude's view: for two stations use the sender's, since clear here is not clear there and a second frequency takes two channels; if someone is heard underneath, use a clear spot within about 1 kHz (about 1 dB cost, estimated).
+
+Build order after this: the reply; network version; two-station version; tests on real recordings with a weak return path, crowding and strangers' replies, scored by total time, false stops and missed stops.
+
+refs: explore/reply.py, explore/pauses.py; ground rule settled vs proposed
+
+<!-- dnote:entry 2026-12-26.77188434
+timestamp: 2026-12-26T16:26:28-05:00
+parent_commit: "e16623f"
+headline: "operator's view of our modem: feels like texting, no partial copy, sender can't hear 'done'; small blocks restore the live feel"
+-->
+## 2026-12-26.77188434 · operator's view of our modem: feels like texting, no partial copy, sender can't hear 'done'; small blocks restore the live feel · e16623f
+
+From the operator's chair, reasoned rather than tried: a contact would feel like texting. It is quick, with no tuning, no accurate clock and no speed to choose, but nothing shows until a whole block decodes.
+
+Weak points for an operator:
+- The sender is deaf while sending, so it cannot hear "done". This was the most serious gap and led to the stop design.
+- No callsign or message length in the signal; the receiver must be told the size.
+- Nobody can join partway: the finder looks only for the start.
+- No busy-frequency check. Drifting radios are untested.
+- Full power throughout heats the transmitter. If power has to come down for that, the lead over the best rival at -6 dB falls from about 3.4 to 1.8 times.
+
+No partial copy because the code spreads every letter over the whole transmission. Small blocks bring back most of the live feel, for up to about 20% less speed: 32-byte blocks (5 or 6 words) show text every 1.5 s at -6 dB (174 against 208 bit/s) and every 0.5 s at 10 dB (416 against 526). To avoid a "done" per block: send several blocks, pause once, and let the other station say what is still missing. Suggested use: small blocks to chat, large ones for messages. Not built.
+
+refs: explore/find.py, explore/cpm.py; entries 2026-12-26.68397477, 2026-12-26.75958549
+
+<!-- dnote:entry 2026-12-27.50135812
+timestamp: 2026-12-27T08:55:35-05:00
+marker: decision
+parent_commit: "e16623f"
+headline: "Stop signal built: 1 s 'done' tied to callsign and message; fixed pause timetable, no 'need more'"
+supersedes: ["2026-12-26.77188098"]
+-->
+## 2026-12-27.50135812 · [decision] · Stop signal built: 1 s 'done' tied to callsign and message; fixed pause timetable, no 'need more' · e16623f
+
+The stop signal is built (explore/stop.py). "Done" is 1 s of our own symbols drawn from a hash of the receiving station's callsign, the message and one of 8 hints (how long to send before the first pause next time). The user asked for the receiver's callsign to be in the mix for a two-station channel, so that two people receiving the same bulletin do not stop each other's sender. Broadcast is left for later.
+
+Changed from the proposal: "need this much more" and the contact number are dropped. Pauses follow a timetable both ends know (first stretch from the hint, 4 s on a first call, then 1.5 times as much in all at each pause); no reply means go on.
+Why: letting the receiver ask costs only 1-6% less total time (pauses.py numbers), and with a fixed timetable the ends cannot disagree about where they are.
+
+The receiver answers on the sender's frequency only if it hears nobody there, else on one within 1 kHz it hears as clear. It then checks whether the sender is still sending the known message, and answers again if so, on another frequency.
+Detector: a fit must beat what 8 decoy replies score at the same moment; the "still sending" test needed the same rule (it gave false positives without).
+No undo for a false stop: block numbers would show the gap. None has been seen.
+refs: explore/stop.py:Ear, explore/stop.py:going, explore/exchange.py:two
+
+<!-- dnote:entry 2026-12-27.50136169
+timestamp: 2026-12-27T08:55:36-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Stop signal scored: no false stops; network stops 1.8 s after first copy; pausing every short block is slower than blind"
+-->
+## 2026-12-27.50136169 · [finding] · Stop signal scored: no false stops; network stops 1.8 s after first copy; pausing every short block is slower than blind · e16623f
+
+On the scoring recordings the stop signal had no false stops and works in both versions, but with two stations pausing after every 128-byte block takes longer than sending blind.
+
+Detector: nobody replying, 1,080 listens, smallest odds .05; another call's reply to the same message at 0-20 dB, 3,240 listens, smallest odds .0024 (bar 1e-6). Heard 88/96/98/99% at -15/-12/-9/-6 dB.
+Network (3 senders, reply 6 dB weaker, separate frequency): with 3 idle listeners 54 of 54 stopped, 1.8 s after the first good copy; with 1 listener 51 of 54.
+Two stations, slow radios, reply 6 dB weaker, at -9/-3/3 dB: 71, 72, 72 of 72 blocks; signal needed 6.6/3.6/2.5 s, clock 15.2/8.5/6.6 s. Sending a fixed length that gets 95% through: 11.4/6.3/4.3 s (chosen with hindsight, no confirmation). Quick radios 13.3/7.7/5.7 s. Reply 12 dB weaker: 22.9/10.6/6.9 s. 512-byte blocks 41.3/23.1/16.7 s. 0 false stops in 756 blocks.
+
+For live chat pauses do not matter, since typing is 6-15 times slower than sending. For long messages: several blocks per pause, one reply saying which arrived (not built).
+Assumed: decoding ends .3 s after the signal. The Python decoder uses 1-5 s of processor time per 128-byte block. Not tried on real radios.
+refs: explore/exchange.py, explore/stop.py:alarms
+
+<!-- dnote:entry 2026-12-27.50136519
+timestamp: 2026-12-27T08:55:36-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Own text predictor beats all traditional compressors: 3-4 times smaller; AI model better still on pages but slow"
+-->
+## 2026-12-27.50136519 · [finding] · Own text predictor beats all traditional compressors: 3-4 times smaller; AI model better still on pages but slow · e16623f
+
+Our own pre-trained text predictor plus arithmetic coder beats every traditional compressor tried, at every length, and shrinks text 3-4 times. All messages decode back exactly.
+
+Bits per character: one transmission of a sample contact / plain-English line / page (~3,300 characters) / ten pages:
+zip 6.0/6.0/3.9/3.6; brotli 6.1/5.0/3.1/2.9; zstd + dictionary 5.5/4.4/3.3/3.1; JS8Call word table (capitals only) 4.4/3.2/3.4/3.7; PPMd pre-trained 3.6/1.9/2.7/2.8; ours 2.9/1.9/2.3/2.4; ours remembering the contact 2.2; SmolLM2-360M 2.6/1.35/1.3/1.5, 1.65 with memory.
+
+Size: patterns seen 16+ times, 5.8 M entries, about 21 MB if packed (estimate); 64+ times about 6 MB, 1-8% worse than the full 436 MB. Five times more training text (Wikipedia, chat) took pages only from 2.28 to 2.20. A page takes ours about .03 s; the AI model 53 s on one M1 core, and it would need identical arithmetic at both ends.
+Limits: no archive of real on-air contacts was found, so contacts are published examples from 11 sources, each tested with its own source left out. Plain lines are from the ham Q&A site used for training (later dates), which flatters ours and pre-trained PPMd. Ours uses floating point: fixed-point needed before two different computers can talk.
+Training text is Stack Exchange, CC BY-SA. Downloads stay in explore/squeeze/raw (git-ignored).
+refs: explore/squeeze/get.sh, explore/squeeze/pred.py, explore/squeeze/test.py, explore/squeeze/classic.py, explore/squeeze/lm.py
+
+<!-- dnote:entry 2026-12-27.50136864
+timestamp: 2026-12-27T08:55:36-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Small blocks of 12-96 bytes work; a compressed line takes 0.7 s at 0 dB, 3.4 s at -12 dB"
+-->
+## 2026-12-27.50136864 · [finding] · Small blocks of 12-96 bytes work; a compressed line takes 0.7 s at 0 dB, 3.4 s at -12 dB · e16623f
+
+Our modem works at small block sizes, so compressing a line really does shorten it. Average seconds per block at -12/-6/0 dB, measured paths, 18 scoring recordings, 36 frames each, place told:
+12 bytes 2.1/0.7/0.4; 24 bytes 3.4/1.1/0.7; 48 bytes 5.0/2.0/1.1; 96 bytes 8.5/4.0/2.4. Decoded 94-100%, no wrong answers.
+A 100-character line is about 24 bytes compressed, so 2.5-3.5 times quicker than plain text in a 96-byte block.
+Not included: finding a new signal (about 1 s on average), pauses, and a way to mark the block size (idea: the receiver tries each).
+refs: explore/small.py, explore/compare.py
+
+<!-- dnote:entry 2026-12-27.53800382
+timestamp: 2026-12-27T09:56:40-05:00
+marker: decision
+parent_commit: "e16623f"
+headline: "Compression uses nothing from the network: at most a shipped, updatable file built from a corpus of QSOs"
+-->
+## 2026-12-27.53800382 · [decision] · Compression uses nothing from the network: at most a shipped, updatable file built from a corpus of QSOs · e16623f
+
+Decided by Rob: text compression must not rely on anything from the network. At most, a file of information gleaned from a corpus of QSOs is vendored with the compressor, and it may be updated as the system evolves.
+
+This rules out the callbook idea (loading both stations' callsign, name and town before a contact), which had saved 5.5% on contacts. Memory of the current contact stays: both ends already hold that text.
+
+Proposed by Claude, not confirmed:
+- Two shipped files: a rarely changed English table (about 21 MB packed, or 6 MB) and a small editable QSO text file read at startup. An update ships only if it helps on contacts kept out of it.
+- Both ends need identical files, so: version 1 stays forever and is used for CQs and first calls; stations then use the newest version both hold; the version is mixed into the checksum, which costs no airtime and rejects a mismatch instead of printing garbage.
+- The file holds patterns, not people's conversations: callsigns and personal details removed.
+refs: explore/squeeze/pred.py
+
+<!-- dnote:entry 2026-12-27.53800739
+timestamp: 2026-12-27T09:56:40-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Six ideas from Mahoney's compression book save about 2% on ordinary text and nothing on contacts; not adopted"
+-->
+## 2026-12-27.53800739 · [finding] · Six ideas from Mahoney's compression book save about 2% on ordinary text and nothing on contacts; not adopted · e16623f
+
+Six ideas from Mahoney's free book, Data Compression Explained (mattmahoney.net/dc/dce.html), made held-out ham Q&A text only about 2% smaller together, and contacts no smaller. The simpler predictor in explore/squeeze/pred.py stays.
+
+Our compressor is of the context-mixing kind (PAQ family; nearest relative lpaq), not PPM. It differs by being trained in advance and by a second memory for the current contact.
+
+Each idea alone, change in size on validation text (1.623 bits per character without any): word families -1.1%, second mixing layer -0.9%, SSE -0.4%, word endings about 0, learned worth of counts +0.3%, line breaks as spaces +0.2%.
+Test set, before -> after: single transmission 2.93 -> 2.95, with memory 2.16 -> 2.20, plain-English line 1.88 -> 1.83, page 2.32 -> 2.28.
+Why it matters: this kind of compressor looks close to its limit for us; better sample text or a small neural model are the remaining routes (the second is untried).
+refs: explore/squeeze/trial/ablate.py, explore/squeeze/trial/final.py, explore/squeeze/trial/classes.py
+
+<!-- dnote:entry 2026-12-27.53801085
+timestamp: 2026-12-27T09:56:41-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Our QSO sample is 87 made-up transmissions; sample text matters more than method (7 KB saves 19%)"
+-->
+## 2026-12-27.53801085 · [finding] · Our QSO sample is 87 made-up transmissions; sample text matters more than method (7 KB saves 19%) · e16623f
+
+Our sample of QSO text is poor, so every bits-per-character figure for contacts is provisional. It is 87 transmissions from 11 published sources, about 7,700 characters, all teaching examples and mostly Morse shorthand. No archive of real on-air contacts turned up.
+
+What sample text is worth, bits per character on a source left out, after reading 0/1/2/4/7/10 of the others at startup (average of 3 random orders):
+single transmission 3.68/3.49/3.29/3.12/3.00/2.97; remembering the contact 2.54/2.43/2.34/2.26/2.22/2.21.
+So about 7 KB of sample contacts saves 19%, far more than any change to the method. It levels off by about 7 sources, probably because the examples resemble each other; that says little about real contacts, which have typos, wandering talk and canned station macros.
+
+Suggested, not decided: decode Morse, PSK31 and RTTY contacts off the air for a few hours, and keep that text out of git like the recordings.
+refs: explore/squeeze/data.py, explore/squeeze/trial/final.py
+
+<!-- dnote:entry 2026-12-27.53801431
+timestamp: 2026-12-27T09:56:41-05:00
+parent_commit: "e16623f"
+headline: "How a live contact would work: like texting, typing is the bottleneck; CQ, turn-taking and ID not designed"
+-->
+## 2026-12-27.53801431 · How a live contact would work: like texting, typing is the bottleneck; CQ, turn-taking and ID not designed · e16623f
+
+How a live contact would work: like texting with delivery ticks. Typing is the slow part: 128 characters take about 38 s to type at 40 words a minute and 2.5-6.6 s of signal to send (3 to -9 dB), so the pauses to listen cost nothing in live chat and the frequency is silent most of the time. A thought exercise, not a test.
+
+Still to design: a CQ has no known receiver, so no "done" can stop it and it needs a fixed length; what happens when both press Enter at once; a length marker for short lines; automatic callsign identification.
+Blocks were 128 bytes when this was worked out; smaller ones suit chat (2026-12-27.50136864).
+refs: explore/exchange.py, 2026-12-26.77188434
+
+<!-- dnote:entry 2026-12-27.58836291
+timestamp: 2026-12-27T11:20:36-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Compressor now computes in whole numbers: two independent versions give identical bytes, table 17 MB instead of 436"
+-->
+## 2026-12-27.58836291 · [finding] · Compressor now computes in whole numbers: two independent versions give identical bytes, table 17 MB instead of 436 · e16623f
+
+The compressor now does everything that decides the transmitted bytes in whole numbers, so two different computers cannot drift apart. Rob asked for this. Message sizes stayed within about 1% of the floating-point version.
+
+Why: the old version used floating-point logs and weights, which may round differently on another processor and garble a message.
+
+- Two versions exist: pred.py (fast) and plain.py (plain Python, nothing to install, no shared code). plain.py is the rule book for ports to other languages.
+- check.py holds both to fixed.json, a set of messages with their exact bytes. They agree on Apple and on Intel under Rosetta; no second physical computer or small board has been tried.
+- The trained table went from 436 MB in memory to 17 MB (10 bits to recognise a pattern, 6 for what it says), costing about 1% on ordinary text.
+- Contact memory now half-forgets old evidence when surprised, which saved about 1.5% on contacts.
+- Reading the example contacts once, gently, beats twice: contacts improve and ordinary lines fall from 2.39 to about 2.04 bits per character.
+
+model.bin is git-ignored (17 MB). fixed.json only matches the exact file it was made with, so that file must be shipped, not rebuilt. Retraining on the same Mac gave an identical file; another computer might not.
+
+Gotchas: numba's cache misses changes to functions imported from another file, so train.py is not cached. Installing an Intel Python through uv makes plain `uv run` pick it up; use a separate UV_PYTHON_INSTALL_DIR.
+
+refs: explore/squeeze/pred.py:code, explore/squeeze/plain.py, explore/squeeze/check.py, explore/squeeze/train.py, 2026-12-27.50136519
+
+<!-- dnote:entry 2026-12-27.58836682
+timestamp: 2026-12-27T11:20:36-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "Our compressor beats SMAZ, Unishox2 and BPE on contacts; BPE is simpler but costs 20-35% more airtime"
+-->
+## 2026-12-27.58836682 · [finding] · Our compressor beats SMAZ, Unishox2 and BPE on contacts; BPE is simpler but costs 20-35% more airtime · e16623f
+
+Our own compressor stays. Of the others recommended by another Claude session, word pieces (BPE) come closest and are simpler to maintain, but cost more airtime on contacts.
+
+Bits per character, then average seconds on the air at -6 dB, on contact transmissions / plain lines / messages up to 40 characters:
+
+| | contact | line | short |
+|---|---|---|---|
+| SMAZ | 10.0, 5.4 s | 4.8, 4.4 s | 8.5, 1.8 s |
+| Unishox2 | 6.3, 3.4 s | 4.9, 4.5 s | 6.6, 1.3 s |
+| BPE, 8,000 pieces | 4.25, 2.6 s | 1.86, 2.1 s | 4.2, 1.0 s |
+| BPE + packed callsigns | 3.85, 2.4 s | 1.86, 2.1 s | 3.6, 0.9 s |
+| ours, as of this comparison | 2.93, 1.95 s | 1.88, 2.2 s | 3.3, 0.84 s |
+| ours, remembering the contact | 2.16, 1.5 s | | |
+
+BPE sizes are calculated; no coder was built. Measured with the all-capitals sample contacts, before the callsign and capitalization work. Shoco is unmeasured: its Python package crashes and building it was not possible here.
+
+To make ours maintainable, Claude proposed: whole-number arithmetic (done), a frozen design so updates change only data files (not confirmed by Rob), and test messages with exact bytes (done).
+
+refs: explore/squeeze/trial/rivals.py, explore/squeeze/classic.py, 2026-12-27.50136519
+
+<!-- dnote:entry 2026-12-27.58837043
+timestamp: 2026-12-27T11:20:37-05:00
+marker: decision
+parent_commit: "e16623f"
+headline: "Three ways to write (normal capitals preferred, ALL CAPS, no caps) share one reference file"
+-->
+## 2026-12-27.58837043 · [decision] · Three ways to write (normal capitals preferred, ALL CAPS, no caps) share one reference file · e16623f
+
+Decided by Rob: messages may be written with normal capitalization, in ALL CAPS, or with no capitals, and one reference file serves all three. Normal capitalization is the preferred style (callsigns, Q codes and the like stay in capitals); Rob finds all-caps ugly, but some hams will use it, so it must stay cheap.
+
+How it works: word knowledge ignores case. An all-caps or no-caps message starts with one mark and then sends no capitals at all. The example file is written once, properly capitalized.
+
+Why: reading all-caps practice text without this taught the compressor to expect capitals everywhere, and ordinary lines went from 1.9 to 3.0 bits per character.
+
+Cost today, bits per character, first message / remembering the contact: proper 2.67 / 2.03, all caps 2.60 / 1.94, no caps 2.59 / 1.94.
+
+The sample contacts and practice collections were mostly in capitals, so case.py rewrites them automatically; a few names and places come out wrong.
+
+refs: explore/squeeze/pred.py:lock, explore/squeeze/pred.py:unlock, explore/squeeze/case.py:natural, explore/squeeze/test.py
+
+<!-- dnote:entry 2026-12-27.58837410
+timestamp: 2026-12-27T11:20:37-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "454 simulated Morse contacts from three free collections make our contacts 5-6% smaller"
+-->
+## 2026-12-27.58837410 · [finding] · 454 simulated Morse contacts from three free collections make our contacts 5-6% smaller · e16623f
+
+Three free collections of simulated Morse contacts make our contacts about 5-6% smaller (first message 2.87 -> 2.69, remembering 2.18 -> 2.07 bits per character); 10 of 11 test sources improved. They are counted three times over in the trained table; reading them all at startup instead hurt ordinary text.
+
+Used: IW5EDI MORSE1 and MORSE2 (198 transmissions), N1EA master_qso_format.txt (548, of which only 136 are not repeats), K7MEM code tests (120). Total 454 distinct, about 105,000 characters.
+
+Not used:
+- CWops (cwops.org/?p=3347) and NFARL (nfarl.org/cw) refuse automated downloads; Rob could fetch them in a browser into explore/squeeze/raw/corpus/. Rob then turned to callsigns instead.
+- QSO Make (NZART) is a Windows installer, not unpacked or run. "QSO Words 5000" was not found.
+
+Limits: simulated, heavy on British Morse style. Gain was only 1-2% on the PSK31 sample and nothing on JS8. No collection of real off-air contacts was found. Settings were chosen on the same test contacts, so the true gain may be a little smaller. The collections state no licence; only letter statistics reach the table.
+
+refs: explore/squeeze/corpus.py, explore/squeeze/get.sh, 2026-12-27.53801085
+
+<!-- dnote:entry 2026-12-27.58837773
+timestamp: 2026-12-27T11:20:37-05:00
+marker: decision
+parent_commit: "e16623f"
+headline: "Compressor learns callsign habits, not a callsign lookup table; callsigns in all training text are replaced"
+-->
+## 2026-12-27.58837773 · [decision] · Compressor learns callsign habits, not a callsign lookup table; callsigns in all training text are replaced · e16623f
+
+Decided by Rob: the compressor learns the habits of callsigns (prefixes, numbers, suffix lengths, where they sit on the map), and must not be a lookup table of callsigns.
+
+Why: a list of all hams would be large, out of date when shipped, and no help with callsigns not in it. A complete list would reach about 21 bits, a table of habits about 23, so little is lost.
+
+How that is kept true:
+- Each callsign from PSK Reporter is counted once per kind of made-up opening, about six times in all. A pattern needs 16 sightings to be stored, so shared habits get in and single stations do not.
+- Rob asked for a check that duplicates cause no bias. The main list was clean, but the texts were not: one Q&A member's callsign appeared 357 times (16 callsigns were common enough to be stored whole), and over a third of the practice contacts were British. Callsigns in all training text and in the example file are now replaced by made-up ones that follow real habits. Antenna names such as G5RV are kept.
+
+refs: explore/squeeze/made.py:swap, explore/squeeze/made.py:openings, explore/squeeze/stations.py, 2026-12-27.53800382
+
+<!-- dnote:entry 2026-12-27.58838157
+timestamp: 2026-12-27T11:20:38-05:00
+marker: finding
+parent_commit: "e16623f"
+headline: "PSK Reporter statistics cut a grid locator from 30 to 9 bits, a callsign from 38 to 31, a town from 46 to 23"
+-->
+## 2026-12-27.58838157 · [finding] · PSK Reporter statistics cut a grid locator from 30 to 9 bits, a callsign from 38 to 31, a town from 46 to 23 · e16623f
+
+Learning from PSK Reporter who is on the air and where makes callsigns, grid squares and towns much cheaper. Average bits, for stations never seen in training:
+
+| | before | now |
+|---|---|---|
+| callsign | 38 | 31 |
+| 4-character locator, after a callsign | 30 | 9 |
+| locator, after callsign and town | 30 | 7 |
+| locator, no callsign yet | 32 | 11 |
+| town, after a callsign | 46 | 23 |
+
+Contacts are about 6% smaller for a first message, 3% when remembering. Ordinary lines and pages are about 2% longer.
+
+How: the compressor remembers the prefix and number of the last callsign mentioned and uses them to guess the next word. Towns come from GeoNames, matched to each station's square.
+
+- Rob wants locators to be commonly exchanged, so they matter most. The last two of six characters are close to random and still cost about 9 bits.
+- A 1% sample of the spots is enough. Bits per unseen callsign with 5,700 / 15,000 / 45,000 / 49,000 learned: 33.7 / 32.8 / 31.1 / 31.3 (the last is a 10% sample).
+- Callsigns are still 8 bits above the 23 a dedicated table would need; giving callsign-like words their own trust levels did not close the gap.
+- Limits: one month (April 2023), probably mostly FT8. Locator and town tests use sentences like the training ones, so real messages may gain less.
+
+The spots database (4.1 billion rows, 61 GB, ../psk_reporter_data/spots.ddb) opens only with duckdb 0.8.x.
+
+refs: explore/squeeze/stations.py, explore/squeeze/made.py, explore/squeeze/pred.py:caller, explore/squeeze/test.py
