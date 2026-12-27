@@ -1,0 +1,16 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "fountain"
+path = "src/main.rs"
+
+[dependencies]
+num-complex.workspace = true
+rustfft.workspace = true
+tx = { path = "../tx" }
+rx = { path = "../rx" }
+squeeze = { path = "../squeeze" }
+serde_json.workspace = true
