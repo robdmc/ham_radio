@@ -7,8 +7,8 @@
   uv run explore/talk.py RECORDING.wav [...] [--snrs=-12,-6,0,6] [--path measured,simulated] [--what contact,page] [--out FILE]
   uv run explore/talk.py --show FILE [...]        the tables, from saved results
 
-Contacts: the practice contacts in squeeze/test.json with real callsigns the compressor has not seen, that contact's source left out of its examples; both stations
-remember what was said. Pages: six passages of Moby Dick (moby.txt, public domain), about 3,000 characters each, sent cold.
+Contacts: the practice contacts in squeeze/test.json with real callsigns the compressor has not seen, that contact's source left out of its examples. Every
+message is compressed by itself, so any block can be read without the others. Pages: six passages of Moby Dick (moby.txt, public domain), about 3,000 characters each, sent cold.
 A message is one block, zeros added up to the next size in SIZES (the compressor ignores them). The receiver is told neither time, frequency (somewhere in 3 kHz),
 size nor strength. The sender picks the quietest of five random spots. The receiver works on 8 kHz of band around the signal. The sender goes on until the receiver has the message: "on air" is the signal needed.
 SNR: average signal power over the band's median noise, both in 3 kHz. The path may put any one message above or below that average.
@@ -146,13 +146,11 @@ def told(y, longest, size, t0, f):
 
 
 def one(job):
-    rec, what, k, snr, kind, seed, given, busy = job; rng = np.random.default_rng([seed, k, what == "page"]); name, T = TEXT[what][k % len(TEXT[what])]; P = reader(name if what == "contact" else None); ends = [P.copy(), P.copy()]; out = []
+    rec, what, k, snr, kind, seed, given, busy = job; rng = np.random.default_rng([seed, k, what == "page"]); name, T = TEXT[what][k % len(TEXT[what])]; P = reader(name if what == "contact" else None); out = []
     for j, text in enumerate(T):
-        text = pred.tidy(text); A, B = ends[j % 2], ends[1 - j % 2]; keep = A.copy(); c = time.process_time(); raw = A.send(text); c1 = time.process_time(); size = next(s for s in SIZES if s >= len(raw)); m = model(size); w = m.send(mask(raw + bytes(size - len(raw)))); c2 = time.process_time()
+        text = pred.tidy(text); A, B = P.copy(), P.copy(); c = time.process_time(); raw = A.send(text); c1 = time.process_time(); size = next(s for s in SIZES if s >= len(raw)); m = model(size); w = m.send(mask(raw + bytes(size - len(raw)))); c2 = time.process_time()
         longest = min(m.seconds, max(16., 6 * size * 8 / 60 / 10 ** (max(-12, min(snr, 0)) / 20))) ; w = w[:round(longest * FS)]; t0 = LEAD + rng.uniform(0, 1); off = rng.uniform(-1500, 1500); y = band(rec, rng, t0 + len(w) / FS + .5, off, not busy); w = Road(rng, kind, len(w) / FS + .1)(w); i = round(t0 * FS)
         y[i:i + len(w)] += 10 ** (snr / 20) * w * np.exp(2j * np.pi * off * np.arange(len(w)) / FS); r = told(y, longest, size, t0, off) if given else hear(y, longest); c3 = time.process_time(); got = B.take(r[0]) if r else None; c4 = time.process_time(); ok = got == text
-        if not ok: ends[j % 2] = keep                        # no "done" came back: the sender forgets it too
-        if r and not ok: ends[1 - j % 2] = keep.copy()
         out.append(dict(chars=len(text), bytes=len(raw), size=size, ok=ok, wrong=bool(r) and not ok, air=r[1] if ok else longest, squeeze=c1 - c, modulate=c2 - c1, find=r[2] if r else 0, tries=r[3] if r else 0, last=r[4] if r else 0, unsqueeze=c4 - c3))
     return dict(job=job, name=name, out=out)
 

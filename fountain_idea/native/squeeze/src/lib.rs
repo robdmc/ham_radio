@@ -244,7 +244,8 @@ impl Coder for Read<'_> {
     }
 }
 
-/// One end of a contact. Each `read`, `send` and `take` is remembered; both ends must do the same ones in the same order.
+/// The compressor. Each `read`, `send` and `take` is remembered, and both ends must do the same ones in the same order: so the system reads the example contacts
+/// once, then uses a fresh copy for every message, and no message needs another.
 #[derive(Clone)]
 pub struct Model {
     tables: Arc<Tables>,

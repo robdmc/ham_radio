@@ -186,7 +186,7 @@ def load(file=None,qso=None):
     for l in lines: M.read(l)
     return M
 class Model:
-    """version names the files it was built from: both ends need the same. Each send, take and read is remembered, in the same order at both ends."""
+    """version names the files it was built from: both ends need the same. Each send, take and read is remembered, in the same order at both ends: use a fresh copy for every message, so that none needs another."""
     def __init__(s,S,W,T=None,hist='\0',version=''): s.S,s.W,s.T,s.hist,s.version=S,W,T or fresh(),hist,version
     def copy(s): return Model(s.S,tuple(w.copy() for w in s.W),tuple(a.copy() for a in s.T),s.hist,s.version)
     def _run(s,text,lr,mode,buf): t=arr(s.hist+text+'\0'); c=np.zeros(len(t)); n=code(t,len(s.hist),s.S,s.T,s.W,lr,mode,buf,c,False); c=c[len(s.hist):]; s.hist=(s.hist+text+'\0')[-60:]; return n,c

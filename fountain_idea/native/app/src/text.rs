@@ -1,8 +1,8 @@
 //! Text in, signal out, and back: the compressor, the block, the mask and the modem joined up as explore/talk.py does it.
 //!
-//! A text is compressed by a model that has read the example contacts (qso.txt) and then every message of this contact so far, sent or received,
-//! in order. The code is padded with zeros to the next size in SIZES (the code never ends in a zero byte, and missing bytes are read as zeros, so
-//! nothing needs to mark where it ends) and masked. A page is no different from a contact's first message.
+//! Every message is compressed by itself, by a model that has read only the example contacts (qso.txt): whoever has the same model.bin and qso.txt can read
+//! any block without having heard another. The code is padded with zeros to the next size in SIZES (the code never ends in a zero byte, and missing bytes are read as zeros, so
+//! nothing needs to mark where it ends) and masked.
 use crate::wav::Wav;
 use num_complex::Complex;
 use squeeze::{Model, Tables};
@@ -38,23 +38,23 @@ impl std::fmt::Display for Trouble {
     }
 }
 
-/// Text to block. `m` remembers the text, as the other end will on receiving it: keep a copy from before to go back to if it never arrives. On an error `m` is as it was.
-pub fn pack(m: &mut Model, text: &str) -> Result<Packed, Trouble> {
-    let mut after = m.clone(); let mut block = after.send(text); let bytes = block.len();
+/// Text to block. `m` is the compressor from `fresh`, and stays as it was: no message leans on another.
+pub fn pack(m: &Model, text: &str) -> Result<Packed, Trouble> {
+    let mut block = m.clone().send(text); let bytes = block.len();
     let size = *SIZES.iter().find(|&&s| s >= bytes).ok_or(Trouble::TooLong(bytes))?;
-    *m = after; block.resize(size, 0);
+    block.resize(size, 0);
     Ok(Packed { text: squeeze::tidy(text), bytes, block: mask(&block) })
 }
 
-/// Block to text. Only for blocks whose checksum passed, as all those from rx are; `m` remembers the text.
-/// If the sender's model had read something else than `m`, the text is nonsense and nothing here can tell: the checksum covers the block, not what the models have read.
-pub fn unpack(m: &mut Model, block: &[u8]) -> Result<String, Trouble> {
+/// Block to text. Only for blocks whose checksum passed, as all those from rx are. `m` is the compressor from `fresh`, and stays as it was.
+/// If the sender's model.bin or qso.txt was another, the text is nonsense and nothing here can tell: the checksum covers the block, not those files.
+pub fn unpack(m: &Model, block: &[u8]) -> Result<String, Trouble> {
     if !SIZES.contains(&block.len()) { return Err(Trouble::NotText); }
     let code = mask(block); if code.iter().all(|&b| b == 0) { return Err(Trouble::NotText); }
-    Ok(m.take(&code))
+    Ok(m.clone().take(&code))
 }
 
-/// The compressor as at the start of every contact. dir: where model.bin and qso.txt are; both ends need the same two files. plain: without the example contacts.
+/// The compressor as it is before every message. dir: where model.bin and qso.txt are; both ends need the same two files. plain: without the example contacts.
 pub fn fresh(dir: &Path, plain: bool) -> std::io::Result<Model> {
     let named = |f: &str| { let p = dir.join(f); move |e: std::io::Error| std::io::Error::new(e.kind(), format!("{}: {e}", p.display())) };
     let mut m = Model::new(Tables::load(&dir.join("model.bin")).map_err(named("model.bin"))?);
@@ -120,9 +120,8 @@ pub fn write_wav(path: &str, rate: usize, x: &[C32]) -> std::io::Result<()> {
 
 pub struct Message { pub t: f64, pub f: f64, pub size: usize, pub air: f64, pub text: Result<String, Trouble> }
 
-/// Everything of ours in a recording, in order of starting. start: the compressor at the start of a contact.
-/// contact: all of it is one contact, each message following on from those before; otherwise each is taken as the first of its own.
-pub fn hear(path: &str, start: &Model, contact: bool, lean: bool, threads: usize) -> std::io::Result<Vec<Message>> {
+/// Everything of ours in a recording, in order of starting. m: the compressor from `fresh`.
+pub fn hear(path: &str, m: &Model, lean: bool, threads: usize) -> std::io::Result<Vec<Message>> {
     let mut w = Wav::open(path)?; let from = w.rate as usize;
     if from == 0 { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "no sample rate in the file")); }
     // the receiver wants a multiple of 3,200 samples a second
@@ -134,39 +133,36 @@ pub fn hear(path: &str, start: &Model, contact: bool, lean: bool, threads: usize
     }
     for _ in 0..10 { r.push(&vec![Complex::new(0.0, 0.0); to / 20]); } // the filters lag a little: let the last of the signal through
     r.settle(); r.heard.sort_by(|a, b| a.t.total_cmp(&b.t));
-    let mut m = start.clone(); let mut out = vec![];
+    let mut out = vec![];
     for h in &r.heard {
         let Some(block) = &h.block else { continue };
         // a very strong signal is also heard faintly one channel rate (3,200 Hz) to the side: leave out the copy that took longer to read
         if r.heard.iter().any(|g| g.block == h.block && (g.t - h.t).abs() < 0.02 && ((g.f - h.f).abs() - 3200.0).abs() < 5.0 && g.air < h.air) { continue; }
-        if !contact { m = start.clone(); }
-        out.push(Message { t: h.t, f: h.f, size: h.size, air: h.air, text: unpack(&mut m, block) });
+        out.push(Message { t: h.t, f: h.f, size: h.size, air: h.air, text: unpack(m, block) });
     }
     Ok(out)
 }
 
 // ---------------------------------------------------------------- commands
 
-pub const USAGE: &str = "usage: fountain say \"TEXT\" -o FILE.wav [--freq HZ] [--rate HZ] [--after \"EARLIER MESSAGE\"]... [--files DIR] [--plain] [--show]
-       fountain hear FILE.wav [--contact] [--after \"EARLIER MESSAGE\"]... [--files DIR] [--plain] [--lean] [--threads N]
-  --after: a message already sent or received in this contact; repeat it for each, in order. Both ends must have the same, or the text comes out as nonsense.
-  --contact: the messages in the file are one contact, in order. Without it each is read as the first of its own contact.
+pub const USAGE: &str = "usage: fountain say \"TEXT\" -o FILE.wav [--freq HZ] [--rate HZ] [--files DIR] [--plain] [--show]
+       fountain hear FILE.wav [--files DIR] [--plain] [--lean] [--threads N]
   --files: where the compressor's model.bin and qso.txt are (or set FOUNTAIN_FILES). --plain: do without qso.txt; the other end must too. --show: print the block, as sent, in hex (-o may then be left out).";
 
-struct Args { words: Vec<String>, after: Vec<String>, out: Option<String>, freq: f64, rate: usize, files: PathBuf, plain: bool, show: bool, contact: bool, lean: bool, threads: usize }
+struct Args { words: Vec<String>, out: Option<String>, freq: f64, rate: usize, files: PathBuf, plain: bool, show: bool, lean: bool, threads: usize }
 
 fn args(a: &[String]) -> Result<Args, String> {
     let files = std::env::var("FOUNTAIN_FILES").map(PathBuf::from).unwrap_or_else(|_| {
         let near = PathBuf::from("explore/squeeze"); if near.join("model.bin").exists() { near } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../explore/squeeze") }
     });
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
-    let mut o = Args { words: vec![], after: vec![], out: None, freq: 0.0, rate: 8000, files, plain: false, show: false, contact: false, lean: false, threads }; let mut it = a.iter();
+    let mut o = Args { words: vec![], out: None, freq: 0.0, rate: 8000, files, plain: false, show: false, lean: false, threads }; let mut it = a.iter();
     while let Some(w) = it.next() {
         let mut next = || it.next().cloned().ok_or(format!("{w} needs something after it")); let number = |s: String| s.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(format!("{s} is not a number"));
         match w.as_str() {
-            "-o" => o.out = Some(next()?), "--after" => o.after.push(next()?), "--files" => o.files = next()?.into(),
+            "-o" => o.out = Some(next()?), "--files" => o.files = next()?.into(),
             "--freq" => o.freq = number(next()?)?, "--rate" => o.rate = number(next()?)? as usize, "--threads" => o.threads = number(next()?)? as usize,
-            "--plain" => o.plain = true, "--show" => o.show = true, "--contact" => o.contact = true, "--lean" => o.lean = true,
+            "--plain" => o.plain = true, "--show" => o.show = true, "--lean" => o.lean = true,
             s if s.starts_with("--") => return Err(format!("{s} is not an option (to send a text that starts so, put a space in front)")),
             _ => o.words.push(w.clone()),
         }
@@ -176,14 +172,14 @@ fn args(a: &[String]) -> Result<Args, String> {
 }
 
 fn start(o: &Args) -> Result<Model, String> {
-    let mut m = fresh(&o.files, o.plain).map_err(|e| e.to_string())?; for t in &o.after { m.read(t); } Ok(m)
+    fresh(&o.files, o.plain).map_err(|e| e.to_string())
 }
 
 fn try_say(a: &[String]) -> Result<(), String> {
     let o = args(a)?; if o.out.is_none() && !o.show { return Err(USAGE.into()); }
     if o.rate < 1000 || o.rate > 10_000_000 { return Err("--rate must be from 1000 to 10000000".into()); }
     if o.freq.abs() + 400.0 > o.rate as f64 / 2.0 { return Err(format!("a signal at {} Hz does not fit in a file of {} samples a second", o.freq, o.rate)); }
-    let p = pack(&mut start(&o)?, &o.words[0]).map_err(|e| e.to_string())?;
+    let p = pack(&start(&o)?, &o.words[0]).map_err(|e| e.to_string())?;
     if let Some(out) = &o.out { write_wav(out, o.rate, &signal(&p.block, o.rate, o.freq, 1.5, 1.5)).map_err(|e| format!("{out}: {e}"))?; }
     if o.show { println!("{}", p.block.iter().map(|b| format!("{b:02x}")).collect::<String>()); }
     if p.text != o.words[0] { println!("some characters cannot be sent; the other end will see: {}", p.text); }
@@ -191,7 +187,7 @@ fn try_say(a: &[String]) -> Result<(), String> {
 }
 
 fn try_hear(a: &[String]) -> Result<(), String> {
-    let o = args(a)?; let path = &o.words[0]; let got = hear(path, &start(&o)?, o.contact, o.lean, o.threads).map_err(|e| format!("{path}: {e}"))?;
+    let o = args(a)?; let path = &o.words[0]; let got = hear(path, &start(&o)?, o.lean, o.threads).map_err(|e| format!("{path}: {e}"))?;
     if got.is_empty() { println!("nothing of ours read"); }
     for m in got {
         print!("{:.2} s  {:+.1} Hz  block of {} bytes  read after {:.1} s: ", m.t, m.f, m.size, m.air);
@@ -230,29 +226,38 @@ mod tests {
 
     #[test]
     fn there_and_back() {
-        let (mut a, mut b) = (begin(), begin());
+        let (a, b) = (begin(), begin());
         for t in ["", "a", "\n", "CQ CQ DE QQ0AAA QQ0AAA K", "qq0aaa de qq9zzz. good evening.", "Caf\u{e9} at 20\u{b0}", ""] {
-            let p = pack(&mut a, t).unwrap(); assert!(SIZES.contains(&p.block.len())); assert_eq!(p.text, squeeze::tidy(t)); assert_eq!(unpack(&mut b, &p.block), Ok(p.text), "{t:?}");
+            let p = pack(&a, t).unwrap(); assert!(SIZES.contains(&p.block.len())); assert_eq!(p.text, squeeze::tidy(t)); assert_eq!(unpack(&b, &p.block), Ok(p.text), "{t:?}");
         }
+    }
+
+    /// Blocks read last to first, and one alone: none needs another, and the same text always gives the same block.
+    #[test]
+    fn every_block_alone() {
+        let m = begin(); let texts = ["CQ de QQ0AAA", "QQ0AAA de QQ9ZZZ, name is Pat", "QQ9ZZZ de QQ0AAA, good evening Pat", "QQ0AAA de QQ9ZZZ, name is Pat"];
+        let blocks: Vec<_> = texts.iter().map(|t| pack(&m, t).unwrap().block).collect(); assert_eq!(blocks[1], blocks[3]);
+        for (t, b) in texts.iter().zip(&blocks).rev() { assert_eq!(unpack(&m, b).as_deref(), Ok(*t)); }
+        assert_eq!(unpack(&begin(), &blocks[2]).as_deref(), Ok(texts[2]));
     }
 
     #[test]
     fn every_size_full_and_one_over() {
         let m = begin();
         for (i, &size) in SIZES.iter().enumerate() {
-            let full = exactly(&m, size); let p = pack(&mut m.clone(), &full).unwrap(); assert_eq!((p.bytes, p.block.len()), (size, size)); assert_eq!(unpack(&mut m.clone(), &p.block), Ok(full));
-            let over = exactly(&m, size + 1); let mut after = m.clone(); let p = pack(&mut after, &over);
+            let full = exactly(&m, size); let p = pack(&m, &full).unwrap(); assert_eq!((p.bytes, p.block.len()), (size, size)); assert_eq!(unpack(&m, &p.block), Ok(full));
+            let over = exactly(&m, size + 1); let p = pack(&m, &over);
             match SIZES.get(i + 1) {
-                Some(&next) => { let p = p.unwrap(); assert_eq!((p.bytes, p.block.len()), (size + 1, next)); assert_eq!(unpack(&mut m.clone(), &p.block), Ok(over)); }
-                None => { assert_eq!(p.unwrap_err(), Trouble::TooLong(size + 1)); assert_eq!(after.send("still as it was"), m.clone().send("still as it was")); }
+                Some(&next) => { let p = p.unwrap(); assert_eq!((p.bytes, p.block.len()), (size + 1, next)); assert_eq!(unpack(&m, &p.block), Ok(over)); }
+                None => assert_eq!(p.unwrap_err(), Trouble::TooLong(size + 1)),
             }
         }
     }
 
     #[test]
-    fn not_text_teaches_nothing() {
-        let mut m = begin(); for size in SIZES { assert_eq!(unpack(&mut m, &mask(&vec![0; size])), Err(Trouble::NotText)); }
-        assert_eq!(unpack(&mut m, &[1, 2, 3]), Err(Trouble::NotText)); assert_eq!(m.send("same"), begin().send("same"));
+    fn not_text() {
+        let m = begin(); for size in SIZES { assert_eq!(unpack(&m, &mask(&vec![0; size])), Err(Trouble::NotText)); }
+        assert_eq!(unpack(&m, &[1, 2, 3]), Err(Trouble::NotText));
     }
 
     #[test]
@@ -269,20 +274,20 @@ mod tests {
     #[test]
     fn no_noise_no_copies() {
         let m = begin(); let path = std::env::temp_dir().join(format!("fountain_clean_{}.wav", std::process::id())); let path = path.to_str().unwrap();
-        write_wav(path, 48000, &signal(&pack(&mut m.clone(), "CQ de QQ0AAA").unwrap().block, 48000, 3000.0, 1.5, 1.5)).unwrap();
-        let got = hear(path, &m, false, false, 2).unwrap(); std::fs::remove_file(path).unwrap(); assert_eq!(got.len(), 1); assert!((got[0].f - 3000.0).abs() < 3.0);
+        write_wav(path, 48000, &signal(&pack(&m, "CQ de QQ0AAA").unwrap().block, 48000, 3000.0, 1.5, 1.5)).unwrap();
+        let got = hear(path, &m, false, 2).unwrap(); std::fs::remove_file(path).unwrap(); assert_eq!(got.len(), 1); assert!((got[0].f - 3000.0).abs() < 3.0);
     }
 
-    /// Two messages of one contact through files and the whole receiver, a little noise added.
+    /// Two messages through files and the whole receiver, a little noise added.
     #[test]
     fn over_the_air() {
         let a = begin(); let texts = ["CQ de QQ0AAA", "QQ0AAA de QQ9ZZZ, hello"];
         for (rate, freq) in [(8000, 0.0), (48000, 3000.0)] {
-            let mut x = vec![]; let mut m = a.clone(); for t in texts { x.extend(signal(&pack(&mut m, t).unwrap().block, rate, freq, 1.5, 1.5)); }
+            let mut x = vec![]; for t in texts { x.extend(signal(&pack(&a, t).unwrap().block, rate, freq, 1.5, 1.5)); }
             let mut r = 1u64; let mut u = || { r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (r >> 33) as f32 / (1u64 << 31) as f32 - 0.5 };
             for v in x.iter_mut() { *v = *v * 0.5 + Complex::new(u(), u()) * 0.5; }
             let path = std::env::temp_dir().join(format!("fountain_text_{}_{rate}.wav", std::process::id())); let path = path.to_str().unwrap();
-            write_wav(path, rate, &x).unwrap(); let got = hear(path, &a, true, false, 2).unwrap(); std::fs::remove_file(path).unwrap();
+            write_wav(path, rate, &x).unwrap(); let got = hear(path, &a, false, 2).unwrap(); std::fs::remove_file(path).unwrap();
             assert_eq!(got.iter().map(|m| m.text.as_deref().unwrap()).collect::<Vec<_>>(), texts); assert!((got[0].t - 1.5).abs() < 0.01 && (got[0].f - freq).abs() < 3.0, "{} {}", got[0].t, got[0].f);
         }
     }

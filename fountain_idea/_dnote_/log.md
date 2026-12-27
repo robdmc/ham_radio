@@ -2056,3 +2056,53 @@ Why this is recorded: Claude had called it the biggest open hole for keyboard ch
 Direction, Rob's, not yet a decision: once the Rust work is wrapped up, consider compressing each message by itself, so that no message leans on earlier ones. The cost in message size has not been measured. The other way out noted earlier, a few bits in the block that identify the history, stays open.
 
 refs: entry 2026-12-27.75734938; explore/squeeze/pred.py; native/app/src/text.rs:unpack
+
+<!-- dnote:entry 2026-12-27.79736436
+timestamp: 2026-12-27T17:08:56-05:00
+marker: finding
+parent_commit: "cc5ee6a"
+headline: "Compressing each message by itself costs 31% more bytes but only about 13% more airtime, and nothing noticeable by the clock"
+-->
+## 2026-12-27.79736436 · [finding] · Compressing each message by itself costs 31% more bytes but only about 13% more airtime, and nothing noticeable by the clock · cc5ee6a
+
+Compressing each message by itself, instead of leaning on the contact's earlier messages, costs about 13% more airtime. Messages come out 31% larger, 30 bytes against 22.8 on average; in block sizes that is 27% more bits to send.
+
+Airtime grows less than size because part of it is fixed: the finder needs about .5 s to notice a signal at all.
+
+22 practice contacts, 174 messages, talk.py, measured paths, one run each way:
+
+| SNR | seconds on air per contact, leaning / alone | with pauses (reckoned) |
+|---|---|---|
+| -12 | 28.0 / 31.4 | 82.7 / 81.4 |
+| -6 | 11.2 / 12.6 | 53.0 / 55.2 |
+| 0 | 6.8 / 7.7 | 43.6 / 43.9 |
+| 6 | 5.5 / 6.2 | 41.4 / 40.7 |
+
+Lost: 4 of 174 leaning and 5 alone at -12 dB, none from -6 dB up. No wrong text.
+
+Extra bytes by place in the contact: 1st message none, 2nd 23%, 3rd 21%, 4th 40%, later ones 38%. Without the example contacts (qso.txt) as well, 46% more than leaning.
+
+These replace the contact figures in 2026-12-27.63480516; its page figures still hold, since a page was always sent cold.
+
+refs: explore/talk.py:one; 2026-12-27.78686901, where this cost was still unmeasured
+
+<!-- dnote:entry 2026-12-27.79736847
+timestamp: 2026-12-27T17:08:56-05:00
+marker: decision
+parent_commit: "cc5ee6a"
+headline: "Every packet is readable on its own: messages no longer lean on a contact's earlier ones, in Rust and Python"
+supersedes: ["2026-12-27.78686901", "2026-12-27.75734938"]
+-->
+## 2026-12-27.79736847 · [decision] · Every packet is readable on its own: messages no longer lean on a contact's earlier ones, in Rust and Python · cc5ee6a
+
+Every packet must be readable on its own: Rob's decision, now built in both the Rust and the Python. Each message is compressed by a fresh copy of the model, which has read only model.bin and the example contacts in qso.txt, never the contact's earlier messages.
+
+Why: the text of a receiver that had missed a message came out as nonsense with no sign of it, which hit late joiners and band monitors. The cost, about 13% more airtime, is in 2026-12-27.79736436. Rejected: keeping the history and adding a few bits to the block that identify it, which would only have told a receiver that it could not read the message.
+
+- The compressor itself did not change, so model.bin stays. On the air a contact's first message and pages are as before; later messages are not, and an older copy of the program reads them as nonsense.
+- fountain say and hear lose --after and --contact. pack and unpack no longer change the model they are given.
+- Still open: both ends need the same model.bin and qso.txt, and nothing in the block shows it if they differ. qso.txt is gitignored; --plain at both ends does without it.
+
+Checked: all Rust tests, with a new one that reads blocks last to first and one alone; 147 texts give the same block in Rust and Python; talk.py at 0 and 6 dB read 348 of 348.
+
+refs: native/app/src/text.rs:pack, unpack, every_block_alone; explore/talk.py:one; explore/squeeze/pred.py:Model

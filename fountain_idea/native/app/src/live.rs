@@ -53,7 +53,7 @@ fn show(r: &rx::whole::Whole, shown: &mut usize, model: &squeeze::Model, centre:
         let h = &r.heard[*shown]; *shown += 1; let Some(block) = &h.block else { continue };
         // a very strong signal is also heard faintly one channel rate (3,200 Hz) to the side: leave the copy out
         if r.heard.iter().any(|g| g.block == h.block && (g.t - h.t).abs() < 0.02 && ((g.f - h.f).abs() - 3200.0).abs() < 5.0 && g.air < h.air) { continue; }
-        let text = match unpack(&mut model.clone(), block) { Ok(t) => t, Err(e) => format!("[{e}]") };
+        let text = match unpack(model, block) { Ok(t) => t, Err(e) => format!("[{e}]") };
         let mut out = std::io::stdout().lock(); let _ = writeln!(out, "{:9.1} s  {:.4} MHz  {:4} bytes  read after {:.1} s: {}", h.t, (centre + h.f) / 1e6, h.size, h.air, text); let _ = out.flush();
     }
 }
