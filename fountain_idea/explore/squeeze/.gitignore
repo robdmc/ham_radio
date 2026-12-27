@@ -1,6 +1,5 @@
 raw/
 *.npz
-model.bin
 *.json
 !fixed.json
 train.txt

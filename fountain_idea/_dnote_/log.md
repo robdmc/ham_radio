@@ -1679,3 +1679,21 @@ How: the compressor remembers the prefix and number of the last callsign mention
 The spots database (4.1 billion rows, 61 GB, ../psk_reporter_data/spots.ddb) opens only with duckdb 0.8.x.
 
 refs: explore/squeeze/stations.py, explore/squeeze/made.py, explore/squeeze/pred.py:caller, explore/squeeze/test.py
+
+<!-- dnote:entry 2026-12-27.59639107
+timestamp: 2026-12-27T11:33:59-05:00
+marker: decision
+parent_commit: "5569ed1"
+headline: "Trained table model.bin and the tuning/scoring recording lists are now in git"
+-->
+## 2026-12-27.59639107 · [decision] · Trained table model.bin and the tuning/scoring recording lists are now in git · 5569ed1
+
+model.bin, the compressor's trained table, is now in git, because both stations need the identical file and a rebuild on another computer may differ. This changes one detail of 2026-12-27.58836291, which called it git-ignored. Rob approved committing it and pushing to the public repo.
+
+Also in git now: explore/lists/tuning.txt and scoring.txt, the 18 recordings used to choose settings and the 18 used to score our modem. They had existed only in a temporary folder. The recordings themselves (5.8 GB) stay out, so losing this computer would lose them.
+
+Still out of git on purpose: downloaded texts, stations.json (real callsigns) and qso.txt (other people's sample contacts, rebuilt by examples.py). The compressor runs without qso.txt.
+
+Checked from a clean copy of commit 5569ed1: the modem sends and decodes on its own, and the compressor passes check.py once model.bin is present. There is no written specification of either; the formats are defined by explore/cpm.py and explore/squeeze/plain.py.
+
+model.bin holds letter statistics learned partly from Stack Exchange text (CC BY-SA) and practice files with no stated licence.
