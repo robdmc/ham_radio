@@ -139,9 +139,11 @@ class Cpm:
         while t < self.seconds and not self.fixed: yield round(t * self.rate) / self.rate; t *= 1.05
         yield self.seconds
 
-    def receive(self, y):
+    def receive(self, y, since=0.):
+        """y as in modems.py. since: seconds of signal already tried in vain. Returns (body, seconds of signal needed) or None."""
         y = np.convolve(np.r_[np.zeros(120), y, np.zeros(120)], self.fir, "valid"); y = y * np.exp(1j * np.pi * (self.M - 1) / self.M * (np.arange(len(y)) - 2000) / self.sps)      # untwisted: tone 0 at 0 Hz
         for t in self.tries():
+            if t <= since: continue
             end = int((.25 + t + .014) * FS) - 120
             if end + 120 > len(y): return None
             r = self.attempt(y[:end], round(t * self.rate))
