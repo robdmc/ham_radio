@@ -1697,3 +1697,95 @@ Still out of git on purpose: downloaded texts, stations.json (real callsigns) an
 Checked from a clean copy of commit 5569ed1: the modem sends and decodes on its own, and the compressor passes check.py once model.bin is present. There is no written specification of either; the formats are defined by explore/cpm.py and explore/squeeze/plain.py.
 
 model.bin holds letter statistics learned partly from Stack Exchange text (CC BY-SA) and practice files with no stated licence.
+
+<!-- dnote:entry 2026-12-27.63480516
+timestamp: 2026-12-27T12:38:00-05:00
+marker: finding
+parent_commit: "ec66b74"
+headline: "End to end works: same text back, no wrong text; a page takes 25 s at -6 dB, 16 s at 0 dB; a contact 11 s and 7 s"
+supersedes: ["2026-12-26.75958218"]
+-->
+## 2026-12-27.63480516 · [finding] · End to end works: same text back, no wrong text; a page takes 25 s at -6 dB, 16 s at 0 dB; a contact 11 s and 7 s · ec66b74
+
+The whole chain (text, compressor, modem, fading path plus real band noise, blind find, decode, decompress) returns the same text. A page takes 25 s of signal at -6 dB and 16 s at 0 dB. This replaces the earlier arithmetic for uncompressed pages; that entry's figures for VARA and Data2G still hold for uncompressed text.
+
+Measured paths, 18 scoring recordings, sender on the quietest of 5 random spots. Contact: 704 characters in 8 messages, 22 per cell. Page: Moby Dick, 2,837 characters, 12 per cell.
+
+| SNR | contact chars/s, on air, with pauses | page chars/s, on air, with pauses |
+|---|---|---|
+| -12 | 25, 28 s, 81 s | 50, 57 s, 89 s |
+| -9 | 46, 15, 58 | 80, 36, 61 |
+| -6 | 64, 11, 54 | 116, 25, 44 |
+| 0 | 106, 7, 44 | 181, 16, 31 |
+| 6 | 130, 6, 41 | 219, 13, 26 |
+
+- No wrong text. All arrived from -9 dB up; at -12 dB 5 of 174 contact messages were lost on measured paths, 18 of 174 on simulated ones, no pages. Simulated paths are about 5% slower or less from 0 dB up, 18% (pages) and 49% (contacts) at -12 dB.
+- Pauses are reckoned from exchange.py's timetable, every "done" taken as heard.
+- Quiet spots typically hold 1 dB less noise than the label. In plain noise a 1,024-byte block runs 104/271/468 bit/s at -12/-6/0 dB.
+- A random spot costs contacts 36% of their speed at -6 dB, 12% at 6 dB, and lost 6 of 174 messages at -6 dB.
+- S-meter rise in a 3 kHz filter: 0.2 S-units at -6 dB, 0.5 at 0, 1.7 at 10. A 500 Hz filter lets in 7.8 dB less noise.
+
+Practice contacts, no real radios.
+refs: explore/talk.py; explore/moby.txt; ground rule SNR; results not kept in git
+
+<!-- dnote:entry 2026-12-27.63480894
+timestamp: 2026-12-27T12:38:00-05:00
+marker: finding
+parent_commit: "ec66b74"
+headline: "Receiver tells the block size from the signal alone, but only if each size is scrambled differently (zero padding fooled it)"
+-->
+## 2026-12-27.63480894 · [finding] · Receiver tells the block size from the signal alone, but only if each size is scrambled differently (zero padding fooled it) · ec66b74
+
+The receiver can tell a block's size from the signal alone, so no size marker is needed, but only if each size is scrambled differently. Built in talk.py as part of the end-to-end test; not yet put to Rob as a design choice.
+
+One message is one block, padded with zeros to one of 16 sizes from 8 to 1,536 bytes (the compressor ignores trailing zeros). For each size, the receiver checks whether the two halves of the code and the plain bits agree about the message. In a traced 1,024-byte block the right size rose from 8 to 37 standard deviations while wrong ones stayed near 5.
+
+- Gotcha: zero padding makes bits lean to 0, and all zeros is a valid message at every size. Wrong sizes scored over 11 and the receiver locked on to them, losing strong signals. Cure: mask the bytes with a pattern that depends on the size. After it, no losses from -9 dB up.
+- Dead end: ruling a size out for good after much signal without a sign of it. It dropped the right size in fades and lost messages.
+- Whole pages as one block fit the existing pause and "done" scheme, so several blocks per pause are not needed below about 1,500 bytes.
+- Blind against told place and size: pages the same (3 pages at each of 2 levels), contacts 25% slower at -6 dB (64 against 85 chars/s) and 22% at 6 dB. The cause is the finder, which needs at least .5 s to notice a signal. Once in contact, a receiver could look only near the known frequency; not built.
+
+refs: explore/talk.py:mask, explore/talk.py:fits, explore/talk.py:hear, explore/cpm.py:begin
+
+<!-- dnote:entry 2026-12-27.63481269
+timestamp: 2026-12-27T12:38:01-05:00
+marker: finding
+parent_commit: "ec66b74"
+headline: "Python receiver keeps up on one core: 16-20% of airtime for contacts, 63-70% for pages"
+-->
+## 2026-12-27.63481269 · [finding] · Python receiver keeps up on one core: 16-20% of airtime for contacts, 63-70% for pages · ec66b74
+
+Our Python receiver keeps up with one signal on one M1 Pro core. Everything together takes 16-20% of the airtime for contacts and 63-70% for pages on measured paths; compressing and modulating take under 1%, and listening for signals in 8 kHz of band 2%.
+
+- Wait after the signal ends: about .02-.08 s for contact messages, .3-2.4 s for pages. The pause timetable assumes .3 s, so pages do not meet it yet.
+- Most of the cost is trying again every 5% more signal. One full try costs only about 1-6% of the signal's length, so trying just at the pauses should cut the total a lot (not tried).
+- What helped: one first look shared by all sizes, no full try until enough bits have been heard, and no more trying of other sizes once one is certain.
+- Building a code for large blocks was slow; now compiled, about .8 s for 1,536 bytes instead of some 5 s for 1,024, with identical results. 48 receptions through old and new cpm.py and gmsk.py matched exactly.
+
+Processor time with six jobs running; two jobs at a time gave about the same shares.
+refs: explore/talk.py:hear, explore/talk.py:worth, explore/gmsk.py:apart; earlier decoding cost in 2026-12-27.50136169
+
+<!-- dnote:entry 2026-12-27.63481637
+timestamp: 2026-12-27T12:38:01-05:00
+marker: finding
+parent_commit: "ec66b74"
+headline: "Against a good CW operator: contacts 7-8 times sooner by the clock on good signals; CW speed by SNR is estimated"
+-->
+## 2026-12-27.63481637 · [finding] · Against a good CW operator: contacts 7-8 times sooner by the clock on good signals; CW speed by SNR is estimated · ec66b74
+
+Against a seasoned CW operator our mode finishes a contact about 7-8 times sooner by the clock on good signals (50 times or more in airtime), and even our contact at -12 dB (81 s) beats CW on a strong signal (5.3 min).
+
+Same texts keyed in Morse, exact counts (PARIS = 50 dots): contact 319 s at 25 wpm, 228 s at 35; page 19.5 min at 25 wpm.
+
+| SNR in 3 kHz | CW, estimated | contact, CW | ours, with pauses |
+|---|---|---|---|
+| -9 | callsigns and reports | not practical | 58 s |
+| -6 | 10 wpm, all sent twice | 27 min | 54 s |
+| -3 | 10 wpm | 13 min | 49 s |
+| 0 | 20 wpm | 6.6 min | 44 s |
+| 3-10 | 25 wpm | 5.3 min | 41-43 s |
+
+The CW speed at each strength is an estimate, good to several dB, not a test. Built from: near-perfect random groups at 20-25 wpm need 9.2 dB in 100 Hz, -5.6 dB in 3 kHz (Siwiak and Pontius, QST December 2013); 7 dB more for fading (ITU-R F.339-8, aural Morse at 8 baud, 31 against 38 dB/Hz); 3 dB gained per halving of speed or per repeat (assumed). Compared at equal key-down power.
+
+May be unfair to the best operators: familiar exchanges copy below the QST figure, and satellite listening tests reached about -16 dB in 3 kHz (key-down) for 10 wpm digits sent three times (W2RS, by way of PA3FWM). CW also gives each letter as it comes and lets the other station break in; ours shows nothing until the block decodes.
+refs: explore/cw.py, explore/talk.py
