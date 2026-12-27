@@ -1,0 +1,77 @@
+{
+ "model": "7880823b96c7ce12e0f83a10655d5c1eaccb85362c89ee6b57a060220499411a",
+ "talk": [
+  [
+   "CQ CQ CQ DE K1ABC K1ABC K1ABC PSE K",
+   "K1ABC DE W9XYZ W9XYZ KN",
+   "W9XYZ DE K1ABC GM ES TNX FER CALL = UR RST 579 579 = NAME SAM SAM = QTH BANGOR ME = HW? W9XYZ DE K1ABC KN",
+   "K1ABC DE W9XYZ = R R FB SAM = UR 599 = NAME PAT = QTH MADISON WI = RIG 100 W TO DIPOLE UP 40 FT = WX SNOW 28 F = BK",
+   "W9XYZ DE K1ABC = TNX PAT 73 73 SK"
+  ],
+  [
+   "Hi Pat, copy you fine on 7.104 MHz tonight.",
+   "The generator's running again, but we need 20 litres of fuel & fresh batteries by Friday.\nRoad is open as far as the bridge.",
+   "ok, will pass that along. Anything else?",
+   "No, that is all. Thanks, and 73!"
+  ],
+  [
+   "CQ CQ de K1ABC K1ABC K",
+   "K1ABC de W9XYZ. Good evening Sam, ur RST 579. Name Pat, QTH Madison, WI.",
+   "W9XYZ DE K1ABC. FB PAT, NICE SIGNAL TONIGHT.",
+   "k1abc de w9xyz. rig is 100 watts to a dipole up 40 feet.",
+   "Same dipole here, hi hi. 73 Pat",
+   "VK3ABC de EA5XYZ. My grid is IM98, QTH Valencia.",
+   "EA5XYZ DE VK3ABC QTH MELBOURNE GRID QF22",
+   "My locator is IO91wm, OK?"
+  ],
+  [
+   "",
+   "a",
+   "\n",
+   "   ",
+   "E E",
+   "0123456789",
+   "~!@#$%^&*()_+{}|:\"<>?[]\\;',./`-=",
+   "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+   "xQ7#kV9@bZ2!mW4$",
+   "THE QUICK brown fOX JUMPS over THE lazy DOG THE QUICK brown fOX JUMPS over THE lazy DOG THE QUICK brown fOX JUMPS over THE lazy DOG THE QUICK brown fOX JUMPS over THE lazy DOG THE QUICK brown fOX JUMPS over THE lazy DOG THE QUICK brown fOX JUMPS over THE lazy DOG "
+  ]
+ ],
+ "bytes": [
+  [
+   "fa1deeeee192fd3a8cf1ad53",
+   "db65a383a8ab23",
+   "c6f174d949986494bcf90c6f06d0a2164af7dd3fc2ccca8c",
+   "c845874490a3cf56b8979bae57ae57a5ae418270f0f182fd7bf6e340ff4744aabeebc08f3f",
+   "a41b9f6da2e29da3"
+  ],
+  [
+   "37fdba43abd13eddd244b9e183c3a1fd19b57c",
+   "23f8a78050bf6c93cd434528dce8908ad40500b1d5eb143056e1fedd7697aec15b5829ff8bc5755e5c",
+   "7f6bc55e4e79a5589cec876f",
+   "78087f4c30c5ea8fd0"
+  ],
+  [
+   "4898cfa320a285",
+   "48121073655f706b41975b4e546596ff1002882bcc",
+   "feab0290b1200d9b827dca4aa1",
+   "fc8cd8e1c240d27e36deee2a82",
+   "39ab9d8a3e9892b1ea813d8852",
+   "20747045fa7af3baaebaf3",
+   "ff8364fd0c376cf7",
+   "51c1c8770e020a87f09b"
+  ],
+  [
+   "fd",
+   "09ffc8",
+   "b3aa",
+   "9ccee0",
+   "0e07c5b655",
+   "9e7f449cfc96d726",
+   "0007dc3edcfffa182c96f3f44e05394c93f748a06b4c8f5fc21c648759d809f18294287b29",
+   "e7d9443a2a7376",
+   "66feded45f76848b5a744e5c1c656301ef",
+   "4b4fc700c4c8a17ea2197058b4bac1de3fe8bbf78de7c725f2fb2cd079b97f5820"
+  ]
+ ]
+}
