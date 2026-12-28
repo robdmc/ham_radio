@@ -2478,3 +2478,34 @@ Ideas, untried: a longer known opening for a CQ or first call; in a contact, sea
 
 Quick test: times in 26% steps, 5 of 16 recordings dropped for gaps, no drift of tuning or clock. A gap at the start of a recording first gave impossibly good results. Python decoder; script not in git.
 refs: explore/find.py:WINDOWS, explore/find.py:confirm, explore/cpm.py:Cpm, 2026-12-26.75958877, 2026-12-26.77187419
+
+<!-- dnote:entry 2026-12-28.13002499
+timestamp: 2026-12-27T22:36:42-05:00
+marker: finding
+parent_commit: "0752fb2"
+headline: "Phase through real radios looks sound in a smoke test; fading faster than about 2-4 Hz is what breaks it"
+-->
+## 2026-12-28.13002499 · [finding] · Phase through real radios looks sound in a smoke test; fading faster than about 2-4 Hz is what breaks it · 0752fb2
+
+Reading phase should survive ordinary radios such as an IC-7300 at both ends; fast fading is what breaks it, somewhere between 2 and 4 Hz. First look only: one short and one long message per condition, nothing on the air.
+Why it is believable: PSK31, PACTOR and VARA send phase through voice radios; our path library was measured from real signals; the receiver finds tuning and timing itself and has known symbols every 0.15 s.
+
+Seconds of signal needed at -9 dB, Rust receiver told where the signal is:
+
+| condition | 32 bytes | 256 bytes |
+|---|---|---|
+| measured path | 0.84 | 4.9 |
+| sound-card clocks 100 or 300 ppm apart | same | same |
+| tuning sliding 0.2 Hz/s | same | same |
+| gain dipping 12 dB about once a second | same | 5.4 |
+| 10 ms of audio lost at 1.2 s | read before the loss | 9.3 |
+| two echoes 2 ms apart, fading 1 Hz | 3.3 | 4.9 |
+| same, 2 Hz | 5.7 | 7.7 |
+| same, 4 Hz | 13.1 | not read in 32 s |
+| same, 8 Hz | not read in 16 s | not read in 32 s |
+
+Measured paths fade at about 0.5 Hz (median), the worst link 1.4 Hz. Polar and flutter paths, 10 Hz and up, are out of reach.
+
+Untested: clock mismatch on long sends (100 ppm slips a symbol every 37 s, sends run to 190 s, this covered about 5 s); opening symbols clipped while the radio keys up; any real radio. Operators must turn off noise reduction, blanker, notch and speech compression, with AGC slow or off.
+Scripts were in the scratch folder, not in git.
+refs: explore/cpm.py:Cpm, explore/talk.py:Road, 2026-12-26.63767809, 2026-12-27.75911895
