@@ -2268,3 +2268,107 @@ Notes:
 - Checked after adopting: all Rust tests; the default build equals the measured runs case by case on 121 signals, and `--pad off` equals the old program.
 
 refs: native/rx/src/pad.rs; native/rx/src/recv.rs:attempt; _dnote_/references/native.md
+
+<!-- dnote:entry 2026-12-28.08748631
+timestamp: 2026-12-27T21:25:48-05:00
+parent_commit: "9571613"
+headline: "Operator's screen: planning notes and clickable mockup started; text-message feel with a Slack-style sidebar recommended"
+-->
+## 2026-12-28.08748631 · Operator's screen: planning notes and clickable mockup started; text-message feel with a Slack-style sidebar recommended · 9571613
+
+The operator's software now has planning notes and a clickable mockup to react to. Recommendation, not yet confirmed by Rob: conversations feel like text messages, and only the sidebar is borrowed from Slack.
+
+Why: texting fits what the radio does (a message arrives whole or not at all, each can get a real delivery tick, people take turns). Slack implies things HF cannot keep: always connected, typing indicators, editing, threads, synced history.
+
+Started from Rob's paper sketch (not in the repo): sidebar of bulletins, channels, direct messages, mail and CQs; waterfall with the transmit window; three chats; a transmit Auto/Manual switch; a "Network response" checkbox; one shared message box. Changed from it: each panel has its own message box, because a shared one leaves doubt about which chat you are typing into.
+
+The delivery tick rests on the protocol's "done", so it means the other radio decoded the message, never that a person read it. Rob likes the ticks.
+
+The mockup is simulated throughout: no radio, modem or network. Only the seconds-on-air estimate uses measured figures (2026-12-28.00047143). Its 10 checks pass in headless Chrome as of 27 Dec 2026; Safari, Firefox, touch and screen readers are untried.
+
+Rob asked for this work to stay apart from the modem and coding: notes in ux/, trial code in ux/scratch/.
+
+refs: ux/notes.md (six open questions for Rob); ux/scratch/mockup.html; ux/scratch/check_mockup.py; entries 2026-12-27.50135812, 2026-12-26.77188434
+
+<!-- dnote:entry 2026-12-28.08749053
+timestamp: 2026-12-27T21:25:49-05:00
+marker: decision
+parent_commit: "9571613"
+headline: "Operator's screen: one chat panel is active, and the left bar chooses what it shows"
+-->
+## 2026-12-28.08749053 · [decision] · Operator's screen: one chat panel is active, and the left bar chooses what it shows · 9571613
+
+One chat panel is active at a time, and clicking a name in the left bar chooses what that panel shows. Rob's idea, after trying the first mockup.
+
+Why: three panels felt like too much, and it was not obvious how to control any one of them. Rejected: the first version, where the software picked a panel when a name was clicked. The same conversation in two panels would be possible but not useful (Rob), so clicking a name already showing makes its panel active.
+
+Details filled in by Claude and shown in the mockup, not separately confirmed: one to three panels, two to start; numbered and coloured panels, with the same mark in the sidebar and on the waterfall; the software never replaces a conversation in a panel (an answer to a CQ takes an empty panel or waits as unread); drafts are kept; fewer panels never drops the active one.
+
+refs: ux/notes.md "One active panel"; ux/scratch/mockup.html:open, setFocus, setCount
+
+<!-- dnote:entry 2026-12-28.08749459
+timestamp: 2026-12-27T21:25:49-05:00
+marker: decision
+parent_commit: "9571613"
+headline: "Transmitter control: software sends when ready, or messages queue on Hold; the program starts on Hold"
+-->
+## 2026-12-28.08749459 · [decision] · Transmitter control: software sends when ready, or messages queue on Hold; the program starts on Hold · 9571613
+
+The operator has a prominent transmitter control with two states: the software transmits when it is ready (the normal case), or outgoing messages queue until the operator allows transmission. The program starts in the queueing state, called Hold. Both are Rob's decisions.
+
+Why start on Hold: opening the program then never keys a radio, for example one with no antenna.
+
+Form proposed by Claude, in the mockup: a switch with two labelled positions, On and Hold. Rejected: Rob's first thought of a "Transmit enabled" button, because one button leaves doubt whether its words give the state now or what a click will do. Hold is also the stop button (Esc); a message cut off goes back to the front of the queue. While held, the waiting items are listed and can be taken back, or sent as a batch before returning to Hold.
+
+Consequence for the protocol: on Hold the radio cannot send "done" either. The other station carries on and ends with "No answer" although the text arrived. So no answer does not prove a message failed. The mockup drops old "done"s instead of queueing them, since nobody is still listening for them.
+
+Rob's sketch had a "Transmit Auto / Manual" switch. Claude first misread it as who picks the frequency; it is this control.
+
+refs: ux/notes.md "The transmitter switch"; ux/scratch/mockup.html:setHeld, sendThenHold, takeBack, transmitDone; entry 2026-12-27.50135812
+
+<!-- dnote:entry 2026-12-28.08749858
+timestamp: 2026-12-27T21:25:49-05:00
+marker: decision
+parent_commit: "9571613"
+headline: "Mail is organized by recipient, with waiting messages marked; recipient setup comes later, elsewhere in the product"
+-->
+## 2026-12-28.08749858 · [decision] · Mail is organized by recipient, with waiting messages marked; recipient setup comes later, elsewhere in the product · 9571613
+
+Mail is organized by recipient, one row per person in the left bar like the other groups, with waiting messages marked. Rob's decision.
+
+Why: recipients will mostly have no callsign. The usual path is that the network delivers an email or a text message to them and they can reply, so each person is a conversation.
+
+Recipients are configured elsewhere in the product. Rob asked for that setup not to be built yet.
+
+Proposed by Claude, in the mockup: an outlined "2 waiting" for messages the network holds, a solid "2" for messages here and unread. The radio cannot know what is waiting until it asks, so the group shows when it last checked. Outgoing messages get two ticks: "The network has it" (a network station's "done"), then "Sent on as a text message", learned at the next check.
+
+For whoever designs the setup:
+- Keep phone numbers and addresses off the air; use a short number for each person.
+- Replies go out in the clear, and the person replying may not know it, so the text or email should say so.
+- Let only people who have been set up reach the operator, or spam costs airtime.
+- Messages for people without licences come under third-party rules (47 CFR 97.115, 97.113). The notes state these from memory: check them first.
+- Undecided: whether another ham's mail appears under Mail or in the Direct conversation (Claude suggests Direct), and whether long emails are listed before fetching.
+
+refs: ux/notes.md "Mail is organized by person"; ux/scratch/mockup.html:checkMail, fetchMail
+
+<!-- dnote:entry 2026-12-28.08750271
+timestamp: 2026-12-27T21:25:50-05:00
+parent_commit: "9571613"
+headline: "What the operator's screen needs from the protocol: sender and recipient, message kind, CQ, early notice, mail lists"
+-->
+## 2026-12-28.08750271 · What the operator's screen needs from the protocol: sender and recipient, message kind, CQ, early notice, mail lists · 9571613
+
+The planned screen needs several things the signal or protocol does not yet provide. Listed for the modem and coding work to weigh; none is agreed. Drawn from the log, not from reading the current code.
+
+- Who sent it and who it is for, in every message. Without it a message cannot be filed into a chat, and station identification is required anyway.
+- What kind of message it is: direct, CQ, channel and topic, bulletin or mail.
+- A CQ of fixed length, since nobody can say "done" to it.
+- An early "someone is sending here" event with the frequency. The Rust receiver notices strong short signals after 0.6-1.0 s, which is soon enough.
+- A rule for two stations that start sending at once. The mockup holds a message while a signal is coming in, which makes this rarer but does not remove it.
+- A sign that the two ends use a different model.bin or qso.txt, so the screen can say so instead of showing nonsense.
+- For mail: a short number for each recipient, a list of who has messages waiting and how many, and what became of messages sent earlier.
+- An estimate of how much more is needed, if the receiver can give one, for a progress display.
+
+Estimated from log figures, not measured: from Enter to the delivery tick is about 3 s for 100 characters at -6 dB, if "done" is heard at the first pause.
+
+refs: ux/notes.md "What this asks of the protocol"; entries 2026-12-27.75911895, 2026-12-27.79736847, 2026-12-27.53801431, 2026-12-28.00047143

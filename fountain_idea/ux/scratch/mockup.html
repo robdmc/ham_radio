@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operator screen mockup</title>
+<!-- Trial code. Everything is simulated: no radio, no modem. Callsigns other than K4KPI use
+     suffixes starting with X, which are not given to amateurs. See ../notes.md. -->
+<style>
+:root{
+  --bg:#e9ecea; --panel:#f8f9f7; --side:#dfe4e1; --line:#c6cdc9; --ink:#17211d; --dim:#55625c;
+  --mine:#23574b; --mineink:#f3f8f6; --theirs:#e4e9e6; --accent:#23574b; --hover:#d3dad6;
+  --tx:#c22f1e; --txink:#fff; --pcink:#fff; --hold:#f4e0b3; --a:#0f7f9c; --b:#9a6200; --c:#7a4fb0; --net:#2f7d3b;
+  --ui:system-ui,-apple-system,"Segoe UI",sans-serif; --num:ui-monospace,"SF Mono",Menlo,monospace;
+}
+[data-theme=night]{
+  --bg:#0f1513; --panel:#171f1c; --side:#121917; --line:#2c3834; --ink:#dfe7e3; --dim:#94a39c;
+  --mine:#2c6456; --mineink:#eef6f3; --theirs:#25302c; --accent:#7cc4b0; --hover:#212b27;
+  --tx:#e5503d; --txink:#fff; --pcink:#0f1513; --hold:#443514; --a:#4bb8d6; --b:#dda23c; --c:#b08be0; --net:#6dbf7a;
+}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg);color:var(--ink);font:14px/1.42 var(--ui);overflow:hidden}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+button:hover{background:var(--hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-size:12px}
+.dim{color:var(--dim)}
+
+/* sidebar */
+#side{background:var(--side);border-right:1px solid var(--line);overflow-y:auto;padding:14px 10px;display:flex;flex-direction:column;gap:16px}
+#me{padding:0 8px}
+#me b{font-size:17px}
+#side h2{font-size:12px;font-weight:600;color:var(--dim);margin:0 8px 4px;display:flex;justify-content:space-between;align-items:center}
+#side h2 button{font-size:12px;padding:1px 8px;color:var(--ink)}
+.item{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;border:0;text-align:left;padding:5px 8px}
+.chip{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;background:var(--pc);color:var(--pcink);font-size:12px;font-weight:700;flex:none}
+.chip.none{background:transparent}
+#where{padding:0 8px;display:grid;gap:8px}
+#where .seg{justify-content:space-between}
+#where .to{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.item .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.active{background:var(--hover);box-shadow:inset 0 0 0 2px var(--pc)}
+.item.unread .nm{font-weight:700}
+.badge{background:var(--accent);color:var(--panel);border-radius:9px;padding:0 7px;font-size:12px;font-weight:600}
+.age{font-size:12px;color:var(--dim)}
+.hold{border:1.5px solid var(--accent);border-radius:9px;padding:0 6px;font-size:12px;font-weight:600;margin-right:4px}
+#mailnote{font-size:12px;color:var(--dim);margin:0 8px 4px}
+
+/* main column */
+#main{display:grid;grid-template-rows:auto auto auto minmax(0,1fr);min-width:0}
+#fall{position:relative;background:#050b12;user-select:none}
+#over{display:block;width:100%;height:26px;cursor:pointer}
+#zoom{display:block;width:100%;height:150px}
+#viewbox{position:absolute;top:0;height:26px;border:1px solid #fff;background:rgba(255,255,255,.14);pointer-events:none}
+.mark{position:absolute;top:7px;font-size:11px;line-height:12px;color:#e4edf3;pointer-events:none;text-shadow:0 0 3px #000,0 0 3px #000}
+#scale{position:relative;height:18px;background:#050b12;color:#a9b8c2}
+#scale span{position:absolute;transform:translateX(-50%);font-size:11px}
+#tx{position:absolute;top:26px;height:150px;border:2px solid #fff;border-top-width:0;cursor:ew-resize;touch-action:none}
+#tx::before{content:"You";white-space:nowrap;position:absolute;bottom:2px;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;text-shadow:0 0 3px #000,0 0 3px #000}
+#tx.on{border-color:var(--tx);background:rgba(229,80,61,.35)}
+#tx.held{border-style:dashed;border-color:#ffd27a}
+#tx.held::before{content:"Held";color:#ffd27a}
+#tx.busy::before{content:"In use";color:#ffd27a}
+.flag{position:absolute;top:30px;transform:translateX(-50%);background:#0b141ce0;color:#fff;border:0;border-left:4px solid var(--fc,#8b98a1);border-radius:3px;padding:1px 7px;font-size:12px;white-space:nowrap}
+.flag:hover{background:#22313c}
+
+/* radio bar */
+#bar{display:flex;align-items:center;gap:18px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);min-height:50px}
+#state{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#state b{font-weight:650}
+#bar.on{background:var(--tx);color:var(--txink)}
+#bar.on .dim{color:var(--txink)}
+#bar.held,#wait{background:var(--hold)}
+#sw{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:650;white-space:nowrap}
+#sw div{display:flex;border:2px solid currentColor;border-radius:9px;overflow:hidden}
+#sw button{border:0;border-radius:0;padding:7px 14px;min-width:104px;font-weight:650}
+#sw button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+#bar.on #sw button[aria-pressed=true]{background:#fff;color:#a3210f}
+#wait{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:0 14px 9px;border-bottom:1px solid var(--line)}
+#wait.show{display:flex}
+#bar.held{border-bottom:0}
+#wait button{border-color:var(--dim);background:var(--panel)}
+#wait .all{margin-left:auto;font-weight:650}
+#pin{display:none}
+#pin.show{display:block}
+#bar.on button:hover{background:rgba(0,0,0,.18)}
+.seg{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.seg div{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg div button{border:0;border-radius:0;padding:4px 10px}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--panel)}
+label.chk{display:flex;gap:7px;align-items:center;white-space:nowrap;cursor:pointer}
+
+/* chats */
+#panes{grid-row:4;display:grid;grid-template-rows:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.pane{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--pc);border-radius:8px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;overflow:hidden}
+.pane header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.pane.focus{border-color:var(--pc);box-shadow:0 0 0 2px var(--pc)}
+.pane.focus header{background:var(--pc);color:var(--pcink)}
+.pane.focus header .sub{color:var(--pcink);opacity:.88}
+.pane.focus header .chip{background:var(--pcink);color:var(--pc)}
+.pane.focus header::after{content:"Active";margin-left:auto;font-size:12px;font-weight:650}
+.pane:not(.focus) .comp{opacity:.62}
+.pane header b{font-size:15px}
+.sub{font-size:12px;color:var(--dim)}
+.log{overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
+.log>:first-child{margin-top:auto}
+.msg{max-width:84%;align-self:flex-start}
+.msg .txt{background:var(--theirs);border-radius:14px 14px 14px 4px;padding:7px 11px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .who,.msg .st{font-size:12px;color:var(--dim);padding:1px 4px}
+.msg.me{align-self:flex-end}
+.msg.me .txt{background:var(--mine);color:var(--mineink);border-radius:14px 14px 4px 14px}
+.msg.me .st{text-align:right}
+.msg.waiting .txt,.msg.sending .txt,.msg.listening .txt{opacity:.72}
+.msg.noanswer .txt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--b)}
+.st button{padding:0 7px;font-size:12px;margin-left:5px}
+.hearing{align-self:flex-start;font-size:13px;color:var(--dim);border:1px dashed var(--line);border-radius:14px;padding:6px 11px}
+.note{align-self:center;font-size:12px;color:var(--dim);text-align:center;max-width:90%}
+.comp{border-top:1px solid var(--line);padding:8px}
+.comp .row{display:flex;gap:6px;align-items:flex-end}
+.comp textarea{flex:1;min-width:0;resize:none;height:38px;max-height:120px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px}
+.comp .send{background:var(--accent);color:var(--panel);border-color:transparent;height:38px}
+.cost{font-size:12px;color:var(--dim);padding:4px 3px 0;min-height:22px}
+.empty{place-self:center;color:var(--dim);text-align:center;padding:20px}
+.big{background:var(--accent);color:var(--panel);border-color:transparent}
+.big:hover,.comp .send:hover{background:var(--accent);filter:brightness(1.12)}
+
+/* Slack-like rows, for comparison */
+[data-look=rows] .msg,[data-look=rows] .msg.me{align-self:stretch;max-width:none}
+[data-look=rows] .msg .txt,[data-look=rows] .msg.me .txt{background:none;color:var(--ink);padding:0 4px;border-radius:0}
+[data-look=rows] .msg .who{display:block;font-weight:700;color:var(--ink);font-size:13px}
+[data-look=rows] .msg.me .st{text-align:left}
+[data-look=bubbles] .direct .who,[data-look=bubbles] .person .who,[data-look=bubbles] .me .who{display:none}
+
+#opts{position:fixed;left:10px;bottom:10px;width:212px;background:var(--panel);border:1px dashed var(--dim);border-radius:8px;padding:8px 10px;font-size:12px;display:grid;gap:6px}
+#opts .seg{justify-content:space-between}
+#side{padding-bottom:120px}
+
+@media (max-width:1080px){ #where{display:none} .pane:not(.focus){display:none} #bar{flex-wrap:wrap;gap:8px 16px} #state{flex-basis:100%} }
+@media (max-width:640px){ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)} #side{flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)} #side section{flex:none;min-width:150px} #opts{display:none} #zoom,#tx{height:84px} }
+</style>
+</head>
+<body data-look="bubbles" data-theme="day">
+<nav id="side" aria-label="Conversations"></nav>
+<main id="main">
+  <div id="fall">
+    <canvas id="over" aria-label="Whole band"></canvas>
+    <div id="viewbox"></div>
+    <canvas id="zoom" aria-label="Waterfall near your transmit spot"></canvas>
+    <div id="flags"></div>
+    <div id="tx" title="Your transmit spot, 500 Hz wide. Drag to move it."></div>
+    <div id="scale" class="num"></div>
+  </div>
+  <div id="bar">
+    <div id="sw" role="group" aria-label="Transmitter"><span>Transmitter</span><div><button id="txon" title="The software sends as soon as it can">On</button><button id="txhold" title="Nothing goes out. Messages wait here. Esc does the same.">Hold</button></div></div>
+    <div id="state" role="status"></div>
+    <button id="pin" title="You moved the transmit spot by hand">Let software pick the frequency</button>
+    <label class="chk" title="Networked stations may transmit to you, to deliver mail and bulletins"><input type="checkbox" id="netok" checked> Network may answer me</label>
+  </div>
+  <div id="wait"></div>
+  <div id="panes"></div>
+</main>
+<div id="opts"><span class="dim">Mockup options, not part of the design</span>
+  <div class="seg"><span>Chats</span><div><button data-look="bubbles" aria-pressed="true">Texts</button><button data-look="rows" aria-pressed="false">Slack</button></div></div>
+  <div class="seg"><span>Screen</span><div><button data-theme="day" aria-pressed="true">Day</button><button data-theme="night" aria-pressed="false">Night</button></div></div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const clock = (ago = 0) => new Date(Date.now() - ago * 60000).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"});
+const ME = "K4KPI", PAUSE = 1.5;           // seconds spent listening for "done"
+
+// Mean seconds on air by message length and SNR: log entry 2026-12-28.00047143.
+const LEN = [20, 50, 100, 200, 500, 1000, 2000], SN = [-12, -6, 0, 6];
+const AIR = [[3.1,1.3,.7,.6],[2.8,1.3,.8,.7],[3.5,1.6,.8,.7],[5.8,2.7,1.4,1.1],[10.3,4.4,2.7,2.2],[22.1,8.8,5.3,4.4],[46.5,20.1,12.3,9.5]];
+function place(x, xs) { x = Math.min(Math.max(x, xs[0]), xs[xs.length - 1]); let i = 0; while (i < xs.length - 2 && x > xs[i + 1]) i++; return [i, (x - xs[i]) / (xs[i + 1] - xs[i])]; }
+function airtime(chars, snr) {
+  const [i, a] = place(chars, LEN), [j, b] = place(snr, SN), mix = (p, q, w) => p + (q - p) * w;
+  return mix(mix(AIR[i][j], AIR[i][j + 1], b), mix(AIR[i + 1][j], AIR[i + 1][j + 1], b), a);
+}
+const strength = s => s == null ? "not heard yet" : s >= 0 ? "strong" : s >= -7 ? "fair" : "weak";
+
+const m = (who, text, ago, st) => ({who, text, time: clock(ago), st: st || (who === ME ? "delivered" : "")});
+const convs = {
+  // People reached through the network by text message or email; most have no callsign. "inbox" is what the network holds.
+  mom: {name: "Mom", kind: "person", by: "text message", snr: -3, inbox: ["Your dad says the furnace is fixed, so stop worrying about it.", "Are you warm enough up there? It is supposed to snow tonight."], replies: ["Good. Love you. Write again tomorrow."], msgs: [m("Mom", "Did you get to the trailhead all right?", 340), m(ME, "Yes, on the trail by 9. All good.", 335, "senton")]},
+  dana: {name: "Dana", kind: "person", by: "text message", snr: -3, unread: 1, inbox: [], replies: ["Perfect, see you there."], msgs: [m("Dana", "I can pick you up Sunday. What time and which road?", 190)]},
+  sam: {name: "Sam", kind: "person", by: "email", snr: -3, inbox: ["Cabin is booked for the 14th through the 17th. I put down the deposit, so no rush paying me back. There is a wood stove, but we need to bring our own bedding."], replies: ["Sounds good, thanks."], msgs: []},
+  ann: {name: "N4XAR", kind: "direct", snr: -4, f: 14108.2, msgs: [m("N4XAR", "Made it to the shelter before the rain. Two other tents here.", 14), m(ME, "Good. How is the battery holding up?", 12), m("N4XAR", "62 percent. Panel got about three hours of sun today.", 11), m(ME, "Plenty for tonight then.", 10)]},
+  dee: {name: "W9XKD", kind: "direct", snr: -10, f: 14112.6, unread: 0, msgs: [m("W9XKD", "You were in and out last night but the text came through every time", 95), m(ME, "Same here. Try again around sunset?", 93)]},
+  wx: {name: "Weather net", kind: "channel", snr: -2, f: 14106.1, msgs: [m("KA4XTR", "Knoxville: 41F, steady rain, wind light from the southwest", 31), m("N4XAR", "Shelter at 4,800 ft: 34F, sleet just started", 9)]},
+  sun: {name: "Solar and batteries", kind: "channel", snr: -3, f: 14114.4, unread: 4, msgs: [m("W0XPR", "Anyone running a 20 W panel through the winter?", 48)]},
+  prop: {name: "Band conditions", kind: "bulletin", snr: 1, msgs: [m("Network", "20 m open east to west until about 7 pm. 40 m should be the better band after dark.", 55)]},
+  tn: {name: "Tennessee weather", kind: "bulletin", snr: 1, unread: 1, msgs: [m("Network", "Winter weather advisory above 3,500 ft from 9 pm tonight to noon tomorrow. 2 to 4 inches of snow.", 22)]},
+};
+let mail = {busy: false, note: "Not checked yet today"};
+let calling = [{call: "KB7XLM", snr: -5, at: Date.now() - 20e3, f: 14110.9}, {call: "W0XPR", snr: 2, at: Date.now() - 130e3, f: 14113.7}, {call: "KA1XSV", snr: -11, at: Date.now() - 400e3, f: 14105.0}];
+let panes = ["ann", "wx"], focus = 0;   // a panel holds a conversation or null; focus is the active panel
+const COL = ["--a", "--b", "--c"], draft = {};
+let fSpot = 14109.5, autoSpot = true, center = 14110, SPAN = 12;    // kHz
+const B0 = 14000, B1 = 14150;
+
+/* ---------- the one radio ---------- */
+let held = true, batch = null;       // held: nothing may transmit; the program always starts this way. batch: jobs to send before holding again
+let radio = {mode: "listen"}, queue = [], incoming = [], flags = [], stopFlag = null;
+const wait = s => new Promise(r => setTimeout(r, s * 1000));
+const near = (a, b, w = .55) => Math.abs(a - b) < w;
+const busyAt = f => incoming.some(i => near(i.f, f)) || others.some(o => o.on && Math.abs(o.f - f) < .25 + o.w / 2);
+
+function quietSpot() {
+  if (!autoSpot || !busyAt(fSpot)) return;
+  for (let d = .6; d < SPAN / 2; d += .3) for (const s of [1, -1]) if (!busyAt(fSpot + s * d) && Math.abs(fSpot + s * d - center) < SPAN / 2 - .5) { fSpot += s * d; return; }
+}
+async function transmit(what, secs) {      // false if the transmitter is held, or was put on hold partway
+  if (held) return false;
+  quietSpot();
+  radio = {mode: "send", what, end: performance.now() + secs * 1000, secs};
+  incoming.forEach(i => i.spoiled = true); // sending makes us deaf
+  let stopped = false; draw();
+  await Promise.race([wait(secs), new Promise(r => stopFlag = () => { stopped = true; r(); })]);
+  stopFlag = null; radio = {mode: "listen"}; draw();
+  return !stopped;
+}
+let pumping = false;
+async function pump() {
+  if (pumping) return; pumping = true;
+  while (queue.length && !held) {
+    if (incoming.length && !queue[0].now) { await wait(.15); continue; }
+    const job = queue.shift(), done = await job.run();
+    if (done === false && job.keep) { if (job.msg) job.msg.st = "waiting"; queue.unshift(job); }   // stopped partway: keep it
+    else if (batch) { batch.delete(job); if (!batch.size) { batch = null; held = true; } }
+  }
+  pumping = false; draw();
+}
+function setHeld(v) { held = v; batch = null; if (v && stopFlag) stopFlag(); draw(); if (!v) pump(); }
+function sendThenHold() { const b = new Set(queue); setHeld(false); batch = b; }
+function takeBack(job) {                   // out of the queue; a message goes back into its box
+  const k = queue.indexOf(job); if (k < 0) return; queue.splice(k, 1); if (batch) batch.delete(job);
+  if (job.msg) { const c = convs[job.id]; c.msgs.splice(c.msgs.indexOf(job.msg), 1); draft[job.id] = job.msg.text + (draft[job.id] ? "\n" + draft[job.id] : ""); }
+  if (job.cancel) job.cancel(); draw();
+}
+function sendText(id, text) {
+  const c = convs[id], msg = m(ME, text, 0, "waiting"); c.msgs.push(msg); enqueue(id, msg);
+}
+function enqueue(id, msg) {
+  const c = convs[id]; msg.st = "waiting";
+  const need = airtime(msg.text.length, c.snr ?? -6), via = c.kind === "person" ? "the network" : c.name;
+  const job = {msg, id, keep: true, name: c.name, secs: need, run: async () => {
+    for (let k = 0; k < 3; k++) {
+      msg.st = "sending";
+      if (!await transmit(c.kind === "person" ? `the network, for ${c.name}` : c.name, k ? need * .5 : Math.max(.9, need))) return false;
+      if (c.kind === "channel") { msg.st = "sent"; return draw(); }
+      msg.st = "listening"; radio = {mode: "ok", what: via}; draw(); await wait(PAUSE); radio = {mode: "listen"};
+      if (!c.gone && Math.random() < .8) { msg.time = clock(); if (c.kind === "person") return atNetwork(); msg.st = "delivered"; draw(); return reply(id); }
+    }
+    if (c.kind === "person") return atNetwork();
+    msg.st = c.gone ? "noanswer" : "delivered"; draw(); if (!c.gone) reply(id);
+  }};
+  const atNetwork = () => { msg.st = "withnet"; if (c.replies.length) c.inbox.push(c.replies.shift()); draw(); };
+  msg.job = job; queue.push(job); draw(); pump();
+}
+const LINES = {ann: ["Copy that. I will check in again at 8.", "Snow is sticking now. Turning in early.", "All good here."], dee: ["Got it, signal is better tonight", "Heading out, talk tomorrow"], cq: ["Thanks for the reply! Running 20 watts into a wire here.", "Your signal is steady. First contact this way for me."]};
+async function reply(id) { await wait(3 + Math.random() * 3); const c = convs[id], set = LINES[id] || LINES.cq, k = c.said = (c.said || 0) + 1; if (k <= set.length) receive(id, c.name, set[k - 1]); }
+
+async function receive(id, who, text) {
+  while (radio.mode !== "listen") await wait(.2);
+  const c = convs[id], sig = {id, f: c.f, snr: c.snr ?? -5}; incoming.push(sig); draw();
+  await wait(Math.max(1.6, airtime(text.length, sig.snr)));
+  while (sig.spoiled && radio.mode !== "listen") await wait(.2);
+  if (sig.spoiled) await wait(1.5);                             // the sender keeps going until it hears "done"
+  incoming.splice(incoming.indexOf(sig), 1);
+  const got = m(who, text); c.msgs.push(got); c.heard = Date.now();
+  if (!panes.includes(id)) c.unread = (c.unread || 0) + 1;
+  flags.push({f: sig.f, name: who, id, until: Date.now() + 9000});
+  if (c.kind === "direct") transmitDone(who, () => got.st = "unack");
+  draw();
+}
+function transmitDone(who, failed) {       // "done" is only any use now, so it is dropped, never queued, when held
+  if (held) return failed();
+  queue.unshift({run: async () => { if (!await transmit("done:" + who, 1)) { failed(); draw(); } }}); pump();
+}
+
+const people = () => Object.values(convs).filter(c => c.kind === "person");
+function checkMail() {
+  if (mail.busy) return;
+  const say = t => { mail.note = t; draw(); }, held_ = "Waiting for the transmitter";
+  if (!$("#netok").checked) return say("Turn on \u201cNetwork may answer me\u201d first");
+  mail.busy = true;
+  queue.push({keep: true, name: "Mail check", secs: 1, cancel: () => { mail.busy = false; mail.note = "Check cancelled"; }, run: async () => {
+    say("Asking the network\u2026");
+    if (!await transmit("the network", 1)) { say(held_); return false; }
+    fetchMail(say);
+  }}); say(held_); pump();
+}
+async function fetchMail(say) {
+  const hears = (n, f, snr) => ({id: null, f, snr, name: n, net: true}), st = [hears("KA4XTR", 14107.2, -1), hears("W5XGA", 14105.6, -9), hears("W0XPR", 14111.8, -4)];
+  const over = l => { incoming = incoming.filter(x => !l.includes(x)); l.forEach(s => flags.push({f: s.f, name: s.name, id: null, net: true, until: Date.now() + 9000})); };
+  // first a short list from one station: who has written, and what became of the messages sent earlier
+  incoming.push(st[0]); draw(); await wait(1.6); over([st[0]]);
+  people().forEach(c => { c.msgs.forEach(x => { if (x.st === "withnet") { x.st = "senton"; x.time = clock(); } }); c.waiting = c.inbox.length; });
+  const all = people().flatMap(c => c.inbox.splice(0).map(text => [c, text]));
+  if (!all.length) { mail.busy = false; say("Nothing new. Checked " + clock()); return transmitDone("the network", () => {}); }
+  incoming.push(...st); say(`3 stations sending, 0 of ${all.length} in`);
+  for (let i = 0; i < all.length; i++) {
+    const [c, text] = all[i]; await wait(1.8);
+    c.waiting--; c.msgs.push(m(c.name, text)); if (!panes.some(id => convs[id] === c)) c.unread = (c.unread || 0) + 1;
+    say(`3 stations sending, ${i + 1} of ${all.length} in`);
+  }
+  over(st); mail.busy = false; mail.note = "Checked " + clock();
+  transmitDone("the network", () => mail.note = "All in, but the network has not been told"); draw();
+}
+function callCQ() {
+  if (queue.some(j => j.name === "CQ")) return;
+  queue.push({keep: true, name: "CQ", secs: 4, run: async () => {
+    if (!await transmit("anyone (CQ)", 4)) return false;
+    (async () => { await wait(2.5); convs.new1 = convs.new1 || {name: "WB8XHN", kind: "direct", snr: -6, f: 14109.0, msgs: []}; convs.new1.msgs.push({note: "Answered your CQ"}); open("new1", true); receive("new1", "WB8XHN", "Hello from Ohio. Good copy on your CQ."); })();
+  }}); draw(); pump();
+}
+function answer(cq) {
+  const id = "cq" + cq.call; const known = Object.keys(convs).find(k => convs[k].name === cq.call);
+  if (!known) convs[id] = {name: cq.call, kind: "direct", snr: cq.snr, f: cq.f, msgs: [{note: "Called CQ " + clock((Date.now() - cq.at) / 60000) + ". Say hello to answer."}], gone: Date.now() - cq.at > 300e3};
+  open(known || id);
+}
+function open(id, auto) {     // auto: the software wants to show it, the operator did not ask
+  let i = panes.indexOf(id);
+  if (i < 0) {
+    i = auto ? panes.indexOf(null) : focus;          // never take over a panel the operator is using
+    if (i < 0) return draw();                        // it stays in the sidebar as unread
+    panes[i] = id;
+  }
+  if (!auto) focus = i;
+  convs[id].unread = 0; draw();
+  if (!auto) { const t = document.querySelector(".pane.focus textarea"); if (t) t.focus(); }
+}
+function setFocus(i) {
+  if (i === focus) return; focus = i;
+  document.querySelectorAll(".pane").forEach((p, k) => p.classList.toggle("focus", k === i)); drawSide();
+}
+function setCount(n) {
+  if (n > panes.length) { while (panes.length < n) panes.push(null); focus = n - 1; }
+  while (panes.length > n) {   // drop an empty panel first, then the last one, but never the active one
+    let k = panes.findIndex((id, i) => !id && i !== focus); if (k < 0) k = focus === panes.length - 1 ? panes.length - 2 : panes.length - 1;
+    panes.splice(k, 1); if (k < focus) focus--;
+  }
+  draw();
+}
+
+/* ---------- drawing the page ---------- */
+const colorOf = id => { const i = panes.indexOf(id); return i < 0 ? "var(--dim)" : `var(${COL[i]})`; };
+function chip(i) { const s = el("span", "chip" + (i < 0 ? " none" : ""), i < 0 ? "" : i + 1); if (i >= 0) s.style.setProperty("--pc", `var(${COL[i]})`); return s; }
+function sideItem(id, right) {
+  const c = convs[id], i = panes.indexOf(id), b = el("button", "item" + (i >= 0 ? " open" : "") + (i === focus ? " active" : "") + (c.unread ? " unread" : ""));
+  if (i >= 0) b.style.setProperty("--pc", `var(${COL[i]})`);
+  if (i < 0 && draft[id]) right = "draft";
+  b.append(chip(i), el("span", "nm", c.name), el("span", "", ""));
+  if (c.waiting) { const w = el("span", "hold", c.waiting + " waiting"); w.title = "Held by the network, not here yet"; b.lastChild.append(w); }
+  if (c.unread) b.lastChild.append(el("span", "badge", c.unread)); else if (!c.waiting) b.lastChild.append(el("span", "age", right || ""));
+  b.onclick = () => open(id); return b;
+}
+function drawSide() {
+  const s = $("#side"), at = s.scrollTop; s.replaceChildren();
+  const me = el("div"); me.id = "me"; me.append(el("b", "", ME), el("div", "sub", "20 m, attended"));
+  const where = el("div"), lay = el("div", "seg"), nums = el("div"), to = el("div", "to", "Names below open in panel"); where.id = "where"; to.append(chip(focus));
+  [1, 2, 3].forEach(n => { const b = el("button", "", n); b.setAttribute("aria-pressed", n === panes.length); b.setAttribute("aria-label", n + (n > 1 ? " panels" : " panel")); b.onclick = () => setCount(n); nums.append(b); });
+  lay.append(el("span", "dim", "Panels"), nums); where.append(lay, to); s.append(me, where);
+  const sec = (title, btn) => { const x = el("section"), h = el("h2", "", title); if (btn) h.append(btn); x.append(h); s.append(x); return x; };
+  const chk = el("button", "", mail.busy ? "Checking\u2026" : "Check now"); chk.onclick = checkMail; const ml = sec("Mail", chk), mn = el("div", "", mail.note); mn.id = "mailnote"; ml.append(mn);
+  for (const k in convs) if (convs[k].kind === "person") ml.append(sideItem(k, convs[k].by === "email" ? "email" : "text"));
+  const d = sec("Direct"); Object.keys(convs).filter(k => convs[k].kind === "direct").forEach(k => d.append(sideItem(k, strength(convs[k].snr))));
+  const cb = el("button", "", "Call CQ"); cb.onclick = callCQ; const q = sec("Calling now", cb);
+  calling.forEach(k => { const min = Math.floor((Date.now() - k.at) / 60000), b = el("button", "item"); b.append(chip(-1), el("span", "nm", k.call), el("span", "age", min < 1 ? "just now" : min + " min ago")); b.title = strength(k.snr) + " signal. Click to answer."; b.style.opacity = min < 5 ? 1 : .68; b.onclick = () => answer(k); q.append(b); });
+  const ch = sec("Channels"), bu = sec("Bulletins");
+  for (const k in convs) if (convs[k].kind === "channel") ch.append(sideItem(k)); else if (convs[k].kind === "bulletin") bu.append(sideItem(k));
+  s.scrollTop = at;
+}
+function status(msg, c) {
+  const s = el("div", "st"), act = (t, f) => { const b = el("button", "", t); b.onclick = f; s.append(b); };
+  const again = () => enqueue(Object.keys(convs).find(k => convs[k] === c), msg);
+  if (msg.who !== ME) s.textContent = msg.time + (msg.st === "unack" ? `. ${c.name} has not been told it arrived` : "");
+  else if (msg.st === "waiting") { const hear = incoming.length; s.textContent = held ? "Held" : hear ? "Waiting until the signal coming in is finished" : "Next to go"; if (hear && !held) act("Send now", () => { msg.job.now = true; }); act("Take back", () => takeBack(msg.job)); }
+  else if (msg.st === "sending") s.textContent = "Sending";
+  else if (msg.st === "listening") s.textContent = `Listening for ${c.kind === "person" ? "the network" : c.name}\u2019s OK`;
+  else if (msg.st === "withnet") s.textContent = "\u2713 The network has it " + msg.time;
+  else if (msg.st === "senton") s.textContent = `\u2713 Sent on as ${c.by === "email" ? "an email" : "a text message"} ${msg.time}`;
+  else if (msg.st === "delivered") s.textContent = "\u2713 Delivered " + msg.time;
+  else if (msg.st === "sent") s.textContent = "Sent " + msg.time;
+  else if (msg.st === "noanswer") { s.textContent = `No answer from ${c.name}.`; act("Try again", again); act("Send when I next hear them", () => { msg.st = "held"; draw(); }); act("Leave as mail", () => { msg.st = "mailed"; draw(); }); }
+  else if (msg.st === "held") s.textContent = `Held until ${c.name} is heard`;
+  else if (msg.st === "mailed") s.textContent = `Left with the network as mail for ${c.name}`;
+  return s;
+}
+function drawPanes() {
+  const box = $("#panes"), act = document.activeElement, keep = act && act.dataset.id ? [act.dataset.id, act.selectionStart, act.selectionEnd] : null; box.replaceChildren();
+  panes.forEach((id, i) => {
+    const c = convs[id], p = el("section", `pane ${c ? c.kind : "blank"}${i === focus ? " focus" : ""}`); p.style.setProperty("--pc", `var(${COL[i]})`);
+    p.addEventListener("pointerdown", () => setFocus(i));
+    const h = el("header"), t = el("div"); t.append(el("b", "", c ? c.name : "Empty")); h.append(chip(i), t);
+    if (!c) { p.append(h, el("div", "empty", "Click a name on the left to show it here.")); box.append(p); return; }
+    t.append(el("div", "sub", {direct: `${strength(c.snr)} signal`, channel: "channel, everyone tuned in sees this", bulletin: "bulletin, read only", person: `${c.by}, through the network`}[c.kind]));
+    const log = el("div", "log");
+    if (c.kind === "person" && !c.msgs.length) log.append(el("div", "note", `The network sends what you write to ${c.name} on as ${c.by === "email" ? "an email" : "a text message"}, and holds the replies until you check.`));
+    c.msgs.forEach(msg => { if (msg.note) return log.append(el("div", "note", msg.note)); const r = el("div", "msg " + (msg.who === ME ? "me " : "") + msg.st); r.append(el("div", "who", msg.who), el("div", "txt", msg.text), status(msg, c)); log.append(r); });
+    if (incoming.some(s => s.id === id)) log.append(el("div", "hearing", c.kind === "direct" ? `Hearing a signal, probably ${c.name}\u2026` : "Hearing a signal on this channel\u2026"));
+    p.append(h, log);
+    const f = el("div", "comp");
+    if (c.kind !== "bulletin") {
+      const r = el("div", "row"), a = el("textarea"), b = el("button", "send", held ? "Queue" : "Send"), cost = el("div", "cost"); a.dataset.id = id; a.value = draft[id] || ""; a.placeholder = "Message " + c.name; a.setAttribute("aria-label", a.placeholder);
+      const say = () => { const n = a.value.trim().length; if (!n) return cost.textContent = "Anyone listening can read this"; const s = airtime(n, c.snr ?? -6); cost.textContent = `About ${s < 10 ? s.toFixed(1) : Math.round(s)} s on the air`; };
+      const go = () => { const v = a.value.trim(); if (!v) return; a.value = draft[id] = ""; sendText(id, v); };
+      a.oninput = () => { draft[id] = a.value; say(); }; a.onfocus = () => setFocus(i);
+      a.onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go(); } }; b.onclick = go; say(); r.append(a, b); f.append(r, cost);
+    }
+    p.append(f); box.append(p); log.scrollTop = log.scrollHeight;
+  });
+  if (keep) { const a = box.querySelector(`textarea[data-id="${keep[0]}"]`); if (a) { a.focus(); a.setSelectionRange(keep[1], keep[2]); } }
+}
+function drawBar() {
+  const s = $("#state"), on = radio.mode === "send"; $("#bar").classList.toggle("on", on); s.replaceChildren();
+  const add = (b, d) => s.append(el("b", "", b), el("span", "dim", d ? "  " + d : ""));
+  const more = queue.length ? `${queue.length} waiting` : "";
+  if (on) { const left = Math.max(0, (radio.end - performance.now()) / 1000).toFixed(1), done = radio.what.startsWith("done:"); add(done ? `Telling ${radio.what.slice(5)} it arrived` : `Sending to ${radio.what}`, `${left} s left, not hearing anyone${more ? ", " + more : ""}`); }
+  else if (radio.mode === "ok") add(`Listening for ${radio.what}\u2019s OK`, more);
+  else if (held) add(incoming.length ? `Hearing ${incoming.length} signal${incoming.length > 1 ? "s" : ""}` : "Listening", "Nothing goes out until you switch on");
+  else if (incoming.length) add(`Hearing ${incoming.length} signal${incoming.length > 1 ? "s" : ""}`, more ? more + " until it finishes" : "");
+  else add("Listening", `Next message goes out on ${fSpot.toFixed(1)} kHz`);
+  $("#bar").classList.toggle("held", held); $("#pin").classList.toggle("show", !autoSpot);
+  $("#txon").setAttribute("aria-pressed", !held); $("#txhold").setAttribute("aria-pressed", held);
+  $("#txhold").textContent = on ? "Stop (Esc)" : "Hold";
+}
+function drawWait() {
+  const w = $("#wait"), secs = queue.reduce((t, j) => t + (j.secs || 0), 0); w.classList.toggle("show", held); w.replaceChildren(); if (!held) return;
+  w.append(el("span", "", queue.length ? `${queue.length} waiting, about ${Math.max(1, Math.round(secs))} s on the air:` : "Nothing is waiting."));
+  queue.forEach(j => { const b = el("button", "", j.name + " \u00d7"); b.title = j.msg ? "Take back: " + j.msg.text : "Remove"; b.setAttribute("aria-label", "Take back " + j.name); b.onclick = () => takeBack(j); w.append(b); });
+  if (queue.length) { const b = el("button", "all", queue.length > 1 ? `Send these ${queue.length}, then hold again` : "Send this one, then hold again"); b.onclick = sendThenHold; w.append(b); }
+}
+function draw() { drawSide(); drawPanes(); drawBar(); drawWait(); }
+
+/* ---------- waterfall ---------- */
+const others = [{f: 14104.9, w: .5, a: .55, on: 1}, {f: 14106.9, w: .06, a: .8, on: 1}, {f: 14111.2, w: .3, a: .4, on: 0}, {f: 14115.3, w: 1.2, a: .45, on: 1}, {f: 14100, w: .1, a: .9, on: 1}, {f: 14075.5, w: 2.8, a: .85, on: 1}, {f: 14024, w: .1, a: .8, on: 1}, {f: 14031, w: .1, a: .6, on: 1}, {f: 14047, w: .1, a: .5, on: 1}, {f: 14084, w: 2, a: .5, on: 1}, {f: 14127, w: .5, a: .6, on: 1}];
+const Z = $("#zoom"), O = $("#over"), zc = Z.getContext("2d"), oc = O.getContext("2d");
+const ramp = v => { v = Math.min(1, Math.max(0, v)); return v < .4 ? [4 + 20 * v, 12 + 90 * v, 28 + 190 * v] : v < .75 ? [12 + 420 * (v - .4), 48 + 380 * (v - .4), 104 + 60 * (v - .4)] : [159 + 380 * (v - .75), 181 + 260 * (v - .75), 125 + 260 * (v - .75)]; };
+let tone = 0;
+function row(ctx, W, lo, hi, live) {
+  const im = ctx.createImageData(W, 1), dead = live && radio.mode === "send", k = W / (hi - lo), v = new Float32Array(W);
+  for (let x = 0; x < W; x++) v[x] = dead ? 0 : .1 + .2 * Math.random() * Math.random();
+  const put = (f, w, a) => { const c = (f - lo) * k, h = Math.max(.8, w * k / 2); for (let x = Math.max(0, Math.floor(c - h)); x <= Math.min(W - 1, c + h); x++) v[x] += a * (.45 + .55 * Math.random()); };
+  if (!dead) {
+    others.forEach(o => o.on && put(o.f, o.w, o.a * (.7 + .3 * Math.sin(performance.now() / 1700 + o.f))));
+    incoming.forEach(i => { const a = .45 + (i.snr + 12) * .035; put(i.f, .46, a * .45); put(i.f - .2 + .057 * Math.floor(Math.random() * 8), .07, a); });
+  } else { tone = Math.floor(Math.random() * 8); put(fSpot, .46, .5); put(fSpot - .2 + .057 * tone, .07, .7); }
+  for (let x = 0; x < W; x++) { const c = dead && v[x] === 0 ? [26, 27, 29] : ramp(v[x]); im.data.set([c[0], c[1], c[2], 255], x * 4); }
+  return im;
+}
+function size() { for (const c of [Z, O]) { const w = Math.round(c.clientWidth), h = Math.round(c.clientHeight); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; const x = c.getContext("2d"); for (let y = 0; y < h; y++) x.putImageData(c === Z ? row(x, w, center - SPAN / 2, center + SPAN / 2) : row(x, w, B0, B1), 0, y); } } }
+function step(c, ctx, lo, hi) { ctx.drawImage(c, 0, 0, c.width, c.height - 1, 0, 1, c.width, c.height - 1); ctx.putImageData(row(ctx, c.width, lo, hi, true), 0, 0); }
+const X = f => (f - center + SPAN / 2) / SPAN * 100;
+let n = 0, scaleFor = null;
+function frame() {
+  size(); n++; const lo = center - SPAN / 2, hi = center + SPAN / 2; step(Z, zc, lo, hi); if (n % 6 === 0) step(O, oc, B0, B1);
+  const tx = $("#tx"); tx.style.left = X(fSpot - .25) + "%"; tx.style.width = 50 / SPAN + "%"; tx.classList.toggle("on", radio.mode === "send"); tx.classList.toggle("held", held); tx.classList.toggle("busy", radio.mode !== "send" && busyAt(fSpot));
+  $("#viewbox").style.left = (lo - B0) / (B1 - B0) * 100 + "%"; $("#viewbox").style.width = SPAN / (B1 - B0) * 100 + "%";
+  if (scaleFor !== center) { scaleFor = center; const s = $("#scale"); s.replaceChildren(); for (let f = Math.ceil(lo) + 1; f < hi; f += 2) { const t = el("span", "", f.toLocaleString("en-US")); t.style.left = X(f) + "%"; s.append(t); } }
+  if (n % 3 === 0) {
+    const now = Date.now(); flags = flags.filter(f => f.until > now); const box = $("#flags"), want = [...incoming.map(i => ({f: i.f, name: i.net ? i.name : "Reading\u2026", id: i.id, net: i.net})), ...flags.filter(f => !incoming.some(i => near(i.f, f.f, .1)))].filter(f => X(f.f) > 2 && X(f.f) < 98).sort((a, b) => a.f - b.f); let lastX = -99, lane = 0; want.forEach(w => { const x = X(w.f); lane = x - lastX < 7 ? (lane + 1) % 3 : 0; w.lane = lane; lastX = x; });
+    const key = JSON.stringify([want.map(w => [w.f, w.name, w.id]), panes, center]);
+    if (box.dataset.key !== key) { box.dataset.key = key; box.replaceChildren(...want.map(w => { const b = el("button", "flag", w.name); b.style.left = X(w.f) + "%"; b.style.top = 30 + 20 * w.lane + "px"; b.style.setProperty("--fc", w.name === "Reading\u2026" ? "#8b98a1" : w.net ? "var(--net)" : colorOf(w.id)); if (w.id) b.onclick = () => open(w.id); return b; })); }
+    if (radio.mode === "send") drawBar();
+  }
+  if (n % 90 === 0) others[2].on ^= 1;
+  if (n % 200 === 0) drawSide();
+}
+[["FT8", 14075.5], ["Beacons", 14100]].forEach(([t, f]) => { const s = el("span", "mark", t); s.style.left = `calc(${(f - B0) / (B1 - B0) * 100}% + 10px)`; $("#fall").append(s); });
+
+/* ---------- controls ---------- */
+$("#pin").onclick = () => { autoSpot = true; quietSpot(); drawBar(); };
+$("#txon").onclick = () => setHeld(false);
+$("#txhold").onclick = () => setHeld(true);
+addEventListener("keydown", e => { if (e.key === "Escape" && !held) setHeld(true); const k = /^Digit([123])$/.exec(e.code); if (e.altKey && k && k[1] <= panes.length) { e.preventDefault(); setFocus(k[1] - 1); const t = document.querySelector(".pane.focus textarea"); if (t) t.focus(); } });
+$("#tx").addEventListener("pointerdown", e => { if (radio.mode === "send") return; const t = e.currentTarget; t.setPointerCapture(e.pointerId); autoSpot = false; const W = Z.clientWidth, x0 = e.clientX, f0 = fSpot; t.onpointermove = v => { fSpot = Math.min(center + SPAN / 2 - .3, Math.max(center - SPAN / 2 + .3, f0 + (v.clientX - x0) / W * SPAN)); drawBar(); }; t.onpointerup = t.onpointercancel = () => t.onpointermove = null; });
+O.onclick = e => { const old = center; center = Math.round(Math.min(B1 - SPAN / 2, Math.max(B0 + SPAN / 2, B0 + e.offsetX / O.clientWidth * (B1 - B0)))); fSpot += center - old; Z.width = 0; quietSpot(); drawBar(); };
+document.querySelectorAll("#opts button").forEach(b => b.onclick = () => { const k = b.dataset.look ? "look" : "theme"; document.body.dataset[k] = b.dataset[k]; b.parentNode.querySelectorAll("button").forEach(o => o.setAttribute("aria-pressed", o === b)); });
+
+quietSpot(); draw(); setInterval(frame, 50);
+setTimeout(() => receive("ann", "N4XAR", "Sleet has turned to snow. Anything new in the forecast?"), 2500);
+setTimeout(() => receive("wx", "KA4XTR", "Knoxville: rain changing to snow, 35F and falling"), 14000);
+setTimeout(() => { calling.unshift({call: "N7XCO", snr: -3, at: Date.now(), f: 14107.9}); calling.length = 4; drawSide(); }, 20000);
+</script>
+</body>
+</html>

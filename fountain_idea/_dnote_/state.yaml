@@ -52,6 +52,10 @@ files:
   - path: _dnote_/references/native.md
     purpose: "how the Rust workspace is laid out, how its checks are run and how its test data is made"
     see: "2026-12-27.75912655"
+  - path: ux/notes.md
+    purpose: "operator's screen: planning notes, what it asks of the protocol, open questions for Rob"
+  - path: ux/scratch/
+    purpose: "trial code for the operator's screen: the clickable mockup and its browser checks"
 resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"
