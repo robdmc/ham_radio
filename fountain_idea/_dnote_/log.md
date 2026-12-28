@@ -2372,3 +2372,109 @@ The planned screen needs several things the signal or protocol does not yet prov
 Estimated from log figures, not measured: from Enter to the delivery tick is about 3 s for 100 characters at -6 dB, if "done" is heard at the first pause.
 
 refs: ux/notes.md "What this asks of the protocol"; entries 2026-12-27.75911895, 2026-12-27.79736847, 2026-12-27.53801431, 2026-12-28.00047143
+
+<!-- dnote:entry 2026-12-28.11349172
+timestamp: 2026-12-27T22:09:09-05:00
+marker: finding
+parent_commit: "531ee29"
+headline: "How long to send before listening: aim for 85% success, about 1.6 times the predicted need; 95% costs 9% more time"
+-->
+## 2026-12-28.11349172 · [finding] · How long to send before listening: aim for 85% success, about 1.6 times the predicted need; 95% costs 9% more time · 531ee29
+
+A lone sender does best sending enough to get through about 85% of the time, then listening. That is about 1.6 times the need predicted from message length and the last three replies. Covering 95% costs 9% more clock time than today's rule and 66% more sending.
+Why: a few messages are far harder than the rest, so the last 5% are cheaper to catch with a second stretch.
+
+Replay of 160 conversations of 14 messages, first message left out, 2.4 s pauses. Today's rule is exchange.py's timetable with the hint.
+
+| aim | times the need | first time | keyups | sending, s | clock, s |
+|---|---|---|---|---|---|
+| today | - | 69% | 1.48 | 2.31 | 6.01 |
+| 80% | 1.4 | 80% | 1.35 | 2.35 | 5.70 |
+| 85% | 1.6 (between rows) | 85% | 1.25 | 2.55 | 5.66 |
+| 90% | 1.9 | 90% | 1.17 | 2.93 | 5.83 |
+| 95% | 2.7 | 95% | 1.08 | 3.84 | 6.53 |
+
+At 80%, clock -5.1% [-6.9, -3.1] and keyups -9% against today; the 85% row has no error range. A reply telling SNR (3 dB steps, 1 dB error) works as well as one telling the signal needed; both together add nothing measurable.
+
+Test set: 20 conversations, each at -9/-3/3/9 dB and with two kinds of drift; one link each, strength wandering 3.4 dB (sd), 2,240 signals read by the Rust receiver told where the signal is. "Done" assumed as strong as the message. Scripts were in the session's scratch folder and are not in git.
+refs: explore/exchange.py:two, explore/stop.py:hint, explore/paths.py:SLOW, 2026-12-27.50136169
+
+<!-- dnote:entry 2026-12-28.11349601
+timestamp: 2026-12-27T22:09:09-05:00
+parent_commit: "531ee29"
+headline: "Ideas to try: SNR in the ack, full-power opening then power set every turn, CQ length by depth, relay delay"
+-->
+## 2026-12-28.11349601 · Ideas to try: SNR in the ack, full-power opening then power set every turn, CQ length by depth, relay delay · 531ee29
+
+Ideas to try for acks, SNR reports and power, worked out with Rob on 2026-12-27. None is built or decided.
+
+Rob's: open a contact at full power with a short call; trade SNRs in the first replies; then set power every turn, up or down within a cap. A CQ gets no ack, so the operator sets its length by how deep to dig, with a default like a voice CQ.
+
+Claude's additions:
+- "Done" already comes in 8 versions. Let them mean SNR in 3 dB steps, not a length hint: no extra airtime. In a text reply, 3-4 bits.
+- Send SNR only, no duration (Rob suggested one): only the next sender knows how long its message is.
+- Both directions need a report, since noise differs. The sender knows what power it used, so the ack need not say.
+- Missed ack: back to full power at once. Turn down one step at a time. At full power and still weak: send longer.
+- One operator setting from "save battery" to "be quick".
+- Key the radio about 50 ms before sending and stop the signal before unkeying, adjustable, so amplifier relays never switch under power.
+
+CQ length for 95% of CQ-sized messages (12-24 byte packets, simulated): 0 dB 1.5 s, -6 dB 2.5 s, -12 dB 4.5 s, -15 dB about 11 s (15 messages only). Suggested default 5 s, then listen and repeat; repeats also catch late tuners, as joining partway is not built.
+
+Open: with several stations sending the same message, one "done" carries one SNR. Who tells the others?
+refs: explore/stop.py:HINTS, explore/stop.py:pattern, native/tx/src/stop.rs, 2026-12-27.50135812, 2026-12-27.53801431, 2026-12-28.08750271
+
+<!-- dnote:entry 2026-12-28.11355068
+timestamp: 2026-12-27T22:09:15-05:00
+marker: finding
+parent_commit: "531ee29"
+headline: "Longer or louder: radiated energy is least near -12 dB; counting the radio's own draw (guessed), aim to arrive at about -3 dB"
+-->
+## 2026-12-28.11355068 · [finding] · Longer or louder: radiated energy is least near -12 dB; counting the radio's own draw (guessed), aim to arrive at about -3 dB · 531ee29
+
+Quieter and longer wins on radiated energy down to about -12 dB. Once the radio's own draw is counted, the best level to arrive at is about -3 dB, and it is a flat optimum.
+Why: 3 dB more power pays only if it more than halves the sending time, which stops being true above about -12 dB.
+
+| arrives at, dB | sending, s | radiated energy (0 dB = 1) |
+|---|---|---|
+| -15 | 7.96 | 0.22 |
+| -12 | 3.67 | 0.20 |
+| -9 | 2.42 | 0.26 |
+| -6 | 1.83 | 0.40 |
+| -3 | 1.33 | 0.58 |
+| 0 | 1.16 | 1.0 |
+| 3 | 0.98 | 1.7 |
+| 9 | 0.83 | 5.7 |
+
+Way to choose: minimize sending time x (power + the price of a second, in watts). Draw above listening GUESSED, not measured, as 45 + 23 sqrt(W) for a 100 W radio and 4 + 7.5 sqrt(W) for a 10 W portable. For a 100 W radio arriving at +9 dB: 229 J a message at full power, 137 J at 6 W arriving at -3 dB. If full power cannot reach -3 dB, full power was best.
+
+Whole conversations were replayed only with older targets, for a station at +9 dB on full power: aiming for +3 dB or better saves 40% of radiated energy for 7% more clock time, 0 dB 65% for 15%. Aiming for -3 dB is not replayed. The table is sending time only, no pauses, power set exactly right.
+Next: measure a real radio's current at several power levels. Same test set as the sending-length entry of this date; scripts not in git.
+refs: 2026-12-26.77187759, explore/pauses.py
+
+<!-- dnote:entry 2026-12-28.11947381
+timestamp: 2026-12-27T22:19:07-05:00
+marker: finding
+parent_commit: "531ee29"
+headline: "Weak-signal use: 10-16 s of signal is enough to read a short message near FT8's limit, but our search does not notice it"
+-->
+## 2026-12-28.11947381 · [finding] · Weak-signal use: 10-16 s of signal is enough to read a short message near FT8's limit, but our search does not notice it · 531ee29
+
+If this is ever adapted for weak signals: just sending longer already gets a short message read near FT8's limit in 10-16 s, but the receiver does not notice signals that weak. The search needs the work, not the decoder.
+
+One 12-byte packet, 11 recordings, measured paths, 3.4 dB slow fading. SNR in 3 kHz over the band median; FT8's 2.5 kHz scale reads about 0.8 dB higher. FT8's limit was taken as -21 on its own scale (-22 here) from the literature, not run.
+
+| SNR, dB | half read by | 80% by | search noticed it |
+|---|---|---|---|
+| -15 | 3.2 s | 5 s | 10 of 11 |
+| -18 | 4 s | 8 s | 10 of 11, half by 32 s |
+| -20 | 8 s | 13 s | 5 of 11 |
+| -22 | 10 s | 16 s | 2 of 11 |
+| -24 | 40 s | 64 s (10 of 11 read) | 0 of 11 |
+
+Reading times are for a decoder told the start, frequency and size. The search was allowed up to 128 s on the first look and 64 s on the second, against 8 s normally.
+Why it misses: our known symbols are about 12% of the signal, in runs of 5 added by strength; FT8 uses 27% and the clock.
+
+Ideas, untried: a longer known opening for a CQ or first call; in a contact, search only near the known frequency and time; a longer "done" (1 s is heard 88% at -15 dB).
+
+Quick test: times in 26% steps, 5 of 16 recordings dropped for gaps, no drift of tuning or clock. A gap at the start of a recording first gave impossibly good results. Python decoder; script not in git.
+refs: explore/find.py:WINDOWS, explore/find.py:confirm, explore/cpm.py:Cpm, 2026-12-26.75958877, 2026-12-26.77187419
