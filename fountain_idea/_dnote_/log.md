@@ -2560,3 +2560,48 @@ Why the rhythm is faint: each glide lasts two symbols, and overlapping half-sine
 The runs are all sent at one absolute phase, so the signal would allow adding them in step for the whole transmission; the path's wandering phase prevents it.
 Scripts were in the scratch folder, not in git.
 refs: explore/find.py:score, explore/cpm.py:Cpm, 2026-12-28.11947381
+
+<!-- dnote:entry 2026-12-28.79582974
+timestamp: 2026-12-28T17:06:22-05:00
+marker: finding
+parent_commit: "1217670"
+headline: "Glide shape, by calculation: carrying rate follows how evenly power fills the band; the half sine is within 0.3% of the best"
+-->
+## 2026-12-28.79582974 · [finding] · Glide shape, by calculation: carrying rate follows how evenly power fills the band; the half sine is within 0.3% of the best · 1217670
+
+On weak signals the data rate this modem can carry depends almost only on how evenly its power fills the band: its effective width, (sum S)^2 / sum S^2 of the power spectrum, 212 Hz today. The two-symbol half-sine is within about 0.3% of the best two-symbol glide at its leakage. More rate comes only from shorter glides, which leak more.
+Why asked: sech^2 read slower (2026-12-28.75939039), so would the opposite change gain? It does, but only by widening.
+
+Calculated, not run on recordings: bits per symbol for equally likely symbols on a steady channel with known phase, by the forward sum over all 512 histories (Arnold-Loeliger). 15 shapes, 2 x 20,000 symbols, same data and noise for each, about 10 s. Es/N0 = SNR in 3 kHz + 10.5 dB.
+
+| glide | 26 dB width | outside 500 Hz | eff. width | rate at -15 dB | at -10.5 dB |
+|---|---|---|---|---|---|
+| sech^2 1.5 | 418 | -36.0 dB | 210 | -0.2% | -0.4% |
+| half sine, 2 symbols (now) | 434 | -35.0 | 212 | 0 | 0 |
+| best found, same leak | 438 | -35.5 | 216 | +0.3% | +0.5% |
+| half sine, 1.75 | 480 | -32.0 | 226 | +1.0% | +2.1% |
+| raised cosine, 2 | 500 | -29.5 | 233 | +1.4% | +2.9% |
+| half sine, 1.5 | 559 | -26.8 | 243 | +2.0% | +4.1% |
+
+- It predicted sech^2 0.1-0.5% slower; the recordings measured 0.6%.
+- Best found: search over 8 cosine terms; a half sine on a small pedestal.
+- Rate today: 0.32, 0.43, 0.57, 0.93, 1.38 bits a symbol at -16.5, -15, -13.5, -10.5, -7.5 dB. The code tops out at 0.6, so gains above about -13 dB cannot be collected.
+- A flat 500 Hz signal would carry about 12% more at -13.5 dB, by w log2(1 + x/w), not a run. That is another modulation.
+- Widths here read today's signal as 434 Hz, the earlier entry 450: compare within the table only.
+
+Scripts (sir.py, best.py) were in the scratch folder, not in git.
+refs: explore/cpm.py:KINDS, 2026-12-28.75939039
+
+<!-- dnote:entry 2026-12-28.79588225
+timestamp: 2026-12-28T17:06:28-05:00
+marker: decision
+parent_commit: "1217670"
+headline: "Glide shape is settled: keep the two-symbol half sine"
+-->
+## 2026-12-28.79588225 · [decision] · Glide shape is settled: keep the two-symbol half sine · 1217670
+
+The glide stays as it is: a half sine over two symbols. The question of its shape is closed.
+Why: a calculation over 15 shapes puts it within about 0.3% of the best two-symbol glide at the same leakage (2026-12-28.79582974), and the one trial on recordings, sech^2, read 0.6% slower.
+Rejected: a half sine over 1.75 symbols. About 1% more rate on weak signals, but twice the power outside 500 Hz (-32 dB against -35), and above about -13 dB the code's fixed rate, not the signal, is the limit.
+Reopen only with a different modulation or a different band width, not another shape.
+refs: 2026-12-28.79582974, explore/cpm.py:KINDS, native/tx/src/cpm.rs:pulse, native/rx/src/search.rs:phase, 2026-12-28.75939039
