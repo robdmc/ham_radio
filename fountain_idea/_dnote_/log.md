@@ -2509,3 +2509,54 @@ Measured paths fade at about 0.5 Hz (median), the worst link 1.4 Hz. Polar and f
 Untested: clock mismatch on long sends (100 ppm slips a symbol every 37 s, sends run to 190 s, this covered about 5 s); opening symbols clipped while the radio keys up; any real radio. Operators must turn off noise reduction, blanker, notch and speech compression, with AGC slow or off.
 Scripts were in the scratch folder, not in git.
 refs: explore/cpm.py:Cpm, explore/talk.py:Road, 2026-12-26.63767809, 2026-12-27.75911895
+
+<!-- dnote:entry 2026-12-28.75939039
+timestamp: 2026-12-28T16:05:39-05:00
+marker: finding
+parent_commit: "195146a"
+headline: "Glide shape: sech^2 is 3-4% narrower than our half-sine but reads 0.6% slower, so the half-sine stays"
+-->
+## 2026-12-28.75939039 · [finding] · Glide shape: sech^2 is 3-4% narrower than our half-sine but reads 0.6% slower, so the half-sine stays · 195146a
+
+The half-sine glide stays. A sech^2 glide (steepness 1.5, so the phase follows a tanh) was built into Rust, tested against it and taken out: it is a little narrower but messages take slightly longer to read.
+Why tried: at the same length and closest-pair separation it measured 430-437 Hz wide at -26 dB against 450.
+
+Same messages, noise and paths, new against old:
+
+| test | signals | sending time | unread |
+|---|---|---|---|
+| told where the signal is | 1,312 | +0.6% [+0.3, +0.9] | 1 > 2 |
+| whole band, told nothing | 1,136 | +0.3% [-0.4, +0.9] | 38 > 41 |
+
+No wrong reads either way. A neighbour 500 Hz away gets 1 dB less; at 1,000 Hz it leaks 8 dB more (-65 against -73) from the step where the sech^2 is cut off.
+
+- The width could only pay by sending symbols about 3.5% faster, perhaps 3% net, and 30 samples a symbol is built into the receiver's rates. The present signal already leaves 50 Hz of the 500 unused.
+- Smooth ends (raised cosine) over 2 symbols: 520 Hz, too wide. Over 3 symbols: 390 Hz but 4,096 histories to search, not 512.
+- The glide's shape is set in three places. rx/src/search.rs:phase has its own copy, easy to miss.
+- Not covered by any width figure: the signal switches on and off at full strength, which clicks. A fade of a few ms is not built.
+
+Patch and test sets were in the scratch folder, not in git.
+refs: explore/cpm.py:KINDS, native/tx/src/cpm.rs:pulse, native/rx/src/search.rs:phase, 2026-12-26.65552045, 2026-12-26.68398135
+
+<!-- dnote:entry 2026-12-28.75939470
+timestamp: 2026-12-28T16:05:39-05:00
+marker: finding
+parent_commit: "195146a"
+headline: "Markers in our signal: only the known runs show when weak; the glide's symbol rhythm is there but far too faint"
+-->
+## 2026-12-28.75939470 · [finding] · Markers in our signal: only the known runs show when weak; the glide's symbol rhythm is there but far too faint · 195146a
+
+The known runs are the only marker in our signal, the same whatever is sent, that is usable when weak. The modulation leaves others, but they are too faint.
+
+| marker | size | time to stand 6 deviations clear, white noise |
+|---|---|---|
+| known runs, added by strength | 12.6% of symbols | under 8 s at -12 dB, about 20 s at -18, about 90 s at -22 |
+| symbol rhythm: 266.67 Hz in the signal times a delayed copy | 2% | about 15 s at -6, over 2 minutes at -12, nothing in 128 s at -18 |
+| tones at +-667 and +-933 Hz after the 8th power | 4% each | 8 s at +9, about 45 s at +3, nothing at -3 |
+
+SNR in 3 kHz; the run search was told the frequency, not the time. Few trials each (3 or 4), no fading.
+Why the rhythm is faint: each glide lasts two symbols, and overlapping half-sine glides add up to a steady average movement. A half-sine glide of one symbol gives 15%, at nearly twice the width (99% of power in 570 Hz against 311).
+
+The runs are all sent at one absolute phase, so the signal would allow adding them in step for the whole transmission; the path's wandering phase prevents it.
+Scripts were in the scratch folder, not in git.
+refs: explore/find.py:score, explore/cpm.py:Cpm, 2026-12-28.11947381
