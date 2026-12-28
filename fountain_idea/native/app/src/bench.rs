@@ -114,15 +114,15 @@ impl Maker {
 fn peak_mb() -> Option<f64> { let s = std::fs::read_to_string("/proc/self/status").ok()?; s.lines().find(|l| l.starts_with("VmHWM:"))?.split_whitespace().nth(1)?.parse::<f64>().ok().map(|k| k / 1024.0) }
 fn machine() -> Option<String> { std::fs::read_to_string("/proc/device-tree/model").ok().map(|s| s.trim_end_matches('\0').trim().to_string()).filter(|s| !s.is_empty()) }
 
-struct Asked { rate: f64, secs: f64, signals: usize, snrs: Vec<f64>, lean: bool, threads: usize, seed: u64, live: bool, each: bool }
+struct Asked { rate: f64, secs: f64, signals: usize, snrs: Vec<f64>, lean: bool, threads: usize, seed: u64, live: bool, each: bool, pad: rx::pad::Pad }
 
 fn asked(args: &[String], cores: usize) -> Result<Asked, String> {
     fn num<T: std::str::FromStr>(name: &str, v: Option<&String>) -> Result<T, String> { let v = v.ok_or(format!("{name} needs a value"))?; v.trim().parse().map_err(|_| format!("{name}: cannot read \"{v}\"")) }
-    let mut a = Asked { rate: 192_000.0, secs: 120.0, signals: 24, snrs: vec![-9.0, -6.0, 0.0], lean: false, threads: cores.saturating_sub(1).max(1), seed: 1, live: false, each: false }; let mut i = 0;
+    let mut a = Asked { rate: 192_000.0, secs: 120.0, signals: 24, snrs: vec![-9.0, -6.0, 0.0], lean: false, threads: cores.saturating_sub(1).max(1), seed: 1, live: false, each: false, pad: rx::pad::Pad::default() }; let mut i = 0;
     while i < args.len() {
         let (name, v) = (args[i].as_str(), args.get(i + 1)); i += 2;
         match name {
-            "--rate" => a.rate = num(name, v)?, "--secs" => a.secs = num(name, v)?, "--signals" => a.signals = num(name, v)?, "--threads" => a.threads = num(name, v)?, "--seed" => a.seed = num(name, v)?,
+            "--rate" => a.rate = num(name, v)?, "--secs" => a.secs = num(name, v)?, "--signals" => a.signals = num(name, v)?, "--threads" => a.threads = num(name, v)?, "--seed" => a.seed = num(name, v)?, "--pad" => a.pad = num(name, v)?,
             "--snr" => a.snrs = v.ok_or("--snr needs a value")?.split(',').map(|s| num(name, Some(&s.to_string()))).collect::<Result<_, _>>()?,
             "--lean" => { a.lean = true; i -= 1; } "--live" => { a.live = true; i -= 1; } "--each" => { a.each = true; i -= 1; }
             _ => return Err(format!("{name}: not known")),
@@ -141,7 +141,7 @@ pub fn run(args: &[String]) {
     let a = asked(args, cores).unwrap_or_else(|e| { eprintln!("{e}\n{USAGE}"); std::process::exit(2) }); let fs = a.rate; let mut rng = Rng::new(a.seed as u128);
     let Some(put) = place(fs, a.secs, a.signals, &a.snrs, &mut rng) else { eprintln!("no room for {} signals in {} s of {} kHz: ask for fewer, or for more seconds", a.signals, a.secs, fs / 1e3); std::process::exit(2) };
     println!("Making and receiving {} s of a {} kHz wide band with {} signals in it (seed {}), {} search, {} reading thread{}{}.", a.secs, fs / 1e3, put.len(), a.seed, if a.lean { "lean" } else { "full" }, a.threads, if a.threads == 1 { "" } else { "s" }, if a.live { ", at the speed of the clock" } else { "" });
-    let mut maker = Maker::new(fs, a.secs, put.clone(), &mut rng); let n = (fs / 20.0) as usize; let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, a.lean, a.threads);
+    let mut maker = Maker::new(fs, a.secs, put.clone(), &mut rng); let n = (fs / 20.0) as usize; let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, a.lean, a.threads); r.pad = a.pad;
 
     // live: the band is made ahead of time on a thread of its own, so that only the receiver can cause a delay. Otherwise in turn with the receiver, so as not to take a core from it.
     let mut ahead = None; let mut inline = None;

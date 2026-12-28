@@ -1,6 +1,7 @@
 //! The receiving side: one signal (recv), and later the whole band.
 pub type C32 = num_complex::Complex<f32>;
 pub mod dsp;
+pub mod pad;
 pub mod path;
 pub mod phase;
 pub mod recv;

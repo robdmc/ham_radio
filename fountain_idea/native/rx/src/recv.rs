@@ -1,5 +1,6 @@
 //! The receiver for one signal whose place is roughly known (cpm.py: Cpm.tune, cut, listen, begin, attempt; talk.py: fits, worth).
 use crate::dsp::{smooth, Loud};
+use crate::pad::{Pad, Prior, FIRST, RISE, START, WORTH};
 use crate::path::PathFit;
 use crate::phase::{believed, Search, SPR};
 use crate::turbo::{known_bits, Turbo};
@@ -55,6 +56,12 @@ pub struct Receiver {
     pub piecewise: bool, // a first look on a growing signal goes over the last few seconds only
     pub honest: f32,     // how firmly soft bits that claim too much are scaled down before decoding (0: left as they are, as the Python receiver has it)
     pub thrifty: bool,   // give a full try up early when it is not getting anywhere
+    pub pad: Pad,        // what the decoder is told of the padding (Guess: it works out where the padding starts)
+    pub sent: Vec<u8>,   // the block really sent: only for Pad's oracle and checks
+    pub loose: u8,       // which gates count only the bits the prior does not supply as still needed (pad::FIRST and so on, added up)
+    pub checks: usize, pub passes: usize, // checksums looked at in full tries, and those that fitted
+    needs: Vec<(usize, f64)>, sys: Vec<f32>, // by size: bits needed before anything is heard; the message bits as the last size test took them
+    pub step: f64,       // each try has this much more signal than the last
 
     s: Vec<C32>, sm: Vec<C32>, h: Vec<C32>, w: Vec<f32>, heard: Vec<C32>, quiet: Vec<C32>, tmp: Vec<f32>, tmp2: Vec<f32>,
     pub clock: [f64; 8],
@@ -65,7 +72,7 @@ pub fn debug() -> bool { static D: std::sync::OnceLock<bool> = std::sync::OnceLo
 
 impl Receiver {
     pub fn new(rate: f64) -> Receiver {
-        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
+        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, pad: Pad::default(), sent: vec![], loose: START, checks: 0, passes: 0, needs: vec![], sys: vec![], step: 1.05, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
     }
 
     /// Tuning error (Hz) and timing (stream samples) from the known runs: half-second pieces added in step, then by strength.
@@ -238,6 +245,19 @@ impl Receiver {
         l
     }
 
+    /// Seconds before which a block of this size is not tried.
+    pub fn first(&mut self, m: &Cpm) -> f64 {
+        if self.loose & FIRST == 0 || self.pad == Pad::Off { return m.first; }
+        let need = match self.needs.iter().find(|n| n.0 == m.size) { Some(n) => n.1, None => { let n = Prior::new(self.pad, &self.sent, m.size).need(); self.needs.push((m.size, n)); n } };
+        m.first * need / m.code.k as f64
+    }
+
+    /// Bits a block of the size last tested with `fits` needs from the signal, going by its message bits as they stand.
+    pub fn need(&self, m: &Cpm) -> f64 {
+        if self.loose & WORTH == 0 || self.pad == Pad::Off { return m.code.k as f64; }
+        let mut p = Prior::new(self.pad, &self.sent, m.size); if p.moves() { p.weigh(Some(&self.sys)); } p.need()
+    }
+
     /// Try to decode a block of m's size from a first look (Cpm.attempt). The body, or None.
     pub fn attempt(&mut self, m: &Cpm, begun: &Begun, loops: usize) -> Option<Vec<u8>> {
         let code = &m.code; let k = code.k; let n = begun.n;
@@ -246,6 +266,15 @@ impl Receiver {
         let mut ext = vec![0f32; k]; let mut before = vec![0f32; d * B]; let mut x = vec![0f32; d * B]; let mut c = vec![0f32; 5 * k]; let mut full = vec![0f32; 5 * k];
         let mut z = vec![]; let mut resid: Vec<C32> = vec![]; let mut ld = vec![]; let mut trace = String::new();
         let (beta, lo) = (self.honest, 0.3f32); let mut sc = 1f32; let (mut hx, mut hf, mut sc0) = (vec![], vec![], 1f32);
+        let mut pad = if self.pad == Pad::Off { None } else { Some(Prior::new(self.pad, &self.sent, m.size)) };
+        if let Some(pr) = &pad {
+            // the other bits of a symbol gain from a padding bit in it at once
+            for (i, &s) in unknown.iter().enumerate() {
+                let mut lb = [0f32; B]; for j in 0..B { let o = code.order[i * B + j] as usize; if o < k { let v = pr.l[o].clamp(-30.0, 30.0); before[i * B + j] = v; lb[j] = v * (1.0 - 2.0 * m.flip[i][j] as f32); } }
+                if lb != [0.0; B] { prior[s] = Self::phases(m, &lb); p[s] = prior[s]; }
+            }
+        }
+        let need = |loose: u8, pad: &Option<Prior>| match pad { Some(p) if loose & START != 0 => p.need(), _ => k as f64 }; let mut need0 = k as f64; let mut hy = vec![];
         for lp in 0..loops {
             if lp > 0 {
                 // take out only what our own signal does not explain
@@ -264,21 +293,36 @@ impl Receiver {
                 for _ in 0..2 { let r = self.honesty(m, &x, sc); sc = (sc * (r.max(0.05) as f32).powf(beta)).clamp(lo, 1.0); }
                 for v in x.iter_mut() { *v *= sc; }
             }
-            if lp == 2 && known_bits(&x) < 0.01 * env("KB", 80) as f64 * k as f64 { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
+            if lp == 2 && known_bits(&x) < 0.01 * env("KB", 80) as f64 * need(self.loose, &pad) { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
             c.iter_mut().for_each(|v| *v = 0.0);
             for i in 0..d * B { c[code.order[i] as usize] += x[i]; }
-            self.turbo.soft(code, &c, &mut ext, 3, &mut full);
+            match &mut pad {
+                None => self.turbo.soft(code, &c, &mut ext, 3, &mut full),
+                Some(pr) => {
+                    let mut cp = c.clone(); let mut heard: Vec<f32> = (0..k).map(|i| c[i] + ext[i]).collect();
+                    for _ in 0..3 {
+                        if pr.moves() { pr.weigh(Some(&heard)); }
+                        for i in 0..k { cp[i] = c[i] + pr.l[i]; }
+                        self.turbo.soft(code, &cp, &mut ext, 1, &mut full);
+                        for i in 0..k { heard[i] = full[i] - pr.l[i]; }
+                    }
+                }
+            }
             self.clock[6] += t0.elapsed().as_secs_f64();
             if debug() { trace.push_str(&format!(" {:.3}:{:.3}:{:.2}", known_bits(&x) / k as f64, known_bits(&full[..k]) / k as f64, sc)); }
             let mut bytes = vec![0u8; k / 8];
             for i in 0..k { if full[i] < 0.0 { bytes[i / 8] |= 0x80 >> (i % 8); } }
             let nb = bytes.len(); let sum = ((bytes[nb - 3] as u32) << 16) | ((bytes[nb - 2] as u32) << 8) | bytes[nb - 1] as u32;
-            if sum == crc24(&bytes[..nb - 3]) { if debug() { eprintln!("ATT {k} 1{trace}"); } bytes.truncate(nb - 3); return Some(bytes); }
+            self.checks += 1;
+            if sum == crc24(&bytes[..nb - 3]) { self.passes += 1; if debug() { eprintln!("ATT {k} 1{trace}"); } bytes.truncate(nb - 3); return Some(bytes); }
             // is another listen worth it? not if the bits honestly held too little to begin with, nor once the decoder has stopped getting surer
             hx.push(known_bits(&x) / k as f64); hf.push(known_bits(&full[..k]) / k as f64); if lp == 0 { sc0 = sc; }
+            if lp == 0 { need0 = need(self.loose, &pad); }
             if self.thrifty {
+                // with RISE: of the bits the prior does not supply, how many are known
+                if let (Some(p), true) = (&pad, self.loose & RISE != 0) { let nd = p.need(); hy.push(hx[lp] * k as f64 / nd); hf[lp] = 1.0 - (1.0 - hf[lp]) * k as f64 / nd; } else { hy.push(hx[lp]); }
                 let j = lp; let top = hf.iter().cloned().fold(0.0, f64::max);
-                let go = hx[0] >= 0.75 && sc0 >= 0.35 && (j < 2 || hf[j] >= 0.85 || (hf[j] - hf[j - 2..].iter().cloned().fold(1.0, f64::min) >= 0.05 && hf[j] >= top) || hx[j] - hx[j - 2] >= 0.05);
+                let go = hx[0] * k as f64 >= 0.75 * need0 && sc0 >= 0.35 && (j < 2 || hf[j] >= 0.85 || (hf[j] - hf[j - 2..].iter().cloned().fold(1.0, f64::min) >= 0.05 && hf[j] >= top) || hy[j] - hy[j - 2] >= 0.05);
                 if !go { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
             }
             for (i, &s) in unknown.iter().enumerate() {
@@ -311,6 +355,7 @@ impl Receiver {
         let mut x = vec![0f32; d * B]; let mut c = vec![0f32; 5 * k];
         for i in 0..d { for j in 0..B { let v = l[i * B + j] * (1.0 - 2.0 * m.flip[i][j] as f32); x[i * B + j] = v; c[code.order[i * B + j] as usize] += v; } }
         let (mut a, mut b) = (vec![], vec![]); self.turbo.halves(code, &c, &mut a, &mut b);
+        if self.loose & WORTH != 0 { self.sys.clear(); self.sys.extend_from_slice(&c[..k]); }
         let th = |v: f32| (v / 2.0).tanh();
         let (mut s, mut ss) = ([0f64; 3], [0f64; 3]);
         for i in 0..k {

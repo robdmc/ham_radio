@@ -28,16 +28,17 @@ pub fn front_at(y: &[C32], start: f64, f: f64, step: usize) -> Stream {
 }
 
 /// Cpm.tries
-pub fn tries(m: &Cpm) -> Vec<f64> {
-    let mut out = vec![]; let mut t = m.first;
-    while t < m.seconds { out.push((t * m.rate).round() / m.rate); t *= 1.05; }
+/// first: tries start no sooner than this, and keep to the same steps if that is before m.first. step: from one try to the next.
+pub fn tries(m: &Cpm, first: f64, step: f64) -> Vec<f64> {
+    let mut out = vec![]; let mut t = m.first; while t / step >= first { t /= step; }
+    while t < m.seconds { out.push((t * m.rate).round() / m.rate); t *= step; }
     out.push(m.seconds); out
 }
 
 /// Cpm.receive on a stream cut off after `longest` seconds of signal: (body, seconds of signal needed).
 pub fn receive(rx: &mut Receiver, m: &Cpm, st: &Stream, longest: f64, grow: bool) -> Option<(Vec<u8>, f64)> {
     let per = (8000.0 / st.rate) as usize; let have = (((longest + 0.264) * 8000.0).round() as usize / per).min(st.u.len());
-    for t in tries(m) {
+    for t in tries(m, rx.first(m), rx.step) {
         let end = ((0.25 + t + 0.014) * 8000.0) as usize - 120;
         if (end + 120) / per > have { return None; }
         let begun = rx.begin(m, st, end / per, (t * m.rate).round() as usize, grow);

@@ -6,6 +6,7 @@ mod text;
 mod bench;
 mod stopcmd;
 mod live;
+use rx::pad::Pad;
 
 fn read_c64(path: &str) -> Vec<C32> {
     let b = std::fs::read(path).expect(path);
@@ -14,6 +15,12 @@ fn read_c64(path: &str) -> Vec<C32> {
 
 fn hex(s: &str) -> Vec<u8> { (0..s.len() / 2).map(|i| u8::from_str_radix(&s[2 * i..2 * i + 2], 16).unwrap()).collect() }
 
+/// --pad WHAT: what the decoder is told of the padding.
+fn pad_arg(args: &[String]) -> Pad { args.iter().position(|a| a == "--pad").map_or(Pad::default(), |i| args.get(i + 1).map_or("", |s| s).parse().unwrap_or_else(|e| { eprintln!("{e}"); std::process::exit(2) })) }
+
+/// --loose [N]: which gates count only the bits the padding prior does not supply (rx::pad; all of them unless N is given).
+fn loose_arg(args: &[String]) -> u8 { args.iter().position(|a| a == "--loose").map_or(rx::pad::START, |i| args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(7)) }
+
 /// Run the receiver over the test signals made by tools/corpus.py and set the results beside the Python receiver's.
 fn corpus(dir: &str, args: &[String]) {
     let cases: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/cases.json")).unwrap()).unwrap();
@@ -21,6 +28,7 @@ fn corpus(dir: &str, args: &[String]) {
     let only: Option<String> = args.iter().position(|a| a == "--what").map(|i| args[i + 1].clone());
     let jobs: usize = args.iter().position(|a| a == "--jobs").map(|i| args[i + 1].parse().unwrap()).unwrap_or(6);
     let exact = args.iter().any(|a| a == "--exact"); let grow = args.iter().any(|a| a == "--grow"); let track = args.iter().any(|a| a == "--track"); let whole = args.iter().any(|a| a == "--whole"); let plain = args.iter().any(|a| a == "--python"); let file: Option<String> = args.iter().position(|a| a == "--file").map(|i| args[i + 1].clone());
+    let pad = if plain { Pad::Off } else { pad_arg(args) }; let loose = loose_arg(args); /* --python: as the Python receiver, which knows nothing of padding */ let step: f64 = args.iter().position(|a| a == "--step").map_or(1.05, |i| args[i + 1].parse().unwrap()); let eager = args.iter().any(|a| a == "--eager");
     let py = if track { "blind" } else { "told" };
     let next = std::sync::atomic::AtomicUsize::new(0); let rows = std::sync::Mutex::new(vec![]);
     std::thread::scope(|sc| {
@@ -35,17 +43,17 @@ fn corpus(dir: &str, args: &[String]) {
                 let (t0, off, longest) = (c["t0"].as_f64().unwrap(), c["off"].as_f64().unwrap(), c["longest"].as_f64().unwrap());
                 let t = Instant::now();
                 let st = rx::told::front_at(&y, t0 * 8000.0, off, if track { 5 } else if exact { 1 } else { 2 }); let tf = t.elapsed().as_secs_f64();
-                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; } let t = Instant::now();
+                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; } let set = |r: &mut rx::recv::Receiver| { r.pad = pad; r.loose = loose; r.step = step; r.sent = sent.clone(); if eager { r.thrifty = false; } }; set(&mut r); let t = Instant::now();
                 let got = if track {
                     // as the whole-band receiver reads a signal it has found: size not given, the stream arriving a twentieth of a second at a time
-                    let mut tr = rx::track::Track::new(&rx::confirm::Found { start: i as f64, chan: 0, df: 0.0, over: 0.0, secs: 0.0 }, 0.0); tr.rx.piecewise = !whole && args.iter().any(|a| a == "--piecewise"); if plain { tr.rx.honest = 0.0; tr.rx.thrifty = false; }
+                    let mut tr = rx::track::Track::new(&rx::confirm::Found { start: i as f64, chan: 0, df: 0.0, over: 0.0, secs: 0.0 }, 0.0); tr.rx.piecewise = !whole && args.iter().any(|a| a == "--piecewise"); if plain { tr.rx.honest = 0.0; tr.rx.thrifty = false; } set(&mut tr.rx);
                     let have = (((longest + 0.264) * 1600.0) as usize).min(st.u.len());
                     for c in st.u[..have].chunks(80) { tr.take(c); if tr.advance(None) { break; } }
-                    r.clock = tr.rx.clock; r.clock[5] = tr.full as f64; r.clock[4] = tr.tries as f64; r.clock[0] = tr.cpu_full;
+                    r.checks = tr.rx.checks; r.passes = tr.rx.passes; r.clock = tr.rx.clock; r.clock[5] = tr.full as f64; r.clock[4] = tr.tries as f64; r.clock[0] = tr.cpu_full;
                     tr.body.take().map(|b| { let ok = tr.size == size; (if ok { b } else { vec![] }, tr.air) })
                 } else { rx::told::receive(&mut r, &m, &st, longest, grow) }; let cpu = t.elapsed().as_secs_f64();
                 let (ok, air, wrong) = match &got { Some((b, t)) if *b == sent => (true, *t, false), Some(_) => (false, longest, true), None => (false, longest, false) };
-                rows.lock().unwrap().push((what.to_string(), c["snr"].as_f64().unwrap(), size, ok, air, wrong, cpu, tf, c[py][0].as_bool().unwrap(), c[py][1].as_f64().unwrap(), c[py][2].as_f64().unwrap(), r.clock, c["file"].as_str().unwrap().to_string()));
+                rows.lock().unwrap().push((what.to_string(), c["snr"].as_f64().unwrap(), size, ok, air, wrong, cpu, tf, c[py][0].as_bool().unwrap(), c[py][1].as_f64().unwrap(), c[py][2].as_f64().unwrap(), r.clock, c["file"].as_str().unwrap().to_string(), [r.checks, r.passes]));
             });
         }
     });
@@ -61,7 +69,7 @@ fn corpus(dir: &str, args: &[String]) {
                 v.iter().map(|r| r.6).sum::<f64>() / v.iter().map(|r| r.4).sum::<f64>(), cl[..7].iter().map(|x| format!("{:.2}", x / n)).collect::<Vec<_>>().join(" ") + &format!("  us/symbol-pass {:.2}", 1e6 * v.iter().map(|r| r.6).sum::<f64>() / cl[7]));
         }
     }
-    if args.iter().any(|a| a == "--each") { let mut r: Vec<_> = rows.iter().collect(); r.sort_by(|a, b| a.12.cmp(&b.12)); for r in r { println!("{} {} {:5} size {:4} ours {} {:.3} python {} {:.3}", r.12, r.0, r.1, r.2, r.3, r.4, r.8, r.9); } }
+    if args.iter().any(|a| a == "--each") { let mut r: Vec<_> = rows.iter().collect(); r.sort_by(|a, b| a.12.cmp(&b.12)); for r in r { println!("{} {} {:5} size {:4} ours {} {:.3} python {} {:.3} wrong {} full {} checks {} passes {} cpu {:.4}", r.12, r.0, r.1, r.2, r.3, r.4, r.8, r.9, r.5 as u8, if track { r.11[5] as usize } else { 0 }, r.13[0], r.13[1], r.6); } }
 }
 
 /// Search a recording for places where a signal of ours seems to start; with the .json beside it (tools/wide.py), say which of the signals put in were found.
@@ -102,7 +110,7 @@ fn receive(path: &str, args: &[String]) {
     let lean = args.iter().any(|a| a == "--lean"); let mut w = wav::Wav::open(path).unwrap(); let fs = w.rate;
     let threads: usize = args.iter().position(|a| a == "--threads").map(|i| args[i + 1].parse().unwrap()).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1)));
     let pace = args.iter().any(|a| a == "--live"); // as if arriving live: no faster than the clock
-    let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, lean, threads); r.patient = !pace; let mut x = vec![]; let mut secs = 0.0; let t = Instant::now(); let mut main = 0.0; let mut late = 0f64;
+    let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, lean, threads); r.patient = !pace; r.pad = pad_arg(args); r.loose = loose_arg(args); r.thrifty = !args.iter().any(|a| a == "--eager"); let mut x = vec![]; let mut secs = 0.0; let t = Instant::now(); let mut main = 0.0; let mut late = 0f64;
     loop {
         w.read(&mut x, (fs / 20.0) as usize).unwrap(); if x.is_empty() { break; } secs += x.len() as f64 / fs;
         if pace { let ahead = secs - t.elapsed().as_secs_f64(); if ahead > 0.0 { std::thread::sleep(std::time::Duration::from_secs_f64(ahead)); } }
@@ -125,6 +133,8 @@ fn receive(path: &str, args: &[String]) {
         for (k, h) in r.heard.iter().enumerate() { if !used[k] { println!("OTHER t {:.3} f {:.1} read {} size {} air {:.2} over {:.2} tries {} full {} cpu {:.3}", h.t, h.f, h.block.is_some() as u8, h.size, h.air, h.over, h.tries, h.full, h.cpu); } }
         for q in &r.live { println!("STILL t {:.3} f {:.1}", r.band.time(q.start as f64), r.band.freq[q.chan] + q.df); }
     } else if each { for h in &r.heard { println!("t {:.3} f {:.1} size {} air {:.2}", h.t, h.f, h.size, h.air); } }
+    let c = r.counts(); let read = r.heard.iter().filter(|h| h.block.is_some()).count();
+    println!("TOTAL pad {} taken {} read {} given_up {} unfinished {} full_tries {} checks {} passes {} reading_cpu {:.3} seconds {:.1}", format!("{:?}", r.pad).to_lowercase(), r.heard.len() + r.live.len(), read, r.heard.len() - read, r.live.len(), c[0], c[1], c[2], r.reading(), secs);
 }
 
 fn main() {

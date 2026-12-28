@@ -97,6 +97,11 @@ impl Track {
     /// Make the tries the stream is now long enough for. True when the track is finished, one way or the other.
     pub fn advance(&mut self, runs: Option<&crate::confirm::Runs>) -> bool {
         let big = model(*SIZES.last().unwrap());
+        if self.tries == 0 && self.rx.loose > 0 && self.t <= model(SIZES[0]).first {
+            // earlier tries, on the same steps
+            let first = SIZES.iter().map(|&s| self.rx.first(&model(s))).fold(f64::MAX, f64::min); let st = self.rx.step;
+            loop { let t = f64::min(self.t / st, self.t - st + 1.0); if t < first || t < self.seen { break; } self.t = t; }
+        }
         while self.body.is_none() && !self.dead {
             let mut t = self.t; if t > big.seconds { self.dead = true; break; }
             if ((0.264 + t) * RATE) as usize > self.st.u.len() { break; }
@@ -104,24 +109,24 @@ impl Track {
             let c = std::time::Instant::now(); self.tries += 1;
             let n = (t * big.rate).round() as usize; let len = (((0.264 + t) * 8000.0) as usize - 120) / 5;
             let begun = self.rx.begin(&big, &self.st, len, n, true); let l = Receiver::first_bits(&big, &begun);
-            let mut g: Vec<(f32, f64, usize)> = vec![]; let mut extra: Vec<(usize, [f64; 6])> = vec![];
-            for &s in &self.sizes { let m = model(s); if m.first <= t && t <= m.seconds { let (a, b) = self.rx.fits(&m, &l); g.push((a, b, s)); if crate::recv::debug() { extra.push((s, self.rx.last)); } } }
+            let mut g: Vec<(f32, f64, usize)> = vec![]; let mut extra: Vec<(usize, [f64; 6])> = vec![]; let mut need: Vec<(usize, f64)> = vec![];
+            for &s in &self.sizes { let m = model(s); if self.rx.first(&m) <= t && t <= m.seconds { let (a, b) = self.rx.fits(&m, &l); g.push((a, b, s)); need.push((s, self.rx.need(&m))); if crate::recv::debug() { extra.push((s, self.rx.last)); } } }
             g.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
             for &(fit, info, s) in g.iter().take(std::env::var("TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(3)) {
-                if worth(fit, info / (8 * s + 24) as f64, s) { self.full += 1; let c = std::time::Instant::now(); let got = self.rx.attempt(&model(s), &begun, 10); self.cpu_full += c.elapsed().as_secs_f64(); if let Some(b) = got { self.body = Some(b); self.size = s; self.air = t; break; } }
+                if worth(fit, info / need.iter().find(|n| n.0 == s).unwrap().1, s) { self.full += 1; let c = std::time::Instant::now(); let got = self.rx.attempt(&model(s), &begun, 10); self.cpu_full += c.elapsed().as_secs_f64(); if let Some(b) = got { self.body = Some(b); self.size = s; self.air = t; break; } }
             }
             self.tuning = begun.tuning; let was = self.sure();
             self.cpu += c.elapsed().as_secs_f64();
             if crate::recv::debug() { let st = &begun.state; eprintln!("TRY {} {:.1} t {:.2} g {:.1} {:.1} info {:.0} size {} strength {:.4} noise {:.4} read {}", self.start, self.df, t, g.get(0).map_or(0.0, |v| v.0), g.get(1).map_or(0.0, |v| v.0), g.get(0).map_or(0.0, |v| v.1), g.get(0).map_or(0, |v| v.2), st.mean_strength(), st.mean_noise(), self.body.is_some() as u8); eprintln!("FITS {} {:.3} {:.4} {:.4} {}", self.start, t, st.mean_strength(), st.mean_noise(), g.iter().map(|v| { let e = extra.iter().find(|e| e.0 == v.2).unwrap().1; format!("{}:{:.2}:{:.0}:{:.2}:{:.2}:{:.2}:{:.2}:{:.2}:{:.2}", v.2, v.0, v.1, e[0], e[1], e[2], e[3], e[4], e[5]) }).collect::<Vec<_>>().join(" ")); }
             if self.body.is_some() { break; }
-            let mut wait = 1.05;
+            let mut wait = self.rx.step;
             if !g.is_empty() && g[0].0 > 10.0 && (g.len() < 2 || g[1].0 < 5.0) {
                 // no doubt about the size, twice running: stop trying others, and don't look again until there could be enough
                 self.sure = if self.sure > 0 && self.top == g[0].2 { self.sure + 1 } else { 1 }; self.top = g[0].2;
                 if self.sure > 1 { self.sizes = vec![self.top]; wait = f64::max(wait, 0.8 * 0.7 * (8 * self.top + 24) as f64 / g[0].1); }
             }
-            if self.sizes.len() == 1 && !g.is_empty() && g[0].1 > 2.0 * (8 * self.top + 24) as f64 { self.sizes = SIZES.to_vec(); self.sure = 0; wait = 1.05; } // it should have come by now: perhaps another size after all
-            self.t = f64::max(t * wait, t + 0.05);
+            if self.sizes.len() == 1 && !g.is_empty() && g[0].1 > 2.0 * (8 * self.top + 24) as f64 { self.sizes = SIZES.to_vec(); self.sure = 0; wait = self.rx.step; } // it should have come by now: perhaps another size after all
+            self.t = f64::max(t * wait, t + self.rx.step - 1.0);
             if t >= 8.0 && self.sure8.is_none() { self.sure8 = Some(self.sure() || was); self.judge(); }
             if let Some(r) = runs { if !self.dead { self.still_there(r, t); } }
         }

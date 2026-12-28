@@ -14,20 +14,20 @@ pub const USAGE: &str = "usage: RADIO-PROGRAM | fountain live --rate HZ [--forma
   --lean: the cheaper search, for small computers. --quiet: no line about the load every ten seconds.
   example: airspyhf_rx -f 14.1 -a 192000 -r - | fountain live --rate 192000 --centre 14100000 --lean";
 
-struct Args { rate: usize, format: String, centre: f64, lo: Option<f64>, hi: Option<f64>, lean: bool, threads: usize, files: PathBuf, plain: bool, quiet: bool }
+struct Args { rate: usize, format: String, centre: f64, lo: Option<f64>, hi: Option<f64>, lean: bool, threads: usize, files: PathBuf, plain: bool, quiet: bool, pad: rx::pad::Pad }
 
 fn args(a: &[String]) -> Result<Args, String> {
     let files = std::env::var("FOUNTAIN_FILES").map(PathBuf::from).unwrap_or_else(|_| {
         let near = PathBuf::from("explore/squeeze"); if near.join("model.bin").exists() { near } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../explore/squeeze") }
     });
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
-    let mut o = Args { rate: 0, format: "s16".into(), centre: 0.0, lo: None, hi: None, lean: false, threads, files, plain: false, quiet: false }; let mut it = a.iter();
+    let mut o = Args { rate: 0, format: "s16".into(), centre: 0.0, lo: None, hi: None, lean: false, threads, files, plain: false, quiet: false, pad: rx::pad::Pad::default() }; let mut it = a.iter();
     while let Some(w) = it.next() {
         let mut next = || it.next().cloned().ok_or(format!("{w} needs something after it")); let number = |s: String| s.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(format!("{s} is not a number"));
         match w.as_str() {
             "--rate" => o.rate = number(next()?)? as usize, "--format" => o.format = next()?, "--centre" | "--center" => o.centre = number(next()?)?,
             "--lo" => o.lo = Some(number(next()?)?), "--hi" => o.hi = Some(number(next()?)?), "--threads" => o.threads = (number(next()?)? as usize).max(1), "--files" => o.files = next()?.into(),
-            "--lean" => o.lean = true, "--plain" => o.plain = true, "--quiet" => o.quiet = true,
+            "--lean" => o.lean = true, "--plain" => o.plain = true, "--quiet" => o.quiet = true, "--pad" => o.pad = next()?.parse()?,
             _ => return Err(USAGE.into()),
         }
     }
@@ -63,7 +63,7 @@ fn run(a: &[String]) -> Result<(), String> {
     // the receiver wants a multiple of 3,200 samples a second
     let to = o.rate.div_ceil(3200) * 3200; let mut stretch = (to != o.rate).then(|| Stretch::new(o.rate, to)); let half = o.rate as f64 / 2.0;
     let (lo, hi) = (o.lo.unwrap_or(-0.9 * half).max(-half), o.hi.unwrap_or(0.9 * half).min(half)); if hi - lo < 1600.0 { return Err("--lo and --hi leave nothing to watch".into()); }
-    let mut r = rx::whole::Whole::new(to as f64, lo, hi, o.lean, o.threads); r.patient = false;
+    let mut r = rx::whole::Whole::new(to as f64, lo, hi, o.lean, o.threads); r.patient = false; r.pad = o.pad;
     let per = match o.format.as_str() { "s16" => 4, "f32" => 8, _ => 2 }; let chunk = (o.rate / 20).max(1);
     let mut b = vec![0u8; chunk * per]; let (mut x, mut y) = (vec![], vec![]); let mut input = std::io::stdin().lock();
     let (mut shown, mut secs, mut busy, mut mark, mut waited) = (0usize, 0f64, 0f64, 0f64, 0f64); let began = Instant::now();

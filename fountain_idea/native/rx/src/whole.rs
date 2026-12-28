@@ -2,6 +2,7 @@
 //! The search and the second looks run where push is called; reading the signals found is done by worker threads.
 use crate::band::{Band, CH_RATE};
 use crate::confirm::{Confirm, Found, Watch};
+use crate::pad::Pad;
 use crate::pool::{Pool, Slot};
 use crate::search::{Hit, Search};
 use crate::track::{band_filter, feed, mixed, Track};
@@ -14,7 +15,7 @@ pub struct Heard {
     pub t: f64, pub f: f64,           // when the signal began (seconds into the input) and where (Hz from the middle)
     pub block: Option<Vec<u8>>,       // as sent, still masked and padded; None: found but never read
     pub size: usize, pub air: f64,    // block size; seconds of signal it took
-    pub seen: f64, pub over: f32, pub tries: usize, pub full: usize, pub cpu: f64,
+    pub seen: f64, pub over: f32, pub tries: usize, pub full: usize, pub cpu: f64, pub checks: usize, pub passes: usize,
 }
 
 /// A signal being read, as the search side sees it.
@@ -26,6 +27,7 @@ pub struct Whole {
     failed: Vec<(f64, usize, usize, f32)>,  // places a second look turned down: Hz, channel sample, half-seconds it had to go on, how strong the search's find was
     pub heard: Vec<Heard>, pub looks: usize, pub clock: [f64; 4],
     pub patient: bool, // see Track::patient; true unless the input arrives live
+    pub pad: Pad, pub loose: u8, pub thrifty: bool, // see Receiver
 }
 
 impl Whole {
@@ -38,7 +40,7 @@ impl Whole {
     /// As new, the search spread over `lanes` threads.
     pub fn with(fs: f64, lo: f64, hi: f64, lean: bool, threads: usize, lanes: usize) -> Whole {
         let band = Band::new(fs, lo, hi, 10.5); let search = Search::spread(&band, lean, lanes); let confirm = Confirm::new(); let pool = Pool::new(threads, confirm.runs.clone());
-        Whole { band, search, confirm, pool, live: vec![], hits: vec![], watches: vec![], ghosts: vec![], failed: vec![], heard: vec![], looks: 0, clock: [0.0; 4], patient: true }
+        Whole { band, search, confirm, pool, live: vec![], hits: vec![], watches: vec![], ghosts: vec![], failed: vec![], heard: vec![], looks: 0, clock: [0.0; 4], patient: true, pad: Pad::default(), loose: crate::pad::START, thrifty: true }
     }
 
     fn near(&self, f: f64, k: usize) -> bool {
@@ -50,7 +52,7 @@ impl Whole {
     fn take_up(&mut self, found: &Found, w: Watch) {
         let f = self.band.freq[found.chan] + found.df; let k = found.start.round() as usize;
         if self.near(f, k) { return; }
-        let mut track = Track::new(found, (self.band.count - w.k0) as f64 / CH_RATE); track.patient = self.patient;
+        let mut track = Track::new(found, (self.band.count - w.k0) as f64 / CH_RATE); track.patient = self.patient; track.rx.pad = self.pad; track.rx.loose = self.loose; track.rx.thrifty = self.thrifty;
         let slot = self.pool.slot(track);
         self.live.push(Live { chan: found.chan, df: found.df, start: k, slot, taps: mixed(&band_filter(), found.df), fed: 0, watch: Some(w), buf: vec![] });
     }
@@ -107,12 +109,18 @@ impl Whole {
             let l = self.live.swap_remove(i); let t = l.slot.track.lock().unwrap(); let f = self.band.freq[l.chan] + l.df;
             let until = l.start + if t.body.is_some() { (model(t.size).seconds * CH_RATE) as usize } else { 0 };
             self.ghosts.push((f, l.start, until.max(now)));
-            self.heard.push(Heard { t: self.band.time(l.start as f64), f, block: t.body.clone(), size: t.size, air: t.air.max(t.noticed), seen: t.noticed, over: t.over, tries: t.tries, full: t.full, cpu: t.cpu });
+            self.heard.push(Heard { t: self.band.time(l.start as f64), f, block: t.body.clone(), size: t.size, air: t.air.max(t.noticed), seen: t.noticed, over: t.over, tries: t.tries, full: t.full, cpu: t.cpu, checks: t.rx.checks, passes: t.rx.passes });
         }
     }
 
     /// Wait for the workers to do all they can with what has arrived (at the end of a recording), and take their results.
     pub fn settle(&mut self) { self.pool.settle(); self.collect(); }
+
+    /// Over all signals taken up, finished or not: [full tries, checksums looked at, checksums that fitted].
+    pub fn counts(&self) -> [usize; 3] {
+        let mut c = [0; 3]; for h in &self.heard { c[0] += h.full; c[1] += h.checks; c[2] += h.passes; }
+        for l in &self.live { let t = l.slot.track.lock().unwrap(); c[0] += t.full; c[1] += t.rx.checks; c[2] += t.rx.passes; } c
+    }
 
     /// Seconds the workers have spent reading signals so far (those finished).
     pub fn reading(&self) -> f64 { self.heard.iter().map(|h| h.cpu).sum::<f64>() + self.live.iter().map(|l| l.slot.track.lock().unwrap().cpu).sum::<f64>() }

@@ -2106,3 +2106,165 @@ Why: the text of a receiver that had missed a message came out as nonsense with 
 Checked: all Rust tests, with a new one that reads blocks last to first and one alone; 147 texts give the same block in Rust and Python; talk.py at 0 and 6 dB read 348 of 348.
 
 refs: native/app/src/text.rs:pack, unpack, every_block_alone; explore/talk.py:one; explore/squeeze/pred.py:Model
+
+<!-- dnote:entry 2026-12-28.00047143
+timestamp: 2026-12-27T19:00:47-05:00
+marker: finding
+parent_commit: "66effc8"
+headline: "Airtime by message length: flat to 100 characters, then about 1 s per 100 at -6 dB; splitting below 500 characters costs airtime"
+-->
+## 2026-12-28.00047143 · [finding] · Airtime by message length: flat to 100 characters, then about 1 s per 100 at -6 dB; splitting below 500 characters costs airtime · 66effc8
+
+Seconds of signal until a message is read, by its length: flat near the finder's half second up to about 100 characters, then growing in step with length, about 1 s per 100 characters at -6 dB.
+
+Everyday English (chat lines of test.json joined), each message compressed by itself, blind receiver, measured paths, 27 recordings. Mean seconds on air at -12/-6/0/6 dB:
+
+| chars | n | packet, bytes | seconds |
+|---|---|---|---|
+| 20 | 36 | 9 | 3.1 / 1.3 / 0.7 / 0.6 |
+| 50 | 36 | 17 | 2.8 / 1.3 / 0.8 / 0.7 |
+| 100 | 36 | 31 | 3.5 / 1.6 / 0.8 / 0.7 |
+| 200 | 30 | 66 | 5.8 / 2.7 / 1.4 / 1.1 |
+| 500 | 18 | 156 | 10.3 / 4.4 / 2.7 / 2.2 |
+| 1,000 | 12 | 299 | 22.1 / 8.8 / 5.3 / 4.4 |
+| 2,000 | 8 | 608 | 46.5 / 20.1 / 12.3 / 9.5 |
+
+- Lost 5 of 176 at -12 dB, 1 at -6 dB, none above; none wrong. At 100 characters and -6 dB half are read within 1.0 s, 90% within 2.5 s.
+- Data bits sent over the packet's own bits: 500 characters 5.6/2.4/1.5/1.2 times, 20 characters 23/9.8/5.1/4.2.
+- Splitting 2,000 characters into separate 500-character messages costs no more airtime (18 against 20 s at -6 dB, within noise); into 100-character ones 31 s. Each piece counted as a fresh transmission. Compression loses little: 2.0 bits a character at 2,000, 2.1 at 500, 2.2 at 100, 2.6 at 20.
+- Padding is 12-18% of a packet, 23% at 20 characters.
+
+Why shorter packets do not help: the stream already weighs every symbol by how well it was heard, so a fade costs time, not a packet.
+
+refs: explore/talk.py:one; the sweep script is outside git (scratchpad sweep.py)
+
+<!-- dnote:entry 2026-12-28.00047544
+timestamp: 2026-12-27T19:00:47-05:00
+marker: finding
+parent_commit: "66effc8"
+headline: "Padding treated as known bits saves about 6% airtime on contacts and 4% on pages; the decoder can find the padding itself"
+-->
+## 2026-12-28.00047544 · [finding] · Padding treated as known bits saves about 6% airtime on contacts and 4% on pages; the decoder can find the padding itself · 66effc8
+
+Telling the decoder that padding bits are known saves about 6% of airtime on contacts and 4% on pages, with nothing changed on the air. The decoder can estimate where the padding starts as well as if told. Not in the repo yet.
+
+Rust receiver, the 236 corpus signals, each against itself, tries 1% apart, whole-band (track) mode. Change in seconds of signal at -12/-6/0/6 dB:
+
+| | told the end | estimated | fixed lean |
+|---|---|---|---|
+| contacts, 53 each | -6.5/-4.6/-5.6/-7.0 | -6.5/-5.1/-5.3/-6.7 | -4.1/-3.7/-4.3/-5.9 |
+| pages, 6 each | -6.1/-2.5/-1.1/-0.2 | -5.4/-2.5/-1.0/-0.3 | -2.6/-0.9/-0.1/-0.1 |
+
+- Padding was 16.4% of contact bytes and 9.3% of page bytes. The gain falls short of that because padding bits are still sent: on strong signals the stream is mostly the packet's own bits, so known ones are nearly pure waste.
+- Contacts: 5 of 212 cases give about half the gain, the median case gains nothing, and without the five it is 3.4%. One case got slower, 0.84 to 1.47 s, untraced.
+- No failures or wrong reads. Not checked: false reads on empty band, whole-band runs, computing (roughly 4% more).
+- Method: a prior on the message bits before the turbo decoder; the end of the text is scored from the soft bits and refreshed each round. Kept out of the size test.
+- Reasoned, not tried: forcing a minimum of padding cannot pay, since a known bit still costs its airtime; padding in front gains nothing, since bits are shuffled before sending.
+
+Claude recommends adopting the estimate and keeping 16 sizes; Rob asked for fuller measurement first.
+
+refs: outside git: scratchpad padfec/padding.patch, report.md; worktree .claude/worktrees/agent-afd42aa28756af378 (on 66effc8); native/rx/src/recv.rs:attempt
+
+<!-- dnote:entry 2026-12-28.00047928
+timestamp: 2026-12-27T19:00:47-05:00
+marker: finding
+parent_commit: "66effc8"
+headline: "31 packet sizes against 16: 7% less airtime on long messages at any level, none on short, 16-20% more decoding"
+-->
+## 2026-12-28.00047928 · [finding] · 31 packet sizes against 16: 7% less airtime on long messages at any level, none on short, 16-20% more decoding · 66effc8
+
+Doubling the packet sizes from 16 to 31 saves about 7% of airtime on messages of 500 characters and more, at every signal level, and nothing on short ones. It costs 16-20% more decoding and changes the format.
+
+Python simulator, same messages, recordings and seeds as the 16-size runs. Sizes added halfway between the old ones (10, 14, 20, 28, ... 1280).
+
+| chars | padding, % of packet | airtime |
+|---|---|---|
+| 20 | 24 to 22 | -0.2% |
+| 50 | 11 to 5 | -0.1% |
+| 100 | 11 to 5 | -1.7% |
+| 200 | 14 to 8 | -4.3% |
+| 500 | 14 to 9 | -6.8% |
+| 1,000 | 14 to 8 | -7.4% |
+| 2,000 | 15 to 10 | -8.2% |
+
+- Sweep overall -5.5% (se 1.0) on 704 messages; -5.2/-5.6/-5.7/-6.6% at -12/-6/0/6 dB. Practice contacts -2.8% (se 0.5) on 696.
+- Lost 6 to 5 (sweep) and 5 to 4 (contacts); none wrong.
+- Receiver: the size test's computing doubles, and the first full try is at a wrong size 301 times of 704 against 263. Computing times are rough, the machine was busy.
+- Short messages gain nothing because the finder's half second sets their airtime.
+- Not checked: simulated paths, false alarms on empty band, the Rust receiver.
+
+refs: outside git: scratchpad sizes32/report.md; explore/talk.py:SIZES, hear
+
+<!-- dnote:entry 2026-12-28.05901045
+timestamp: 2026-12-27T20:38:21-05:00
+marker: finding
+parent_commit: "66effc8"
+headline: "Padding estimate, full measurement: 4-5% less airtime in the live whole-band receiver, no wrong reads, 4 more signals read"
+supersedes: ["2026-12-28.00047544"]
+-->
+## 2026-12-28.05901045 · [finding] · Padding estimate, full measurement: 4-5% less airtime in the live whole-band receiver, no wrong reads, 4 more signals read · 66effc8
+
+The decoder's estimate of where padding starts, measured on fresh signals in the whole-band receiver: 4.2% less airtime overall, 5.4% when the start-of-try gate counts only unknown bits. No wrong reads, none lost. Replaces the first test's figures.
+
+Whole-band, real padded text, each message compressed by itself: 58 recordings of 120 s at 48 kHz, 1,136 signals. Change in total seconds of signal [95%, resampling messages], better/same/worse:
+
+| group | n | estimate | with the gate |
+|---|---|---|---|
+| contacts | 696 | -2.9 [-4.0,-1.8] 132/525/7 | -3.8 [-5.6,-2.4] |
+| 100 chars | 160 | -1.2 [-1.9,-0.6] 32/123/0 | -1.2 |
+| 200 | 160 | -4.0 [-6.4,-2.4] 63/93/1 | -5.7 |
+| 500 | 120 | -9.0 [-12.0,-5.9] 65/49/2 | -10.7 |
+| all | 1,136 | -4.2 [-5.4,-3.2] 292/790/10 | -5.4 [-6.7,-4.1] |
+
+- By level, all groups: -5.6/-3.8/-2.4/-2.1% at -12/-6/0/6 dB.
+- Place given (corpus --track, 1,312 signals): all -5.9 [-7.4,-4.5], with the gate -6.5; 1,000 chars -7.4, 2,000 -9.1, pages -5.4. By padding share: none +0.3, up to 10% -3.0, 10-20% -6.5, over 20% -11.3.
+- Read 1,092 without and 1,096 with. No checksum fitted wrongly in about 150,000 looked at. 416 signals without padding: 395 read either way. 27 empty-band recordings: nothing read, but only 44 checksums looked at.
+- Worst slowdowns whole-band: 2.21 to 3.26 s and 1.55 to 1.98 s; the rest 0.2 s or less.
+- Reading CPU about 10% lower (93.5 to 83.7 s); rough, the machine was busy.
+
+Outside git, may be lost: the test sets (scratchpad corpus2, wide2, empty), their scripts (corpus2_tools) and the full tables (padfinal/report.md).
+
+refs: native/rx/src/pad.rs; _dnote_/references/native.md
+
+<!-- dnote:entry 2026-12-28.05901463
+timestamp: 2026-12-27T20:38:21-05:00
+marker: finding
+parent_commit: "66effc8"
+headline: "Short messages gain little from the padding estimate live: most are read the moment the search is sure; the slow case was the give-up rule"
+-->
+## 2026-12-28.05901463 · [finding] · Short messages gain little from the padding estimate live: most are read the moment the search is sure; the slow case was the give-up rule · 66effc8
+
+Why the padding estimate gains less on short messages in live use, and what the odd cases of the first test were.
+
+- In the whole-band receiver 61% of contact messages are read within 0.05 s of the search being sure of them, so they cannot get faster. 100-character messages 69%, 200 13%, 500 none. The search is sure 1.78 s after a contact message starts on average (3.6 s at -12 dB, 0.75 s at 6 dB).
+- The one slowed case (0.84 to 1.47 s) was the give-up rule, not the prior: a try reached 0.925 sureness, dipped to 0.806 and was dropped, and the size test then ranked the right size low. With giving up off it reads at 0.79 s.
+- The big gainers are real: 25-31% padding in 24-96 byte blocks. Without the prior the receiver fails try after try, and is still 21-60% later with tries 1% apart.
+- The gate that binds is the start of a full try (bits heard at least 0.75 of the block). Counting only the bits the prior does not supply is `--loose 4`. The other gates add nothing consistent.
+- Never giving a try up (`--eager`) gives the estimate -8.3% on track contacts, against -1.2% without the prior, at more than twice the checksums looked at. So the give-up rule still costs something; no principled fix was found.
+- Reading CPU per second of signal is about the same; totals fall because signals finish sooner.
+
+refs: native/rx/src/recv.rs:attempt, first, need; native/rx/src/track.rs:advance; native/rx/src/pad.rs
+
+<!-- dnote:entry 2026-12-28.05901853
+timestamp: 2026-12-27T20:38:21-05:00
+marker: decision
+parent_commit: "66effc8"
+headline: "Padding estimate adopted in the Rust receiver, on by default; packet sizes stay at 16"
+-->
+## 2026-12-28.05901853 · [decision] · Padding estimate adopted in the Rust receiver, on by default; packet sizes stay at 16 · 66effc8
+
+The Rust receiver now estimates where a block's padding starts and treats the padding bits as known. It is on by default, with the start-of-try gate counting only unknown bits. Packet sizes stay at 16. Rob's decision, after the full measurement in 2026-12-28.05901045.
+
+Why: about 4-5% less airtime in live use, most of it on weak signals and longer messages, with nothing changed on the air, no wrong reads and slightly less computing.
+
+Rejected:
+- 31 packet sizes: 7% on long messages only, a format change, 16-20% more decoding (2026-12-28.00047928).
+- Forcing a minimum of padding: a known bit still costs its airtime, so it cannot pay. Reasoned, not tried.
+- The fixed lean without an estimate: about two thirds of the gain on contacts, under half on pages, and 2% worse on blocks without padding.
+
+Notes:
+- `--pad off` gives the old behaviour, and `corpus --python` keeps it off. The told-the-end and check kinds stay in for measuring.
+- The Python receiver is unchanged; the Rust one is now ahead of it here.
+- Checked after adopting: all Rust tests; the default build equals the measured runs case by case on 121 signals, and `--pad off` equals the old program.
+
+refs: native/rx/src/pad.rs; native/rx/src/recv.rs:attempt; _dnote_/references/native.md

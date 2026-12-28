@@ -15,7 +15,7 @@ A cargo workspace. Std-only apart from `rustfft`, `num-complex`, `sha2`, and `se
 
 ## The receiver's modules (`native/rx/src/`)
 
-- `recv.rs`, `phase.rs`, `path.rs`, `turbo.rs`, `dsp.rs`: the decoder for one signal. Port of `cpm.py` / `gmsk.py` (tune, listen, fit_path, search, believed, turbo, loud, begin, attempt) and `talk.py` (fits, worth). Three switches on `Receiver` are not in the Python: `honest` (soft bits scaled by a self-check before decoding), `thrifty` (a full try given up early), `piecewise` (first look over the last few seconds only; off).
+- `recv.rs`, `phase.rs`, `path.rs`, `turbo.rs`, `dsp.rs`: the decoder for one signal. Port of `cpm.py` / `gmsk.py` (tune, listen, fit_path, search, believed, turbo, loud, begin, attempt) and `talk.py` (fits, worth). Four switches on `Receiver` are not in the Python: `honest` (soft bits scaled by a self-check before decoding), `thrifty` (a full try given up early), `piecewise` (first look over the last few seconds only; off), `pad` (padding bits treated as known; on, see below).
 - `told.rs`: the yardstick: place and size given, as `talk.told`.
 - `band.rs`: the input split into channels 1.6 kHz apart at 3,200 samples/s, the last 10.5 s kept. Everything else reads these, so cost follows the width watched, not the input rate.
 - `search.rs`, `lanes.rs`: first look. Per channel and time step, one FFT of (frame x known-run pattern) gives the fit at every frequency step; any 44 Hz bin over 8 times the channel's median is cut down first; fits are kept as bytes and added over run positions for windows of .5, 1, 2, 4, 8 s. `lean`: half the time and frequency steps. `Search::spread` shares the channels among threads. `lanes.rs`: eight channels side by side in processor registers, with a plain fallback.
@@ -30,7 +30,7 @@ Settings chosen by eye on real recordings: the 8x cap in `search.rs`; `SURE` 1.5
 
 | Command | What it does |
 |---|---|
-| `corpus DIR [--track [--whole] [--piecewise]] [--python] [--what contact\|page] [--jobs N] [--each] [--exact]` | The decoder on the corpus signals, beside the Python results. Plain: place and size given. `--track`: as the whole-band receiver reads a found signal, size not given. `--python`: decode exactly as the Python does |
+| `corpus DIR [--track [--whole] [--piecewise]] [--python] [--what contact\|page] [--jobs N] [--each] [--exact]` | The decoder on the corpus signals, beside the Python results. Plain: place and size given. `--track`: as the whole-band receiver reads a found signal, size not given. `--python`: decode exactly as the Python does. Also takes the padding switches below, and prints full tries, checksums looked at and passed per case |
 | `find FILE.wav [--lean] [--threads N] [--each] [--missed] [--dump FILE]` | First look only; `--dump` writes every raw hit |
 | `rx FILE.wav [--lean] [--threads N] [--live] [--each]` | Whole band; with `FILE.json` beside it, scored against what was put in. `--live`: no faster than the clock |
 | `say "TEXT" -o FILE.wav`, `hear FILE.wav` | Text to signal and back (`text.rs`) |
@@ -81,3 +81,17 @@ docker run --rm --platform linux/arm64 --cpus 0.22 --memory 512m -v DIR:/w alpin
 Docker on an Apple-silicon Mac runs the 64-bit build directly and the 32-bit one under emulation: it checks that they work and how much memory they need, not how fast a Pi is. The last line above is the nearest thing to a Pi without one: a ready-made recording played no faster than the clock, with the container held to a share of one Mac core (`--cpus`). One Docker core ran the search at about the speed of one Mac core. Use `rx` on a file for this, not `bench`, which makes its band inside the same share. The container sees one core, so one search thread and one reading thread run. On a Pi: `./fountain bench`, then `./fountain bench --lean`, then `--live` added to whichever says yes. Windows has not been linked from the Mac.
 
 To time something on a slow core of the Mac: `taskpolicy -b COMMAND` (background priority, small cores only). To profile: `/usr/bin/sample PID 5 -file OUT` by its full path.
+
+## Padding as known bits (`rx/src/pad.rs`)
+
+A block's padding is zero bytes under a known mask, so its bits are known to a receiver that knows where the text ends. The decoder estimates that end from the soft bits as it decodes and leans the bits after it toward their known values (`Pad::Guess`); the start-of-try gate counts only the bits this does not supply (`pad::START`). Both are the default. The size test never sees it. Nothing changes on the air.
+
+| Switch | On | What |
+|---|---|---|
+| `--pad off\|guess\|lean` | corpus, rx, hear, live, bench | `off`: as before the change. `lean`: a fixed lean by position, no estimate |
+| `--pad oracle\|all\|wrong` | corpus | The true end given (the ceiling); every bit given; padding given wrongly (two checks) |
+| `--loose N` | corpus, rx | Which gates count only unknown bits: 1 earliest try, 2 bits heard before a full try, 4 the same inside it (default), 8 progress. `--loose 0`: none |
+| `--step 1.01` | corpus | Tries 1% apart instead of 5%, for finer measuring |
+| `--eager` | corpus, rx | Never give a full try up early |
+
+`rx` ends with one `TOTAL` line: signals taken up, read, given up, unfinished, full tries, checksums looked at and passed, reading CPU.

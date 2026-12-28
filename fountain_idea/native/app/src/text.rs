@@ -121,12 +121,12 @@ pub fn write_wav(path: &str, rate: usize, x: &[C32]) -> std::io::Result<()> {
 pub struct Message { pub t: f64, pub f: f64, pub size: usize, pub air: f64, pub text: Result<String, Trouble> }
 
 /// Everything of ours in a recording, in order of starting. m: the compressor from `fresh`.
-pub fn hear(path: &str, m: &Model, lean: bool, threads: usize) -> std::io::Result<Vec<Message>> {
+pub fn hear(path: &str, m: &Model, lean: bool, threads: usize, pad: rx::pad::Pad) -> std::io::Result<Vec<Message>> {
     let mut w = Wav::open(path)?; let from = w.rate as usize;
     if from == 0 { return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "no sample rate in the file")); }
     // the receiver wants a multiple of 3,200 samples a second
     let to = from.div_ceil(3200) * 3200; let mut stretch = (to != from).then(|| Stretch::new(from, to)); let half = from as f64 / 2.0;
-    let mut r = rx::whole::Whole::new(to as f64, -half, half, lean, threads); let (mut x, mut y) = (vec![], vec![]);
+    let mut r = rx::whole::Whole::new(to as f64, -half, half, lean, threads); r.pad = pad; let (mut x, mut y) = (vec![], vec![]);
     loop {
         w.read(&mut x, (from / 20).max(1))?; if x.is_empty() { break; }
         match &mut stretch { Some(s) => { y.clear(); s.push(&x, &mut y); r.push(&y); } None => r.push(&x) }
@@ -149,20 +149,20 @@ pub const USAGE: &str = "usage: fountain say \"TEXT\" -o FILE.wav [--freq HZ] [-
        fountain hear FILE.wav [--files DIR] [--plain] [--lean] [--threads N]
   --files: where the compressor's model.bin and qso.txt are (or set FOUNTAIN_FILES). --plain: do without qso.txt; the other end must too. --show: print the block, as sent, in hex (-o may then be left out).";
 
-struct Args { words: Vec<String>, out: Option<String>, freq: f64, rate: usize, files: PathBuf, plain: bool, show: bool, lean: bool, threads: usize }
+struct Args { words: Vec<String>, out: Option<String>, freq: f64, rate: usize, files: PathBuf, plain: bool, show: bool, lean: bool, threads: usize, pad: rx::pad::Pad }
 
 fn args(a: &[String]) -> Result<Args, String> {
     let files = std::env::var("FOUNTAIN_FILES").map(PathBuf::from).unwrap_or_else(|_| {
         let near = PathBuf::from("explore/squeeze"); if near.join("model.bin").exists() { near } else { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../explore/squeeze") }
     });
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1));
-    let mut o = Args { words: vec![], out: None, freq: 0.0, rate: 8000, files, plain: false, show: false, lean: false, threads }; let mut it = a.iter();
+    let mut o = Args { words: vec![], out: None, freq: 0.0, rate: 8000, files, plain: false, show: false, lean: false, threads, pad: rx::pad::Pad::default() }; let mut it = a.iter();
     while let Some(w) = it.next() {
         let mut next = || it.next().cloned().ok_or(format!("{w} needs something after it")); let number = |s: String| s.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(format!("{s} is not a number"));
         match w.as_str() {
             "-o" => o.out = Some(next()?), "--files" => o.files = next()?.into(),
             "--freq" => o.freq = number(next()?)?, "--rate" => o.rate = number(next()?)? as usize, "--threads" => o.threads = number(next()?)? as usize,
-            "--plain" => o.plain = true, "--show" => o.show = true, "--lean" => o.lean = true,
+            "--plain" => o.plain = true, "--show" => o.show = true, "--lean" => o.lean = true, "--pad" => o.pad = next()?.parse()?,
             s if s.starts_with("--") => return Err(format!("{s} is not an option (to send a text that starts so, put a space in front)")),
             _ => o.words.push(w.clone()),
         }
@@ -187,7 +187,7 @@ fn try_say(a: &[String]) -> Result<(), String> {
 }
 
 fn try_hear(a: &[String]) -> Result<(), String> {
-    let o = args(a)?; let path = &o.words[0]; let got = hear(path, &start(&o)?, o.lean, o.threads).map_err(|e| format!("{path}: {e}"))?;
+    let o = args(a)?; let path = &o.words[0]; let got = hear(path, &start(&o)?, o.lean, o.threads, o.pad).map_err(|e| format!("{path}: {e}"))?;
     if got.is_empty() { println!("nothing of ours read"); }
     for m in got {
         print!("{:.2} s  {:+.1} Hz  block of {} bytes  read after {:.1} s: ", m.t, m.f, m.size, m.air);
@@ -275,7 +275,7 @@ mod tests {
     fn no_noise_no_copies() {
         let m = begin(); let path = std::env::temp_dir().join(format!("fountain_clean_{}.wav", std::process::id())); let path = path.to_str().unwrap();
         write_wav(path, 48000, &signal(&pack(&m, "CQ de QQ0AAA").unwrap().block, 48000, 3000.0, 1.5, 1.5)).unwrap();
-        let got = hear(path, &m, false, 2).unwrap(); std::fs::remove_file(path).unwrap(); assert_eq!(got.len(), 1); assert!((got[0].f - 3000.0).abs() < 3.0);
+        let got = hear(path, &m, false, 2, rx::pad::Pad::default()).unwrap(); std::fs::remove_file(path).unwrap(); assert_eq!(got.len(), 1); assert!((got[0].f - 3000.0).abs() < 3.0);
     }
 
     /// Two messages through files and the whole receiver, a little noise added.
@@ -287,7 +287,7 @@ mod tests {
             let mut r = 1u64; let mut u = || { r = r.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (r >> 33) as f32 / (1u64 << 31) as f32 - 0.5 };
             for v in x.iter_mut() { *v = *v * 0.5 + Complex::new(u(), u()) * 0.5; }
             let path = std::env::temp_dir().join(format!("fountain_text_{}_{rate}.wav", std::process::id())); let path = path.to_str().unwrap();
-            write_wav(path, rate, &x).unwrap(); let got = hear(path, &a, false, 2).unwrap(); std::fs::remove_file(path).unwrap();
+            write_wav(path, rate, &x).unwrap(); let got = hear(path, &a, false, 2, rx::pad::Pad::default()).unwrap(); std::fs::remove_file(path).unwrap();
             assert_eq!(got.iter().map(|m| m.text.as_deref().unwrap()).collect::<Vec<_>>(), texts); assert!((got[0].t - 1.5).abs() < 0.01 && (got[0].f - freq).abs() < 3.0, "{} {}", got[0].t, got[0].f);
         }
     }
