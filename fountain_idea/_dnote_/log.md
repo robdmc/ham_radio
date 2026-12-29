@@ -3201,3 +3201,113 @@ What following the curve gives, as the share of symbols whose likeliest phase is
 - Path known, white noise, no echoes, no help from the decoder; 1,500 random symbols, so about +-2 points.
 
 refs: explain/modulation/index.html:reader, explain/modulation/index.html:scores, explore/cpm.py:search, 2026-12-29.10198977
+
+<!-- dnote:entry 2026-12-29.61365838
+timestamp: 2026-12-29T12:02:45-05:00
+marker: finding
+parent_commit: "3320bc3"
+headline: "Front filter costs 0.005 dB and three samples a symbol lose nothing; no gain from more samples or a matched front filter"
+-->
+## 2026-12-29.61365838 · [finding] · Front filter costs 0.005 dB and three samples a symbol lose nothing; no gain from more samples or a matched front filter · 3320bc3
+
+The receiver's front filter and its three samples a symbol leave nothing to gain. The filter (241 taps on the 8 kHz audio, then every 10th sample kept) keeps 99.89% of the signal's power, and reading the filtered signal against unfiltered candidate curves costs 0.005 dB.
+
+Why asked: would more samples a symbol, or a filter matched to the glide shapes, read better in noise? Neither can. 800 samples a second span 800 Hz and the signal is under 500 Hz wide, so samples in between can be computed from those kept, noise included; and comparing against the 512 curves already is a bank of matched filters.
+
+Measured 2026-12-29 on 20,000 random symbols:
+
+| from centre | filter | signal power beyond |
+|---|---|---|
+| +-230 Hz | -0.03 dB | -31.9 dB |
+| +-250 | -0.6 | -34.5 |
+| +-285 | -6.0 | -37.1 |
+| +-340 | -51 | -40.2 |
+| +-400 | -75 | -43.8 |
+
+- It is tight around the signal, so a station in the 250-400 Hz skirt is already kept out.
+- Noise passed: 543.6 Hz in all, against 800 samples a second. Neighbouring noise samples are alike (0.39 one apart, -0.20 two apart); what that does to the reader is the next entry.
+- Two samples a symbol would span 533 Hz and clip the skirts. Not run.
+
+The script (front.py) was in the scratch folder, not in git.
+refs: explore/cpm.py:Cpm.front, explore/cpm.py:table, native/rx/src/told.rs, native/rx/src/dsp.rs:firwin
+
+<!-- dnote:entry 2026-12-29.61377468
+timestamp: 2026-12-29T12:02:57-05:00
+marker: finding
+parent_commit: "3320bc3"
+headline: "Reader is 1.47x too sure because its noise samples are alike; fixing it saves 2-4% airtime at -12 dB only, and costs 1-4% above -6 dB with today's give-up rules"
+-->
+## 2026-12-29.61377468 · [finding] · Reader is 1.47x too sure because its noise samples are alike; fixing it saves 2-4% airtime at -12 dB only, and costs 1-4% above -6 dB with today's give-up rules · 3320bc3
+
+The reader counts each of its 800 samples a second as a fresh look, but the front filter passes only 544 Hz of noise (2026-12-29.61365838), so it overstates its evidence 800/544 = 1.47x. Dividing the search's weight by 1.47 saves 2-4% of airtime at -12 dB and nothing from -9 dB up. Dropped into today's receiver it also costs 1-4% from -6 to 0 dB; with the give-up rules off that loss is gone, so it comes from thresholds tuned to today's numbers. Not adopted.
+
+Why the gain is small: the honesty self-check (2026-12-27.75733811) already scales the soft bits the decoder sees. Its scale is 0.64-0.77 today and 0.91-0.99 with the correction, which confirms the 1.47. What is left is the weighing inside the chain.
+
+Airtime against today's reader, same audio (negative is less):
+
+| dB | rules on, steady | rules on, measured | rules off, steady | rules off, measured |
+|---|---|---|---|---|
+| -12 | -3.8% +-0.6 | -3.2% +-0.5 | -3.0% +-0.6 | -2.3% +-0.6 |
+| -9 | -0.7 +-0.4 | -1.0 +-1.3 | | |
+| -6 | +1.4 +-0.4 | +1.6 +-0.8 | +0.2 +-0.4 | -0.2 +-0.6 |
+| -3 | +0.7 +-0.4 | +3.1 +-1.1 | | |
+| 0 | +0.1 +-0.3 | +4.0 +-1.5 | -0.3 +-0.4 | +1.6 +-1.3 |
+
+- More sure (0.68x): +31 to +39% at -12 dB. Less sure by 2.2x: +30 to +65% from -9 dB up with the rules on; that is the give-up rules, not the reading.
+- 1.2x gets about two thirds of the gain at -12 dB (rules off).
+
+Method: white noise at 8 kHz, 128 bytes, Python receiver, seeds 100-159 with the rules on and 100-129 with them off; +- is one standard error of the mean log ratio. Not run: real recordings, the same correction in the path fit, retuned give-up thresholds.
+
+Scripts (sure.py, tally.py) were in the scratch folder, not in git.
+refs: explore/cpm.py:Cpm.listen, explore/cpm.py:Cpm.attempt, explore/cpm.py:search, 2026-12-29.61365838, 2026-12-27.75733811
+
+<!-- dnote:entry 2026-12-29.62495821
+timestamp: 2026-12-29T12:21:35-05:00
+marker: decision
+parent_commit: "3320bc3"
+headline: "Sidecar for commenting on HTML pages: the server adds the comment layer, comments are an append-only log beside the page, pages follow a three-level contract"
+-->
+## 2026-12-29.62495821 · [decision] · Sidecar for commenting on HTML pages: the server adds the comment layer, comments are an append-only log beside the page, pages follow a three-level contract · 3320bc3
+
+We now have a sidecar for commenting on local HTML pages: a small server serves the page and adds a right-click comment layer to it; comments are kept in an append-only `log.jsonl` beside the page with the full view the person had; an agent reads, replays, answers or edits, and marks each one. Built to be lifted out of this project into a Claude skill later.
+
+Why: Rob wanted to point at a thing in a page and type, both to ask for changes and to ask about the topic, instead of describing in the terminal where the thing is.
+
+The choices that shape it:
+- The server injects the comment layer, so any page works unchanged and the server knows the file and its version. Turned down: the page calling a helper itself.
+- Flat files, rows only ever added; a status is the latest status line. Turned down: a database, and editing rows.
+- A copy of the page per version commented on, plus the saved state, lets the exact view be drawn again. Turned down: stored screenshots.
+- A page may offer nothing (level 0), its whole state as one saveable object (level 1), and a description of what is under the pointer (level 2). A canvas page needs all three.
+- This machine only, a fresh token per run, own-origin checks: any website in the browser could otherwise plant comments an agent would act on.
+- The store ignores itself in git; the repository is public.
+
+Checked in headless Chrome and then in real use in Chrome. Not checked: Safari, Firefox. Not committed when this was written.
+
+The full record, the working flow, the gaps and what a skill would need are in the reference.
+refs: _dnote_/references/sidecar.md, sidecar/CONTRACT.md, sidecar/sidecar.py, sidecar/client.js, explain/modulation/index.html:pageContext
+
+<!-- dnote:entry 2026-12-29.62507306
+timestamp: 2026-12-29T12:21:47-05:00
+parent_commit: "3320bc3"
+headline: "Sidecar's first use: three comments on the walkthrough read, replayed, acted on and resolved; the panel now lists comments in page order"
+-->
+## 2026-12-29.62507306 · Sidecar's first use: three comments on the walkthrough read, replayed, acted on and resolved; the panel now lists comments in page order · 3320bc3
+
+The sidecar's first real use worked end to end: Rob left three comments on the walkthrough, the agent read each with its view, replayed it as a picture, acted, replied in the thread and marked it, and Rob resolved all three in the page. His verdict: the flow worked great.
+
+What was done for each (2026-12-29):
+
+| Comment | What the agent did |
+|---|---|
+| Step 1: after moving the phase the animation never runs again | Play/Pause added to step 1; Play lets go of a dragged hand, which swings back without a jump |
+| Step 2: is differing by one bit good, bad or neutral? | Answered: good, and it costs no separation; cited 2026-12-29.10198977 |
+| Step 3: A, B, C aren't clear | Named in the caption; both graphs labelled in the button colours |
+
+What it taught:
+- Looking at the replay picture before deciding was worth it every time.
+- The panel listed comments newest first and Rob read that as scrambled. It now lists them in the page's own order (a page may give a step number as `order`), then oldest first.
+- The edits to a page go in one write, so the open page reloads once; each edit was checked in a headless browser (no errors, all 23 steps still fit 1366x768).
+- Rob's follow-up questions were about storage: plain text, everything in `log.jsonl`, rows only ever added. A skill should say so up front.
+
+The walkthrough is now 23 steps (2026-12-29.53794607 says 18) and carries the hooks the sidecar reads.
+refs: _dnote_/references/sidecar.md, 2026-12-29.62495821, explain/modulation/index.html:pageContext, explain/modulation/index.html:stopped, sidecar/client.js:place

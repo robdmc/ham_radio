@@ -61,6 +61,12 @@ files:
   - path: explain/
     purpose: "step-by-step pages that explain how the modem works, and the scripts that record their data"
     see: "2026-12-29.53794607"
+  - path: sidecar/
+    purpose: "local tool for commenting on HTML pages in the browser: server, comment layer and page contract"
+    see: "2026-12-29.62495821"
+  - path: _dnote_/references/sidecar.md
+    purpose: "sidecar design record: why it is built so, the agent's flow, what was checked, notes for a skill"
+    see: "2026-12-29.62495821"
   - path: ux/notes.md
     purpose: "operator's screen: planning notes, what it asks of the protocol, open questions for Rob"
   - path: ux/scratch/
