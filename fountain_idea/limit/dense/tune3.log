@@ -10,3 +10,9 @@ dense.modems:k22 disturbed 0 dB: read 12/12, airtime 2.72 s +-0.12, 377 bit/s = 
     2.71 3.46 2.85 2.12 2.23 2.99 2.23 2.58 2.46 2.99 2.99 2.99
 dense.modems:k22 measured 6 dB: read 12/12, airtime 2.22 s +-0.16, 461 bit/s = 20% white, 22% ergodic, 22% path; peak/avg 0.91 dB; 1 s work/trial
     2.34 2.02 1.93 1.75 1.93 2.02 2.02 2.23 2.46 2.23 3.81 1.93
+dense.modems:k22 measured -6 dB: read 12/12, airtime 5.08 s +-0.36, 201 bit/s = 30% white, 34% ergodic, 36% path; peak/avg 0.91 dB; 4 s work/trial
+    4.87 4.20 5.11 3.14 4.20 7.19 7.19 4.00 5.63 4.41 5.92 5.11
+dense.modems:k22 disturbed 6 dB: read 12/12, airtime 2.08 s +-0.09, 493 bit/s = 21% white, 25% ergodic, 26% path; peak/avg 0.91 dB; 1 s work/trial
+    2.34 2.58 2.34 1.75 1.83 1.93 1.75 1.93 1.75 2.58 2.12 2.02
+dense.modems:k22 disturbed -6 dB: read 12/12, airtime 5.10 s +-0.34, 201 bit/s = 30% white, 36% ergodic, 39% path; peak/avg 0.91 dB; 4 s work/trial
+    4.00 6.85 5.11 3.81 3.81 6.85 5.37 4.87 4.20 4.64 4.87 6.85

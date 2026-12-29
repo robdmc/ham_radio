@@ -1,0 +1,4 @@
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=8 iters=400 | N 393 M 262 loop 18 (9 checks on one) rows (4, 36, 8) | built in 4.7 s
+  RESULT Es/N0 -9.0 p=8 iters=400: 40 trials, mean uses 7296 +- 48, rate 0.144, share of the limit 0.888 (mean airtime) 0.898 (50% point), worst 1.25 x limit, wrong words passing all checks 0, 3050 rounds and 8.41 s a trial
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=6 iters=400 | N 525 M 350 loop 20 (61 checks on one) rows (3, 3, 8) | built in 0.8 s
+  RESULT Es/N0 -9.0 p=6 iters=400: 40 trials, mean uses 7637 +- 60, rate 0.137, share of the limit 0.848 (mean airtime) 0.846 (50% point), worst 1.28 x limit, wrong words passing all checks 0, 3959 rounds and 2.90 s a trial

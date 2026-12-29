@@ -1,0 +1,8 @@
+Es/N0 -7.0 dB: limit 0.2412 bit per use, 4344 uses | p=8 | N 393 M 262 loop 18 (9 checks on one) rows (4, 36, 8) | built in 3.2 s
+  RESULT Es/N0 -7.0 p=8: 40 trials, mean uses 4888 +- 33, rate 0.214, share of the limit 0.889 (mean airtime) 0.898 (50% point), worst 1.23 x limit, wrong words passing all checks 0, 777 rounds and 2.14 s a trial
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=8 | N 393 M 262 loop 18 (9 checks on one) rows (4, 36, 8) | built in 3.2 s
+  RESULT Es/N0 -9.0 p=8: 40 trials, mean uses 7314 +- 47, rate 0.143, share of the limit 0.886 (mean airtime) 0.889 (50% point), worst 1.25 x limit, wrong words passing all checks 0, 792 rounds and 2.07 s a trial
+Es/N0 -4.5 dB: limit 0.3813 bit per use, 2749 uses | p=8 | N 393 M 262 loop 18 (9 checks on one) rows (4, 36, 8) | built in 2.9 s
+  RESULT Es/N0 -4.5 p=8: 40 trials, mean uses 2971 +- 18, rate 0.353, share of the limit 0.925 (mean airtime) 0.926 (50% point), worst 1.20 x limit, wrong words passing all checks 0, 578 rounds and 1.51 s a trial
+Es/N0 -11.0 dB: limit 0.1063 bit per use, 9858 uses | p=8 | N 393 M 262 loop 18 (9 checks on one) rows (4, 36, 8) | built in 2.8 s
+  RESULT Es/N0 -11.0 p=8: 40 trials, mean uses 11243 +- 74, rate 0.093, share of the limit 0.877 (mean airtime) 0.880 (50% point), worst 1.25 x limit, wrong words passing all checks 0, 844 rounds and 1.97 s a trial

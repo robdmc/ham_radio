@@ -1,0 +1,4 @@
+iterate.fixed:trial_t7p4 disturbed -6 dB: read 12/12, airtime 4.62 s +-0.25, 222 bit/s = 33% white, 39% ergodic, 43% path; peak/avg 0.00 dB; 8 s work/trial
+iterate.fixed:trial_t7p4 disturbed 0 dB: read 12/12, airtime 2.55 s +-0.10, 401 bit/s = 29% white, 34% ergodic, 38% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.fixed:trial_t7p4 measured 0 dB: read 12/12, airtime 2.59 s +-0.12, 395 bit/s = 28% white, 32% ergodic, 31% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.fixed:trial_t7p4 moderate -6 dB: read 12/12, airtime 4.48 s +-0.35, 228 bit/s = 34% white, 41% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial

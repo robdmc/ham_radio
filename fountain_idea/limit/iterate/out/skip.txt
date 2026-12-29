@@ -1,0 +1,7 @@
+00:32:25 skipped: iterate.fixed:best --channel awgn --snr=-15 
+00:32:25 skipped: iterate.fixed:best --channel awgn --snr=-12 
+00:33:51 skipped: 8hs2-patient --channel awgn --snr=-6 
+00:34:55 skipped: 8hs2-patient --channel moderate --snr=0 
+00:34:55 skipped: 8hs2-patient --channel disturbed --snr=0 
+00:38:39 skipped: 8hs2-patient --channel awgn --snr=0 
+00:39:11 skipped: 8hs2-patient --channel measured --snr=0 

@@ -15,7 +15,7 @@ A switch's own name is a factory with that change alone on top of `patient`; `no
 | `dense` | a try every 2.5% of airtime instead of 5%; not in `final`, see `final_dense` | `limit/code` |
 | `weak` | weak-signal loop, used when the first look claims under 200 bit/s: 4 more path refinements, the path refitted only from what the decoder says of a symbol from elsewhere, feedback x 0.8 | `limit/iterate/fixed.py:auto25` |
 | `parity` | new parity (rate 1/11) instead of repeats once the 5k coded bits are out; the stream before that is unchanged | `limit/code/lowcode.py`, variant `g11` |
-| `splice` | the stream turns from 8 phases to 2 phases at 400 symbols/s after 3.5 s | `limit/splice`, `t35` |
+| `splice` | the stream turns from 8 phases to 2 phases at 400 symbols/s after 4.5 s (`final35`: 3.5 s) | `limit/splice` |
 
 `rule`, `passes`, `skip`, `dense` and `weak` change only the receiver. `parity` and `splice` change what is sent.
 

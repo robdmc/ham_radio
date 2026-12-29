@@ -54,3 +54,12 @@ def k22(size): return known(size, "8hs22f", (8, 22, 11, hs, 2), low(22, 2, .4)) 
 def k22w(size): return known(size, "8hs22fw", (8, 22, 11, hs, 3), low(22, 2, .4))          # 4096 histories
 def k25r(size): return known(size, "8rec25f", (8, 25, 5, rect, 2), low(25, 2, .45))        # rectangular glide, 320 symbols/s
 def k22p16(size): return known(size, "16hs22f", (16, 22, 11, hs, 2), low(22, 2, .35))      # 16 phases, 4096 histories
+
+
+# 24 samples a symbol (333.3 symbols/s), cut-off 0.60: 485 / 489 / 491 Hz by density, 387-390 Hz by total power, ripple 0.60 dB; receiver at 1000 Hz, 3 samples a symbol as today
+def g24(size): return make(size, "8hs24", (8, 24, 8, hs, 2), low(24, 2, .6))
+def k24(size): return known(size, "8hs24f", (8, 24, 8, hs, 2), low(24, 2, .6))
+
+
+# 4 phases through the same filter: on paper the better one-pass reading from -6 to 0 dB (+3 / +7 / +6%), a loss above +3 dB; 64 histories
+def g22p4(size): return make(size, "4hs22", (4, 22, 11, hs, 2), low(22, 2, .4))

@@ -5,7 +5,10 @@
            Strong signal: the loop as built. Give-up rule off.
   auto60 / auto80 / auto120   the same with a run of 5 known symbols every 60 / 80 / 120 symbols instead of 40 (8.5% / 6.4% / 4.3% known, against 12.7%)
   patient80                   the as-built loop, give-up rule off, known runs every 80: separates the two effects
-  auto25   RECOMMENDED: as auto with the switch at 0.25 bit. Keeps the weak-signal gain and, unlike auto, costs nothing on fading paths at -6 dB.
+  auto25   as auto with the switch at 0.25 bit (round 1's recommendation).
+  best     ROUND 2 DELIVERABLE (both.py; CHANGES.md): on a weak try the loop as built runs first, then auto25's weak-signal loop, so it reads whenever
+           either does and is never later than 8hs2-patient on any signal.
+  trial_*  round-2 trials that added nothing (TRIALS.md 00:02, 00:07). Further trials: probe.py class Loo (lost), local.py (stretch-by-stretch switch, +0.4-1.3% on 12 tuning signals).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,3 +49,7 @@ def trial_t7(size): return make(size, **{**WEAK, "auto": .25, "trust": .7})     
 
 
 def trial_t7p4(size): return make(size, **{**WEAK, "auto": .25, "trust": .7, "pre": 4})      # tuning only: the same with four refinements instead of two
+
+
+def best(size):      # round 2 deliverable (both.py, CHANGES.md): on a weak try the loop as built runs first, then the weak-signal loop of auto25
+    import both; return both.best(size)

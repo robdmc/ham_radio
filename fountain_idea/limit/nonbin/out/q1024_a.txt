@@ -1,0 +1,2 @@
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=10 coef=random seed0=60000 | N 315 M 210 loop 18 (48 checks on one) rows None | built in 0.4 s
+  RESULT Es/N0 -9.0 p=10 coef=random seed0=60000: 40 trials, mean uses 7034 +- 58, rate 0.149, share of the limit 0.921 (mean airtime) 0.935 (50% point), worst 1.25 x limit, wrong words passing all checks 0, 590 rounds and 6.07 s a trial

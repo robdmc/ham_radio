@@ -1,0 +1,6 @@
+dense.modems:k22 awgn -12 dB: read 12/12, airtime 9.93 s +-0.18, 103 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.91 dB; 8 s work/trial
+    9.64 10.12 10.12 10.63 9.64 9.64 9.18 9.64 9.64 9.18 11.16 10.63
+8hs2-patient awgn -12 dB: read 12/12, airtime 8.49 s +-0.16, 121 bit/s = 52% white, 52% ergodic, 52% path; peak/avg 0.00 dB; 5 s work/trial
+    9.34 8.07 8.07 8.47 8.47 8.07 8.07 9.34 8.47 8.07 9.34 8.07
+dense.modems:g22 awgn -12 dB: read 12/12, airtime 10.14 s +-0.18, 101 bit/s = 44% white, 44% ergodic, 44% path; peak/avg 0.91 dB; 7 s work/trial
+    10.12 10.63 10.12 11.16 9.64 9.64 9.64 9.64 9.64 9.64 11.16 10.63

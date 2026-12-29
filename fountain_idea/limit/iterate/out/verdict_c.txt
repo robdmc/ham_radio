@@ -1,0 +1,1 @@
+iterate.both:best moderate -6 dB: read 40/40, airtime 4.46 s +-0.17, 230 bit/s = 35% white, 41% ergodic, 44% path; peak/avg 0.00 dB; 6 s work/trial

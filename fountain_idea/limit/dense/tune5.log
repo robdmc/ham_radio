@@ -1,0 +1,12 @@
+dense.modems:g24 awgn 0 dB: read 12/12, airtime 2.01 s +-0.02, 510 bit/s = 36% white, 36% ergodic, 36% path; peak/avg 0.63 dB; 1 s work/trial
+    2.10 2.00 2.00 2.00 2.10 1.91 2.00 2.00 2.00 2.10 1.91 2.00
+dense.modems:g24 awgn 6 dB: read 12/12, airtime 1.40 s +-0.01, 732 bit/s = 32% white, 32% ergodic, 32% path; peak/avg 0.63 dB; 0 s work/trial
+    1.42 1.35 1.35 1.42 1.42 1.35 1.42 1.42 1.35 1.49 1.35 1.42
+dense.modems:g24 awgn -6 dB: read 12/12, airtime 3.76 s +-0.05, 272 bit/s = 41% white, 41% ergodic, 41% path; peak/avg 0.63 dB; 3 s work/trial
+    3.59 3.77 3.77 3.77 3.96 3.59 3.96 3.77 3.42 3.77 3.96 3.77
+dense.modems:k24 awgn 0 dB: read 12/12, airtime 1.99 s +-0.02, 513 bit/s = 37% white, 37% ergodic, 37% path; peak/avg 0.63 dB; 2 s work/trial
+    2.10 2.00 1.91 2.00 2.10 1.91 2.00 2.00 2.00 2.10 1.82 2.00
+dense.modems:k24 awgn 6 dB: read 12/12, airtime 1.40 s +-0.01, 732 bit/s = 32% white, 32% ergodic, 32% path; peak/avg 0.63 dB; 0 s work/trial
+    1.42 1.35 1.35 1.42 1.42 1.35 1.42 1.42 1.35 1.49 1.35 1.42
+dense.modems:k24 awgn -6 dB: read 12/12, airtime 3.64 s +-0.04, 281 bit/s = 42% white, 42% ergodic, 42% path; peak/avg 0.63 dB; 3 s work/trial
+    3.77 3.59 3.59 3.59 3.96 3.59 3.59 3.59 3.42 3.77 3.77 3.42

@@ -1,0 +1,9 @@
+iterate.fixed:best measured -12 dB: read 40/40, airtime 11.10 s +-0.75, 92 bit/s = 40% white, 43% ergodic, 40% path; peak/avg 0.00 dB; 20 s work/trial
+iterate.fixed:best moderate -12 dB: read 40/40, airtime 10.43 s +-0.33, 98 bit/s = 42% white, 47% ergodic, 49% path; peak/avg 0.00 dB; 16 s work/trial
+iterate.fixed:best awgn 0 dB: read 20/20, airtime 2.14 s +-0.02, 478 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 1 s work/trial
+iterate.fixed:best awgn -3 dB: read 20/20, airtime 2.59 s +-0.02, 396 bit/s = 40% white, 40% ergodic, 40% path; peak/avg 0.00 dB; 2 s work/trial
+iterate.fixed:best awgn -6 dB: read 20/20, airtime 3.41 s +-0.03, 300 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.fixed:best measured 0 dB: read 40/40, airtime 2.66 s +-0.16, 385 bit/s = 27% white, 31% ergodic, 32% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.fixed:best moderate 0 dB: read 40/40, airtime 2.52 s +-0.08, 406 bit/s = 29% white, 35% ergodic, 39% path; peak/avg 0.00 dB; 2 s work/trial
+iterate.fixed:best disturbed 0 dB: read 40/40, airtime 2.52 s +-0.05, 407 bit/s = 29% white, 35% ergodic, 36% path; peak/avg 0.00 dB; 2 s work/trial
+8hs2-patient awgn -3 dB: read 20/20, airtime 2.59 s +-0.02, 396 bit/s = 40% white, 40% ergodic, 40% path; peak/avg 0.00 dB; 1 s work/trial

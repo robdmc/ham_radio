@@ -110,6 +110,28 @@ def believed(P, X, L, spr):
     return out
 
 
+@nb.njit(cache=True, fastmath=True)
+def rippled(P, X, L, spr):
+    """limit/dense: average POWER of the signal given independent phase probabilities P, sample by sample (believed, with powers for samples and no turning)."""
+    n, M = P.shape; K = X.shape[0]; out = np.zeros(n * spr, np.complex128); W = np.zeros((L + 1, K)); acc = np.zeros(spr, np.complex128); W = np.zeros(K); V = np.zeros(K); flat = np.full(M, 1. / M)
+    for k in range(n):
+        for r in range(M):
+            W[0] = (P[k - L] if k >= L else flat)[r]; size = 1
+            if W[0] < 1e-6: continue
+            for j in range(1, L + 1):
+                q = P[k - L + j] if k - L + j >= 0 else flat
+                for i in range(size):
+                    for u in range(M): V[i * M + u] = W[i] * q[(r + u) % M]
+                size *= M; W[:size] = V[:size]
+            acc[:] = 0
+            for i in range(K):
+                if W[i] > 1e-7:
+                    for j in range(spr): acc[j] += W[i] * (X[i, EDGE + j].real ** 2 + X[i, EDGE + j].imag ** 2)
+            z = 1.
+            for j in range(spr): out[k * spr + j] += acc[j] * z
+    return out
+
+
 def moved(s, v): return np.r_[np.zeros(v), s[:len(s) - v]] if v >= 0 else np.r_[s[-v:], np.zeros(-v)]
 
 
@@ -180,7 +202,7 @@ class Cpm:
         heard: P already draws on this signal. If not, what unknown symbols add is taken off the noise, and known stretches count most. Returns each phase's probabilities, prior left out, and the new state."""
         N, X = len(z), table(self.kind); D = len(TAPS); far = np.ones(D, bool); far[NEAR] = False; total = np.mean(abs(z) ** 2)
         noise, strength, power = now or (np.full(N, total / 2), np.full(N, total / 2), np.full(D, total / D / 2))
-        s = believed(P, X, self.L, self.spr); s = np.r_[s, np.zeros(N + 8)][:N + 8]; S = np.array([moved(s, v)[:N] for v in TAPS]).T; var = np.maximum(0, 1 - abs(s[:N]) ** 2)
+        s = believed(P, X, self.L, self.spr); s = np.r_[s, np.zeros(N + 8)][:N + 8]; S = np.array([moved(s, v)[:N] for v in TAPS]).T; var = np.maximum(0, (np.r_[rippled(P, X, self.L, self.spr).real, np.ones(N)][:N] if self.kind in FILTERS else 1) - abs(s[:N]) ** 2)
         H = fit_path(z, S, 1 / (noise + strength * var), power, self.R); power = np.mean(abs(H) ** 2, 0); power = np.maximum(power, 1e-3 * power.sum())
         strength = np.sum(abs(H) ** 2, 1); left = abs(z - np.sum(H * S, 1)) ** 2 + (strength * var if heard else -strength * var); sure = np.ones(N) if heard else (1 - var) ** 2 + .02
         floor = .02 * total; mean = max(floor, np.sum(left * sure) / np.sum(sure)); noise = np.maximum((smooth(left * sure, 16) * 33 + mean * 4) / (smooth(sure, 16) * 33 + 4), .3 * mean) + .003 * strength

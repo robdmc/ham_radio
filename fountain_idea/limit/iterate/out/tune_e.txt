@@ -1,0 +1,2 @@
+iterate.local:best2 disturbed -6 dB: read 12/12, airtime 4.56 s +-0.21, 224 bit/s = 34% white, 40% ergodic, 44% path; peak/avg 0.00 dB; 7 s work/trial
+iterate.local:best2 moderate -6 dB: read 12/12, airtime 4.48 s +-0.34, 229 bit/s = 35% white, 41% ergodic, 45% path; peak/avg 0.00 dB; 6 s work/trial

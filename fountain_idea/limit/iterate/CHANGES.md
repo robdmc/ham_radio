@@ -1,34 +1,42 @@
 # `iterate.fixed:best`: what differs from `explore/cpm.py`, and where
 
-`best` is today's signal, stream, code, known symbols and search. Only `Cpm.attempt` differs, and only on weak signal.
-Nothing outside `limit/` was edited: `limit/iterate/probe.py:Probe` subclasses `cpm.Cpm` and overrides `attempt`.
+`best` is today's signal, stream, code, known symbols and search. Only `Cpm.attempt` differs, and only on weak signal:
+a weak try runs the pass loop twice from the same start, first exactly as built, then (if that did not read) in a
+weak-signal form. So every try the patient receiver reads, `best` reads: its airtime is never longer, signal by signal.
+Nothing outside `limit/` was edited: `limit/iterate/both.py:Both` subclasses `probe.Probe`, which subclasses `cpm.Cpm`;
+`Both.attempt` and `Both.loop` (45 lines) are the whole change.
 
 Run: `uv run --with numba --with numpy --with scipy python limit/bench.py --modem iterate.fixed:best ...`
 
 ## The change, in `Cpm.attempt` (explore/cpm.py lines 205-228)
 
-1. **A switch, taken once per try, after line 214** (the first soft bits `x`, already scaled by `honest`, `loop == 0`):
+0. **Two runs of the pass loop per weak try.** `begin` is called once. The loop of lines 209-227 runs as built
+   (`Both.loop(begun, n, False)`). If it reads, or the try is not weak (step 1), that is the result. Otherwise the loop
+   runs again from what `begin` returned (fresh copies of `P` and `prior`, `ext` and `before` zeroed, `scale = 1`,
+   `self.heard` put back to its value after `begin`) in the weak form of steps 2-4 (`Both.loop(begun, n, True)`).
+
+1. **The switch, taken once per try, after line 214** (the first soft bits `x`, already scaled by `honest`, `loop == 0`):
 
        weak = known_bits(x) / x.size < 0.25
 
    `known_bits(x) / x.size` is what the soft bits claim, in bits per sent bit. Measured on white noise: 0.06-0.11 at
-   -15 dB, 0.14-0.27 at -12, 0.26-0.30 at -9, 0.39-0.45 at -6, 0.60 at -3. If `weak` is false the try runs exactly as built.
+   -15 dB, 0.14-0.27 at -12, 0.26-0.30 at -9, 0.39-0.45 at -6, 0.60 at -3. If `weak` is false the try is over after the as-built run.
 
-2. **Weak only, straight after the switch: four more path refinements before the first decode**, the same step
+2. **Weak form, straight after its first soft bits: four more path refinements before the first decode**, the same step
    `begin` already does twice (line 200), then the soft bits again:
 
        z = raw - loud(raw - self.heard, self.R) if self.notch else raw
        for _ in range(4): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)
        x = ... lines 211-214 again (same `scale` carried on)
 
-3. **Weak only: up to 20 passes** instead of 10 (line 209, `for loop in range(loops)`).
+3. **Weak form: up to 20 passes** instead of 10 (line 209, `for loop in range(loops)`).
 
-4. **Weak only: the last line of the pass (line 227).** As built:
+4. **Weak form: the last line of the pass (line 227).** As built:
 
        now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30)
        prior[~known] = self.phases(before * sign); P[~known] = self.phases(now * sign)
 
-   Weak:
+   Weak form:
 
        now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * .8
        prior[~known] = self.phases(before * sign); P[~known] = self.phases(before * sign)
@@ -41,24 +49,27 @@ That is all. `listen`, `search`, `begin`, `tune`, `send`, `symbols`, `tries`, th
 
 ## Settings `best` runs with
 
-`probe.Probe(size, 40., kind="8hs2", padding=False, thrifty=False, auto=.25, pfit=0., damp=.8, loops=20, more=4)`
+`both.Both(size, 40., kind="8hs2", padding=False, thrifty=False, auto=.25, damp=.8, loops=20, more=4)`
 
-| setting | meaning | weak | strong (= as built) |
+| setting | meaning | weak form | as-built run |
 |---|---|---|---|
 | `auto=.25` | the switch | | |
-| `pfit` | share of a symbol's own soft bits in `P` | 0 | 1 |
+| share of a symbol's own soft bits in `P` | | 0 | 1 |
 | `damp` | scaling of `before` | 0.8 | 1 |
-| `loops` | passes per try | 20 | 10 |
+| `loops` | passes | 20 | 10 |
 | `more` | extra refinements before the first decode | 4 | 0 |
+
+`iterate.fixed:auto25` (round 1) is the weak form alone on weak tries, without the as-built run first; it was 0.5-1.1%
+slower than patient in two fading cells (moderate -6 dB, measured 0 dB), which is why `best` runs both.
 
 Every other option of `Probe` (`genie`, `wscale`, `nheard`, `kno`, `temper`, `trust`, `stiff`, class `Loo`) is a
 measuring tool or a trial that lost; all are off in `best`.
 
 ## For merging
 
-- **Give-up rules (`code` track).** `best` runs with `thrifty=False`. `Probe.attempt` still holds the as-built rule at the
-  same two places (after the soft bits at `loop == 2`; after the decoder each pass), guarded by `self.thrifty`. Any new
-  rule goes in the same two places. Two things a rule must allow for on weak tries: there are up to 20 passes, and
+- **Give-up rules (`code` track).** `best` runs with no give-up rule at all (`Both.loop` has none). A rule goes where the
+  original has it (after the soft bits at `loop == 2`; after the decoder each pass), in each of the two runs; a rule that
+  ends the as-built run early on a weak try costs nothing in airtime, since the weak form follows. Two things a rule must allow for on weak tries: there are up to 20 passes, and
   the decoder's sureness climbs more slowly and more steadily than as built (no late collapse), so "has stopped
   getting surer" thresholds tuned on the as-built loop will fire too early. The switch value `claim` is available
   from pass 0 and is a natural input to a rule.
@@ -66,11 +77,13 @@ measuring tool or a trial that lost; all are off in `best`.
   are per data symbol and per bit, whatever `M` is. With two alphabets in one try, compute `claim` over all soft bits
   of the try (as here) or per section; the 0.25 was set on 8 phases only and should be rechecked for 2 phases, whose
   soft bits claim more per bit at the same strength.
-- **Padding.** `Probe.attempt` drops the `guess` (padding) branch of the original; all runs were `padding=False`. When
+- **Padding.** `Both.loop` drops the `guess` (padding) branch of the original; all runs were `padding=False`. When
   merging, keep the original branch: the change touches only the switch, the pass count and line 227.
 - **Rust (`native/rx/src/recv.rs`).** Not ported.
-- **Work.** Weak tries cost 2-3 times a patient try (20 passes, 4 more looks): about 12 s a signal at -15 dB against 7 s
-  patient and 4 s as shipped; 18-23 s against 7-8 s on fading at -12 dB. Strong tries cost what patient costs.
+- **Work.** A weak try that fails costs a patient try plus the weak form (up to 20 passes and 4 more looks): about 3-4
+  times a patient try. The weak form alone (`auto25`) measured 12 s a signal at -15 dB against 7 s patient and 4 s as
+  shipped, and 18-23 s against 7-8 s on fading at -12 dB; `best` adds the patient's own work to that. Strong tries cost
+  what patient costs.
 
 ## What it does not do
 

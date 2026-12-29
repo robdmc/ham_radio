@@ -1,0 +1,8 @@
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=9 coef=random seed0=60000 | N 351 M 234 loop 18 (40 checks on one) rows None | built in 0.4 s
+  RESULT Es/N0 -9.0 p=9 coef=random seed0=60000: 40 trials, mean uses 7186 +- 62, rate 0.146, share of the limit 0.902 (mean airtime) 0.898 (50% point), worst 1.23 x limit, wrong words passing all checks 0, 700 rounds and 3.69 s a trial
+Es/N0 -11.0 dB: limit 0.1063 bit per use, 9858 uses | p=9 coef=random seed0=60000 | N 351 M 234 loop 18 (40 checks on one) rows None | built in 0.4 s
+  RESULT Es/N0 -11.0 p=9 coef=random seed0=60000: 40 trials, mean uses 11037 +- 86, rate 0.095, share of the limit 0.893 (mean airtime) 0.898 (50% point), worst 1.21 x limit, wrong words passing all checks 0, 746 rounds and 3.92 s a trial
+Es/N0 -7.0 dB: limit 0.2412 bit per use, 4344 uses | p=9 coef=random seed0=60000 | N 351 M 234 loop 18 (40 checks on one) rows None | built in 0.4 s
+  RESULT Es/N0 -7.0 p=9 coef=random seed0=60000: 40 trials, mean uses 4836 +- 33, rate 0.217, share of the limit 0.898 (mean airtime) 0.899 (50% point), worst 1.23 x limit, wrong words passing all checks 0, 725 rounds and 3.13 s a trial
+Es/N0 -4.5 dB: limit 0.3813 bit per use, 2749 uses | p=9 coef=random seed0=60000 | N 351 M 234 loop 18 (40 checks on one) rows None | built in 0.4 s
+  RESULT Es/N0 -4.5 p=9 coef=random seed0=60000: 40 trials, mean uses 3004 +- 20, rate 0.349, share of the limit 0.915 (mean airtime) 0.917 (50% point), worst 1.18 x limit, wrong words passing all checks 0, 627 rounds and 3.10 s a trial

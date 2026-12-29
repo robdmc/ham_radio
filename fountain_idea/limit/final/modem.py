@@ -37,11 +37,11 @@ def ladder(first, third, fifth, gain, look):
     return rule
 
 
-STRONG, WEAK = ladder(.45, .85, 1., .04, 3), ladder(.4, .8, .9, .02, 4)      # for the loop as built; for the weak-signal loop
+STRONG, WEAK = ladder(.4, .8, .9, -9, 2), ladder(.4, .8, .9, .02, 4)      # for the loop as built (never stopped for standstill); for the weak-signal loop
 
 
 class Modem(stream.Cpm):
-    """rule: as_built, off or ladder; passes: most per try; skip: pass over tries that what was heard, growing as time ^ skip, cannot make (0: none); step: ratio between tries;
+    """rule: as_built, off or ladder; passes: most per try; skip: pass over tries that what was heard, growing as time ^ skip, cannot make, two at most (0: none); step: ratio between tries;
     weak: the weak-signal loop when the first soft bits claim less than this many bits per second of data (200 is 0.25 for each bit of the 8-phase signal; 0: never);
     parity: a name from turbo.VARIANTS; plan: alphabets and the seconds at which each ends."""
     def __init__(self, size=128, longest=40., rule="as_built", passes=10, skip=0., step=1.05, weak=0., parity="now", plan=(("8hs2", None),), **k):
@@ -60,7 +60,7 @@ class Modem(stream.Cpm):
             if end + 120 > len(y): return None
             r = self.attempt(y[:end], self.count(t)); h = self.trace
             if r: return r, t
-            if self.skip and len(h) <= 3: wait = t * max(1, {1: .45, 3: .85}.get(len(h), 0) / max(h[-1][0], .02)) ** (1 / self.skip) * .999
+            if self.skip and len(h) <= 3: wait = t * max(1, {1: .4, 3: .8}.get(len(h), 0) / max(h[-1][0], .02)) ** (1 / self.skip) * .999; wait = min(wait, t * 1.12)      # never far: now and then one try hears next to nothing by bad luck
 
     def attempt(self, y, n, begun=None):
         code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); k = code.k; ext = None; self.trace = h = []; weak = False; most = self.passes; scale = 1.
@@ -90,7 +90,7 @@ class Modem(stream.Cpm):
 
 # ---------------------------------------------------------------- factories
 
-SWITCHES = {"rule": dict(rule="ladder"), "passes": dict(passes=16), "skip": dict(skip=4.), "dense": dict(step=1.025), "weak": dict(weak=200.), "parity": dict(parity="g11"), "splice": dict(plan=(("8hs2", 3.5), ("2rc3", None)))}
+SWITCHES = {"rule": dict(rule="ladder"), "passes": dict(passes=16), "skip": dict(skip=4.), "dense": dict(step=1.025), "weak": dict(weak=200.), "parity": dict(parity="g11"), "splice": dict(plan=(("8hs2", 4.5), ("2rc3", None)))}
 ALL = ("rule", "passes", "skip", "weak", "parity", "splice")
 
 
@@ -103,6 +103,7 @@ def build(size, *on):
 def plain(size): return Modem(size, 40.)
 def patient(size): return build(size)
 def final(size): return build(size, *ALL)
+def final35(size): return Modem(size, 40., **{**dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11"), "plan": (("8hs2", 3.5), ("2rc3", None))})      # the turn to 2 phases a second earlier, as the splice track has it
 def final_dense(size): return build(size, *ALL, "dense")
 
 
@@ -113,6 +114,7 @@ def dense(size): return build(size, "dense")
 def weak(size): return build(size, "weak")
 def parity(size): return build(size, "parity")
 def splice(size): return build(size, "splice")
+def splice35(size): return Modem(size, 40., rule="off", plan=(("8hs2", 3.5), ("2rc3", None)))      # equals splice.modems:t35
 
 
 def no_rule(size): return build(size, *(s for s in ALL if s not in ("rule", "skip")))
