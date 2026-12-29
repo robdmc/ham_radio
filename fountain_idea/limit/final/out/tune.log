@@ -1,0 +1,15 @@
+dense.modems:g22p4 awgn -6 dB: read 3/3, airtime 3.24 s +-0.05, 316 bit/s = 48% white, 48%
+    3.34 3.18 3.18
+final.modem:four99 awgn -6 dB: read 3/3, airtime 3.24 s +-0.05, 316 bit/s = 48% white, 48%
+    3.34 3.18 3.18
+final.modem:final awgn -12 dB: read 16/16, airtime 7.72 s +-0.09, 133 bit/s = 57% white, 57% ergodic, 57% path
+final.modem:final awgn -6 dB: read 16/16, airtime 3.35 s +-0.05, 306 bit/s = 46% white, 46% ergodic, 46% path;
+final.modem:final awgn 0 dB: read 16/16, airtime 2.14 s +-0.02, 478 bit/s = 34% white, 34% ergodic, 34% path; 
+final.modem:four awgn -12 dB: read 16/16, airtime 8.30 s +-0.06, 123 bit/s = 53% white, 53% ergodic, 53% path;
+final.modem:four awgn -6 dB: read 16/16, airtime 3.32 s +-0.04, 309 bit/s = 47% white, 47% ergodic, 47% path; 
+final.modem:four awgn 0 dB: read 16/16, airtime 1.99 s +-0.02, 515 bit/s = 37% white, 37% ergodic, 37% path; p
+final.modem:four35 awgn -12 dB: read 16/16, airtime 8.18 s +-0.09, 125 bit/s = 54% white, 54% ergodic, 54% pat
+final.modem:four35 awgn -6 dB: read 16/16, airtime 3.31 s +-0.03, 310 bit/s = 47% white, 47% ergodic, 47% path
+final.modem:four35 awgn 0 dB: read 16/16, airtime 1.99 s +-0.02, 515 bit/s = 37% white, 37% ergodic, 37% path;
+final.modem:final moderate -6 dB: read 16/16, airtime 4.56 s +-0.35, 225 bit/s = 34% white, 40% ergodic, 45% p
+final.modem:final disturbed -6 dB: read 16/16, airtime 4.60 s +-0.22, 223 bit/s = 34% white, 40% ergodic, 45% 

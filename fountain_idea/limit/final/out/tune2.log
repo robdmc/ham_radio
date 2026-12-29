@@ -1,0 +1,5 @@
+final.modem:four27 awgn -12 dB: read 16/16, airtime 7.99 s +-0.09, 128 bit/s = 55% white, 55% ergodic, 55% pat
+final.modem:four27 awgn -6 dB: read 16/16, airtime 3.50 s +-0.05, 293 bit/s = 44% white, 44% ergodic, 44% path
+final.modem:four27 awgn 0 dB: read 16/16, airtime 1.99 s +-0.02, 515 bit/s = 37% white, 37% ergodic, 37% path;
+final.modem:four27 awgn -3 dB: read 16/16, airtime 2.43 s +-0.02, 421 bit/s = 42% white, 42% ergodic, 42% path
+final.modem:final awgn -3 dB: read 16/16, airtime 2.60 s +-0.02, 394 bit/s = 39% white, 39% ergodic, 39% path;

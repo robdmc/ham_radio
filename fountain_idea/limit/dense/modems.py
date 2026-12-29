@@ -63,3 +63,15 @@ def k24(size): return known(size, "8hs24f", (8, 24, 8, hs, 2), low(24, 2, .6))
 
 # 4 phases through the same filter: on paper the better one-pass reading from -6 to 0 dB (+3 / +7 / +6%), a loss above +3 dB; 64 histories
 def g22p4(size): return make(size, "4hs22", (4, 22, 11, hs, 2), low(22, 2, .4))
+
+
+# real streams of two filtered parts, on the splice track's machinery (limit/splice/cpms.py, untouched; kinds added at run time, filter on the sent samples)
+def stream(size, *plan, fir=None):
+    from splice import cpms; cpms.KINDS["8hs22"] = (8, 22, 11, hs, 2); cpms.KINDS["4hs22"] = (4, 22, 11, hs, 2); cpms.ALIKE.setdefault(4, (0, 3, 1, 1, 1)); return Filtered(cpms.Cpm(size, 40., plan=plan), low(22, 2, .4) if fir is None else fir)
+
+
+def s84_10(size): return stream(size, ("8hs22", 1.0), ("4hs22", None))       # 8 phases filtered until 1.0 s, then 4 phases filtered
+def s84_12(size): return stream(size, ("8hs22", 1.2), ("4hs22", None))
+def s84_14(size): return stream(size, ("8hs22", 1.4), ("4hs22", None))
+def s8(size): return stream(size, ("8hs22", None))                           # must equal g22, trial by trial
+def s4(size): return stream(size, ("4hs22", None))                           # must equal g22p4

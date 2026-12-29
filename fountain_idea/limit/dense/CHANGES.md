@@ -28,3 +28,12 @@ The receiver is not told about the filter. Its path fit (five copies one receive
    floor that is not there and is 20-40% slower at 0 and +6 dB.
 
 Nothing else differs: same code, same known symbols (5 in 40, opening 20), same search size (512 histories), same tries.
+
+## 3. The 4-phase shape and the two-part stream: again nothing in the receiver changes
+
+- `modems.py:g22p4`: `KINDS["4hs22"] = (4, 22, 11, half sine, 2)` added to `explore/cpm.py` at run time, and the same 45-tap
+  filter on the sent samples.
+- `modems.py:s84_12` and friends: the same two `KINDS` lines added at run time to the `splice` track's `limit/splice/cpms.py`
+  (untouched) with the known run for 4 phases (`ALIKE[4] = (0, 3, 1, 1, 1)`), a plan `(("8hs22", 1.2), ("4hs22", None))`,
+  and the same filter over the whole sent stream. `s8` and `s4`
+  (one part each) reproduce `g22` and `g22p4` trial by trial.

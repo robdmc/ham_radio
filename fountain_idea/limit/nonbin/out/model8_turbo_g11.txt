@@ -1,0 +1,4 @@
+RESULT turbo 8 30 g11 quiet | SNR -12.0: 0.600 bit/data symbol (81.6% of whole 0.735), 40 of 40 read, symbols needed mean 1746 sd 75, 50% point 0.596, 0.8 s of work a message
+RESULT turbo 8 30 g11 quiet | SNR -15.0: 0.349 bit/data symbol (81.3% of whole 0.429), 40 of 40 read, symbols needed mean 3004 sd 153, 50% point 0.348, 1.0 s of work a message
+RESULT turbo 8 30 g11 quiet | SNR -9.0: 0.959 bit/data symbol (83.4% of whole 1.149), 40 of 40 read, symbols needed mean 1093 sd 37, 50% point 0.969, 0.6 s of work a message
+RESULT turbo 8 30 g11 quiet | SNR -6.0: 1.415 bit/data symbol (88.3% of whole 1.602), 40 of 40 read, symbols needed mean 741 sd 29, 50% point 1.407, 0.6 s of work a message

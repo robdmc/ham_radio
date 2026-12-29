@@ -25,7 +25,7 @@ standin = [r for r in bench(L + "iterate/out/bench.jsonl", "iterate.fixed:auto25
 # white noise -12 and -15 dB were run under the names auto25 and auto (round 1): the same settings as best there (at -15 dB every try is weak under either switch)
 both = bench(L + "iterate/out/verdict.jsonl", "iterate.both:best"); ran = sorted({(r["channel"], r["snr"]) for r in both})
 # best = both.py since 00:38. Cells in `ran` were run with it; the others carry the weak-form-alone runs (named iterate.fixed:best before 00:38, auto25, auto), which bound best from above signal by signal
-mine = frame((both + bench(L + "iterate/out/verdict.jsonl", modem) + standin) if modem == "iterate.fixed:best" else bench(L + "iterate/out/verdict.jsonl", modem)); print("cells run with both.py:", ran) pat = frame(bench(L + "bench_runs/baseline.jsonl", "8hs2-patient") + budget("patient") + bench(L + "iterate/out/verdict.jsonl", "8hs2-patient")); true = frame(budget("known"))
+mine = frame((both + bench(L + "iterate/out/verdict.jsonl", modem) + standin) if modem == "iterate.fixed:best" else bench(L + "iterate/out/verdict.jsonl", modem)); print("cells run with both.py:", ran); pat = frame(bench(L + "bench_runs/baseline.jsonl", "8hs2-patient") + budget("patient") + bench(L + "iterate/out/verdict.jsonl", "8hs2-patient")); true = frame(budget("known"))
 print(f"{modem}: {len(mine)} trials; patient {len(pat)}; true path {len(true)} (seeds 2000-2023 only). An unread trial keeps the airtime its runner gave it (bench: longest tried; budget: 40 s).")
 
 

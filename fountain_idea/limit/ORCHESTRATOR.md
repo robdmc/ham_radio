@@ -55,3 +55,21 @@
 - Running at 23:55: iterate (r2), splice (deadline 00:30), code (integrator), calc (dense).
 - Remaining plan: about 02:00 read `limit/final/GRID.md`; one more improvement round 02:00-04:30 aimed by the grid; final grid
   and write-up 04:30-05:45; stop by 06:00.
+- 00:12 splice done: `splice.modems:t35` (8 phases to 3.5 s, then `2rc3`): +7.6 / +8.1% at -15 / -12 dB white, +4 to +11% at -12 dB
+  fading, level elsewhere, -2.4% moderate -6 dB; 16 phases first not worth it. Integrator adopted 4.5 s.
+- 00:15 launched `nonbin` (fable): code over 64-valued symbols, code alone first; deadline 02:20.
+- 00:27 `limit/final/GRID.md` first numbers: white -12 dB 134 bit/s (57.7% of Shannon, -13.4% airtime vs 8hs2); disturbed -12 dB
+  97 bit/s (46.2% of ergodic, -23.2%); -6 dB cells level.
+- 00:58 calc dense done (`limit/dense/`): today's pulse at 22 samples through a 45-tap low-pass, 0.9 dB peak/mean; 4 phases
+  filtered: +4-7% at 0 dB fading, nothing lost to -6 dB; 8 filtered 1.2 s opening: +11-16% at +6 dB fading, up to -7% at -6 dB.
+  Round 3 sent 01:00: settle the three-part plan (rule: max mean gain over white/measured/moderate/disturbed at -12/-6/0/+6 dB,
+  no cell worse than -3%), write `limit/dense/STREAM.md`, message the integrator; deadline 02:00.
+- 01:00 iterate r2 done: `iterate.fixed:best` (weak loop, never later than patient): +6.6 / +4.8% white -15 / -12, +6-7% fading
+  -12 dB; still behind true path: measured 14/9/7%, disturbed 22/16/6% at -12/-6/0 dB. Known runs every 80 fail on disturbed.
+  Round 3 sent 01:05: path knowledge from unknown symbols (phase inside the search, 2-phase part first; adaptive smoothing),
+  factory `iterate.path:best` on a copy of the integrator's modem; deadline 03:15.
+- Integrator (code) deadline now 02:45; grid gains +6 dB cells.
+- Running at 01:05: iterate (r3), code (integrator), calc (r3 stream plan), nonbin.
+- Plan: 02:45-03:30 read GRID; decide last merges (iterate.path, nonbin if it wins); referee check of `final` (separate
+  sender/receiver objects, false reads, width and peak of every part and join, small mistuning) by a fresh agent about 03:00;
+  final grid by 05:00; write-up and last commit by 05:45; stop by 06:00.

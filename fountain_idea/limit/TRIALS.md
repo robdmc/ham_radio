@@ -803,3 +803,97 @@ run separately when this was written: no try there is weak.)
 Verdict: +4.5 to +6.9% over patient in every -15 / -12 dB cell, level above; but slower than patient in two cells (measured 0 dB, moderate -6 dB), where some
 tries on faded signals count as weak and the weak-signal loop reads a try later than the as-built loop would. That breaks "never worse", so `best` was changed
 (next entry). It closes a third of the true-path gap at -12 dB (half on white noise) and none of it above.
+
+## 00:47  calc  4 phases through the same filter: better than today's 8 phases from -6 to 0 dB on every channel
+Tried because the paper (23:57 entry) gave it the best one-pass reading between -6 and 0 dB. `dense.modems:g22p4` = 4
+phases, today's pulse, 22 samples a symbol (363.6 symbols/s), the same 45-tap low-pass; receiver untouched, 64 histories
+(8 times fewer than today). Width 485 / 484 / 486 Hz by density, 391 Hz by total power; peak over mean 0.88 dB on the bench.
+First look, tuning seeds (`tune7.sh`): white 3.37 / 1.98 / 1.77 s at -6 / 0 / +6 dB (8 phases 3.40 / 2.17 / 1.67), measured and
+disturbed at 0 dB 2.47 / 2.40 (2.62 / 2.56). Fresh seeds, seed0 2000, dense throughout, against `8hs2-patient` on the same
+trials (`final4_a.sh`, `final4_b.sh` -> `limit/dense/final.jsonl`, `plan2.py`), change in rate with paired standard error:
+| channel | -12 dB | -9 | -6 | -3 | 0 | +3 | +6 |
+| white (24 trials at -12, -9; 40 above) | -6.1% +-1.6 | -4.2% +-1.1 | +1.3% +-0.9 | +6.6% +-0.7 | +7.4% +-1.0 | -0.2% +-0.5 | -7.7% +-0.3 |
+| measured (24 / 40 / 40) | | | +1.6% +-1.4 | | +7.1% +-2.1 | | +3.7% +-3.1 |
+| moderate | | | +0.4% +-1.4 | | +4.3% +-1.0 | | -3.7% +-1.0 |
+| disturbed | | | +2.8% +-1.4 | | +5.4% +-0.8 | | -0.8% +-1.1 |
+Airtimes, 8 phases -> 4 filtered: white 8.65 -> 9.20, 5.09 -> 5.31, 3.40 -> 3.36, 2.58 -> 2.43, 2.13 -> 1.98, 1.79 -> 1.79,
+1.64 -> 1.77 s; at 0 dB measured 2.63 -> 2.46, moderate 2.52 -> 2.42, disturbed 2.52 -> 2.39. All read, none wrong.
+Verdict: WIN from -6 to 0 dB on every channel, the only shape tried that gains at 0 dB on fading; level at +3 dB; LOSS
+at +6 dB in white noise (its first possible try is at 1.77 s) and below -8 dB. A better body for the stream than today's
+8 phases, with the 8-phase filtered shape in front for strong listeners and 2 phases behind for weak ones.
+
+## 00:48  calc  the stream this points to, reckoned from the measured airtimes (no join loss)
+`limit/dense/plan.py`, `plan2.py`: trial by trial, a stream of part A for T seconds then part B takes
+T + b * (1 - T / a) s where a, b are that trial's airtimes on A throughout and B throughout (or a, if a < T).
+8 phases filtered for 1.2 s, then 4 phases filtered, against today's 8 phases throughout: white +17.2 / +9.1 / +9.1 /
++4.1 / -2.4 / -7.6% at +6 / +3 / 0 / -3 / -6 / -12 dB; measured +15.7 / +6.9 / -1.2% at +6 / 0 / -6 dB; moderate +12.9 / +4.9 /
+-2.5%; disturbed +11.2 / +3.2 / -1.1%. With 1.4 s: +21% at +6 dB white, half a point more lost at -6 dB. In front of
+TODAY's 8 phases instead, 1.4 s gives +21 / +11 / +7% at +6 / +3 / 0 dB white, +13 to +15% at +6 dB and 0 to +3% at 0 dB on
+fading, -3 to -4% at -6 and -12 dB. Recommended: 8 filtered to 1.2 s, 4 filtered to about 3.7 s, then 2 phases (`2rc3`);
+up to 3.7 s it is one carrier, one filter, one symbol rate, one receiver sample rate (727 Hz). Not measured: any join.
+Write-up: `limit/dense/RESULTS.md`; what differs from `explore/cpm.py`: `limit/dense/CHANGES.md` (for the shapes
+recommended, nothing: a `KINDS` line each and a filter on the sent samples).
+
+## 00:58  iterate  round 2 deliverable `iterate.fixed:best` (both loops on a weak try): never later than patient on any signal; verdict cells
+`limit/iterate/both.py`, described in `limit/iterate/CHANGES.md`. On a weak try (first soft bits claim under 0.25 bit each) the loop as built runs first; if it
+does not read, the weak-signal loop of the last entry runs from the same start. Strong tries run as built. So it reads every try patient reads (the first run IS
+patient's) and every try the weak-signal loop alone reads: airtime never longer than either, signal by signal, by construction.
+`limit/iterate/verdict.sh iterate.both:best "channel snr trials [since]" ...`, seeds 2000-, paired by `pair3.py`. Cells marked * were NOT rerun with both loops (no
+time: 25 minutes each); they carry the weak-loop-alone runs of the last entry, which bound `best` from above signal by signal. All trials read, none wrong.
+| cell | signals | best | patient | saved against patient | behind the true path (24 signals, budget) |
+| white -15 | 20 | 14.80 s | 15.84 s | +6.6 +-0.9% | not run by budget |
+| white -12 | 20 | 8.12 | 8.53 | +4.8 +-0.6% | 4.5 +-0.9% |
+| white -9 | 20 | 5.04 | 5.05 | +0.3 +-0.3% | not run |
+| white -6 | 20 | 3.41 | 3.41 | 0.0% | 4.3 +-0.9% |
+| white -3 | 20 | 2.59 | 2.59 | 0.0% | not run |
+| white 0 | 20 | 2.14 | 2.14 | 0.0% | 2.2 +-0.6% |
+| measured -12 * | 40 | 11.10 | 11.91 | +6.9 +-1.2% | 13.7 +-3.2% |
+| measured -6 | 40 | 4.40 | 4.42 | +0.6 +-0.4% | 9.2 +-2.2% |
+| measured 0 | 40 | 2.63 | 2.63 | 0.0% | 7.0 +-2.2% |
+| moderate -12 * | 40 | 10.43 | 11.13 | +6.2 +-1.2% | 13.6 +-2.2% |
+| moderate -6 | 40 | 4.46 | 4.46 | 0.0% | 8.4 +-2.7% |
+| moderate 0 | 40 | 2.52 | 2.52 | 0.0% | 4.4 +-1.0% |
+| disturbed -12 * | 40 | 11.30 | 12.10 | +6.6 +-0.9% | 21.8 +-2.1% |
+| disturbed -6 * | 40 | 4.66 | 4.67 | +0.1 +-0.4% | 16.5 +-2.4% |
+| disturbed 0 | 40 | 2.52 | 2.52 | 0.0% | 6.0 +-1.2% |
+(disturbed -6 dB with both loops was still running when this was written; the figure is the weak loop alone. The 00:41 entry's "about 6%" for disturbed 0 dB is 6.0%.)
+The two cells where the weak loop alone was slower than patient are level now (measured 0 dB 2.66 -> 2.63 s; moderate -6 dB 4.48 -> 4.46 s).
+Work: a weak try that fails costs patient's work plus the weak loop's; e.g. white -12 dB 11 s a signal against 8 s for the weak loop alone and 4 s patient.
+Verdict: the deliverable holds: no cell worse than patient, +4.8 to +6.9% in every -15 / -12 dB cell. Against the true path it closes half the gap on white noise
+at -12 dB and a third on fading at -12 dB, and nothing from -9 dB up, where the gap is 2-4% on white noise and 4-17% on fading. Five attempts on that
+(leave-one-interval-out refit, repeated first look, trust, scaling, stretch-by-stretch switch) lost or moved under 1.3%.
+Stretch-by-stretch switch (`limit/iterate/local.py`, `iterate.local:best2`), tuning seeds 1000-1011, 12 signals: disturbed -6 dB 4.56 s against 4.62 s for auto25,
+moderate -6 dB 4.48 against 4.50. Inconclusive; not in `best`.
+## 00:57  final  first full grid of the merged modem: nowhere worse than patient (40 paired trials a cell, seeds 2000-2039, `limit/final/GRID.md`)
+Airtime against `8hs2-patient`: white -15 / -12 / -9 / -6 / -3 / 0 dB: -14.8 / -11.0 / -0.9 / -1.7 / -0.7 / -0.5%; -12 dB fading: measured -14.5, moderate -9.5, disturbed -11.7, quiet -9.9%; -6 dB: -1.5 / 0.0 / -1.7 / -2.2%;
+0 dB: -0.3 / -0.4 / -1.0 / +0.4% (one trial of 40). Against today as built: -23% at white -15, -12 to -22% on fading at -12. All read, none wrong.
+
+## 00:57  final  4 filtered phases (dense track's g22p4) in place of the 8 in front of the 2 phases: +8% at 0 dB, -6% at -12 (tuning seeds 1000-1015, 16 trials a cell, white noise)
+`final.modem:four` (turn at 4.5 s), `four35` (3.5 s); 2 phases at 363.6 symbols/s so that one receiver rate serves both; filter on the first part only. final / four / four35: -12 dB 7.72 / 8.30 / 8.18 s; -6 dB 3.35 / 3.32 / 3.31; 0 dB 2.14 / 1.99 / 1.99.
+It works in one receiver with no change to it. A gain at 0 dB bought at -12 dB; an earlier turn (2.7 s) is being tried.
+
+
+## 00:59  calc  the first two parts as a REAL stream: 8 phases filtered until 1.2 s, then 4 phases filtered
+`dense.modems:s84_12` = the `splice` track's `limit/splice/cpms.py`, untouched, with two kinds added at run time
+(`8hs22`, `4hs22`; known run for 4 phases 0 3 1 1 1), plan `(("8hs22", 1.2), ("4hs22", None))`, and the 45-tap filter over the
+whole sent stream. One part each (`s8`, `s4`) reproduces `g22` and `g22p4` trial by trial. `limit/dense/stream_a.sh`,
+`stream_b.sh` -> `final.jsonl`; `plan3.py`. Seed0 2000, against `8hs2-patient` on the same trials, all read, none wrong;
+in brackets what `plan2.py` reckoned with joins that cost nothing:
+| channel | -12 dB | -6 | -3 | 0 | +3 | +6 |
+| white (24 trials at -12, 40 above) | -12.6% +-1.7 (-7.6) | -5.1% +-0.7 (-2.4) | +3.4% +-0.8 (+4.1) | +8.7% +-1.0 (+9.1) | +7.9% +-0.7 (+9.1) | +16.7% +-0.9 (+17.2) |
+| measured (24 / 40 / 40) | | -1.3% +-1.2 (-1.2) | | +6.8% +-2.4 (+6.9) | | +15.5% +-3.0 (+15.7) |
+| moderate | | -7.0% +-1.7 (-2.5) | | +4.1% +-1.1 (+4.9) | | +11.8% +-1.9 (+12.9) |
+| disturbed | | -7.2% +-3.0 (-1.1) | | +0.4% +-1.5 (+3.2) | | +11.4% +-1.2 (+11.2) |
+Airtimes, 8 phases -> stream: white 8.65 -> 9.89, 3.40 -> 3.58, 2.58 -> 2.50, 2.13 -> 1.96, 1.79 -> 1.66, 1.64 -> 1.40 s.
+Verdict: WIN from -3 dB up, as reckoned to within a point (disturbed at 0 dB 3 points short): the 8 -> 4 join inside
+one filtered carrier costs nothing there. LOSS below -3 dB, and 3-6 points worse than reckoned in white noise and on
+moderate and disturbed fading: the 8-phase opening costs weak listeners more than its steady pace says. So the opening
+is a real trade (+17% at +6 dB for -5% at -6 dB); without it, 4 phases filtered from the start loses nothing down to
+-6 dB and gains 7% at -3 and 0 dB. Not built: the turn to 2 phases behind it.
+
+## 01:00  iterate  last verdict cell and a correction on work
+Disturbed -6 dB with both loops (40 signals, seeds 2000-2039): 4.65 s against 4.67 s patient (the weak loop alone gave 4.66 s). So every -6 and 0 dB cell and
+every white-noise cell in the 00:58 table is now a both-loops run; only the three -12 dB fading cells carry the weak-loop-alone bound.
+Correction to the 00:58 entry's work figure: measured work per signal for `best` is 17 s at white -15 dB (weak loop alone 13, patient 7), 10 s at white -12 dB
+(8, 4), 8 s at measured -6 dB and 6 s at moderate -6 dB (patient 3.4 and 2.3), and patient's own from -9 dB up on white noise and at 0 dB on fading.
+No process of this track is left running.
