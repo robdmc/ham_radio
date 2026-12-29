@@ -27,7 +27,7 @@ pub struct Whole {
     failed: Vec<(f64, usize, usize, f32)>,  // places a second look turned down: Hz, channel sample, half-seconds it had to go on, how strong the search's find was
     pub heard: Vec<Heard>, pub looks: usize, pub clock: [f64; 4],
     pub patient: bool, // see Track::patient; true unless the input arrives live
-    pub pad: Pad, pub loose: u8, pub thrifty: bool, // see Receiver
+    pub pad: Pad, pub loose: u8, pub thrifty: bool, pub weak: bool, // see Receiver
 }
 
 impl Whole {
@@ -40,7 +40,7 @@ impl Whole {
     /// As new, the search spread over `lanes` threads.
     pub fn with(fs: f64, lo: f64, hi: f64, lean: bool, threads: usize, lanes: usize) -> Whole {
         let band = Band::new(fs, lo, hi, 10.5); let search = Search::spread(&band, lean, lanes); let confirm = Confirm::new(); let pool = Pool::new(threads, confirm.runs.clone());
-        Whole { band, search, confirm, pool, live: vec![], hits: vec![], watches: vec![], ghosts: vec![], failed: vec![], heard: vec![], looks: 0, clock: [0.0; 4], patient: true, pad: Pad::default(), loose: crate::pad::START, thrifty: true }
+        Whole { band, search, confirm, pool, live: vec![], hits: vec![], watches: vec![], ghosts: vec![], failed: vec![], heard: vec![], looks: 0, clock: [0.0; 4], patient: true, pad: Pad::default(), loose: crate::pad::START, thrifty: true, weak: true }
     }
 
     fn near(&self, f: f64, k: usize) -> bool {
@@ -52,7 +52,7 @@ impl Whole {
     fn take_up(&mut self, found: &Found, w: Watch) {
         let f = self.band.freq[found.chan] + found.df; let k = found.start.round() as usize;
         if self.near(f, k) { return; }
-        let mut track = Track::new(found, (self.band.count - w.k0) as f64 / CH_RATE); track.patient = self.patient; track.rx.pad = self.pad; track.rx.loose = self.loose; track.rx.thrifty = self.thrifty;
+        let mut track = Track::new(found, (self.band.count - w.k0) as f64 / CH_RATE); track.patient = self.patient; track.rx.pad = self.pad; track.rx.loose = self.loose; track.rx.thrifty = self.thrifty; track.rx.weak = self.weak;
         let slot = self.pool.slot(track);
         self.live.push(Live { chan: found.chan, df: found.df, start: k, slot, taps: mixed(&band_filter(), found.df), fed: 0, watch: Some(w), buf: vec![] });
     }

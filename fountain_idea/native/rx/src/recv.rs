@@ -51,11 +51,16 @@ fn back() -> usize { static V: std::sync::OnceLock<usize> = std::sync::OnceLock:
 /// What a first look gives (Cpm.begin).
 pub struct Begun { pub raw: Vec<C32>, pub p: Vec<[f32; M]>, pub prior: Vec<[f32; M]>, pub q: Vec<[f32; M]>, pub state: State, pub heard: Vec<C32>, pub tuning: (f32, i32), pub n: usize }
 
+const FAINT: f64 = 200.0; // a first look that hears fewer bits than this per second of signal calls for the gentler loop (Receiver::weak)
+const HEARD: [f64; 3] = [0.4, 0.8, 0.9]; // there, the least share of the bits needed that must have been heard at passes 1, 3 and 5
+const DAMP: f32 = 0.8;    // and how much of what the decoder says is passed on
+
 pub struct Receiver {
     fit: PathFit, search: Search, pub turbo: Turbo, loud_a: Loud, loud_r: Loud, kept: Settled, pub last: [f64; 6],
     pub piecewise: bool, // a first look on a growing signal goes over the last few seconds only
     pub honest: f32,     // how firmly soft bits that claim too much are scaled down before decoding (0: left as they are)
     pub thrifty: bool,   // give a full try up early when it is not getting anywhere
+    pub weak: bool,      // a weak signal gets a gentler loop, more passes and more patience (see `attempt`)
     pub pad: Pad,        // what the decoder is told of the padding (Guess: it works out where the padding starts)
     pub sent: Vec<u8>,   // the block really sent: only for Pad's oracle and checks
     pub loose: u8,       // which gates count only the bits the prior does not supply as still needed (pad::FIRST and so on, added up)
@@ -67,12 +72,17 @@ pub struct Receiver {
     pub clock: [f64; 8],
 }
 
+/// The symbols as the next refinement of the path takes them: what was heard, half believed, on top of what was known before.
+fn sharpened(q: &[[f32; M]], prior: &[[f32; M]]) -> Vec<[f32; M]> {
+    q.iter().zip(prior).map(|(q, prior)| { let mut r = [0f32; M]; let mut s = 0f32; for i in 0..M { r[i] = q[i].sqrt() * prior[i]; s += r[i]; } for v in r.iter_mut() { *v /= s; } r }).collect()
+}
+
 fn now() -> std::time::Instant { std::time::Instant::now() }
 pub fn debug() -> bool { static D: std::sync::OnceLock<bool> = std::sync::OnceLock::new(); *D.get_or_init(|| std::env::var("FOUNTAIN_DEBUG").is_ok()) }
 
 impl Receiver {
     pub fn new(rate: f64) -> Receiver {
-        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, pad: Pad::default(), sent: vec![], loose: START, checks: 0, passes: 0, needs: vec![], sys: vec![], step: 1.05, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
+        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, weak: true, pad: Pad::default(), sent: vec![], loose: START, checks: 0, passes: 0, needs: vec![], sys: vec![], step: 1.05, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
     }
 
     /// Tuning error (Hz) and timing (stream samples) from the known runs: half-second pieces added in step, then by strength.
@@ -220,7 +230,7 @@ impl Receiver {
         }
         self.listen(zs, &p[s0..], &prior[s0..], &mut state, false, &mut q);
         for _ in 0..2 {
-            let g: Vec<[f32; M]> = (s0..n).map(|k| { let mut r = [0f32; M]; let mut s = 0f32; for i in 0..M { r[i] = q[k - s0][i].sqrt() * prior[k][i]; s += r[i]; } for v in r.iter_mut() { *v /= s; } r }).collect();
+            let g = sharpened(&q, &prior[s0..]);
             self.listen(zs, &g, &prior[s0..], &mut state, true, &mut q);
         }
         // the whole look: the settled part as it was, the rest from this time
@@ -258,14 +268,40 @@ impl Receiver {
         let mut p = Prior::new(self.pad, &self.sent, m.size); if p.moves() { p.weigh(Some(&self.sys)); } p.need()
     }
 
-    /// Try to decode a block of m's size from a first look (Cpm.attempt). The body, or None.
+    /// Listen once more, with only what our own signal does not explain taken out.
+    fn again(&mut self, begun: &Begun, p: &[[f32; M]], prior: &[[f32; M]], state: &mut State, q: &mut Vec<[f32; M]>) {
+        let t0 = now(); let resid: Vec<C32> = begun.raw.iter().zip(&self.heard).map(|(a, b)| a - b).collect(); let mut ld = vec![];
+        self.loud_r.run(&resid, false, &mut ld);
+        let z: Vec<C32> = begun.raw.iter().zip(&ld).map(|(a, b)| a - b).collect(); self.clock[4] += t0.elapsed().as_secs_f64();
+        self.listen(&z, p, prior, state, true, q);
+    }
+
+    /// Soft bits of the unknown symbols, less what the decoder itself said before. Those that claim more than they deliver are scaled down until the code's two halves
+    /// and the plain bits agree as often as they say they should; sc: the scale so far. Returns the scale used.
+    fn soft_bits(&mut self, m: &Cpm, q: &[[f32; M]], prior: &[[f32; M]], unknown: &[usize], before: &[f32], x: &mut [f32], mut sc: f32) -> f32 {
+        for (i, &s) in unknown.iter().enumerate() {
+            let b = Self::bits(m, &q[s], &prior[s]);
+            for j in 0..B { let sign = 1.0 - 2.0 * m.flip[i][j] as f32; x[i * B + j] = (b[j] * sign - before[i * B + j]).clamp(-40.0, 40.0); }
+        }
+        if self.honest > 0.0 {
+            for _ in 0..2 { let r = self.honesty(m, x, sc); sc = (sc * (r.max(0.05) as f32).powf(self.honest)).clamp(0.3, 1.0); }
+            for v in x.iter_mut() { *v *= sc; }
+        }
+        sc
+    }
+
+    /// Try to decode a block of m's size from a first look (Cpm.attempt). The body, or None. loops: the most passes; a weak signal gets twice as many.
+    ///
+    /// Each pass listens with what the decoder said of the symbols, then decodes what was heard. On a weak signal that feeds on itself: the path is fitted to the
+    /// receiver's own guesses and then bears them out. So there (`weak`) the path is first refined further, then fitted only to what the decoder says of each symbol
+    /// from elsewhere, passed on a little damped. Such a signal also starts low and may stand still for a pass or two before it is read, so it is given up by how much
+    /// was heard, not by how fast the decoder gets surer.
     pub fn attempt(&mut self, m: &Cpm, begun: &Begun, loops: usize) -> Option<Vec<u8>> {
         let code = &m.code; let k = code.k; let n = begun.n;
         let mut p = begun.p.clone(); let mut prior = begun.prior.clone(); let mut q = begun.q.clone(); let mut state = begun.state.clone(); self.heard = begun.heard.clone();
         let unknown: Vec<usize> = (0..n).filter(|&i| !m.known[i]).collect(); let d = unknown.len();
         let mut ext = vec![0f32; k]; let mut before = vec![0f32; d * B]; let mut x = vec![0f32; d * B]; let mut c = vec![0f32; 5 * k]; let mut full = vec![0f32; 5 * k];
-        let mut z = vec![]; let mut resid: Vec<C32> = vec![]; let mut ld = vec![]; let mut trace = String::new();
-        let (beta, lo) = (self.honest, 0.3f32); let mut sc = 1f32; let (mut hx, mut hf, mut sc0) = (vec![], vec![], 1f32);
+        let mut trace = String::new(); let mut faint = false; let mut sc = 1f32; let (mut hx, mut hf, mut sc0) = (vec![], vec![], 1f32);
         let mut pad = if self.pad == Pad::Off { None } else { Some(Prior::new(self.pad, &self.sent, m.size)) };
         if let Some(pr) = &pad {
             // the other bits of a symbol gain from a padding bit in it at once
@@ -275,23 +311,15 @@ impl Receiver {
             }
         }
         let need = |loose: u8, pad: &Option<Prior>| match pad { Some(p) if loose & START != 0 => p.need(), _ => k as f64 }; let mut need0 = k as f64; let mut hy = vec![];
-        for lp in 0..loops {
-            if lp > 0 {
-                // take out only what our own signal does not explain
-                let t0 = now(); resid.clear(); resid.extend(begun.raw.iter().zip(&self.heard).map(|(a, b)| a - b));
-                self.loud_r.run(&resid, false, &mut ld);
-                z.clear(); z.extend(begun.raw.iter().zip(&ld).map(|(a, b)| a - b)); self.clock[4] += t0.elapsed().as_secs_f64();
-                self.listen(&z, &p, &prior, &mut state, true, &mut q);
-            }
-            let t0 = now();
-            for (i, &s) in unknown.iter().enumerate() {
-                let b = Self::bits(m, &q[s], &prior[s]);
-                for j in 0..B { let sign = 1.0 - 2.0 * m.flip[i][j] as f32; x[i * B + j] = (b[j] * sign - before[i * B + j]).clamp(-40.0, 40.0); }
-            }
-            // soft bits that claim more than they deliver are scaled down until the code's two halves and the plain bits agree as often as they say they should
-            if beta > 0.0 {
-                for _ in 0..2 { let r = self.honesty(m, &x, sc); sc = (sc * (r.max(0.05) as f32).powf(beta)).clamp(lo, 1.0); }
-                for v in x.iter_mut() { *v *= sc; }
+        for lp in 0..2 * loops {
+            if lp >= loops && !faint { break; }
+            if lp > 0 { self.again(begun, &p, &prior, &mut state, &mut q); }
+            let t0 = now(); sc = self.soft_bits(m, &q, &prior, &unknown, &before, &mut x, sc);
+            if lp == 0 && self.weak && known_bits(&x) < FAINT * d as f64 / m.rate {
+                if known_bits(&x) < HEARD[0] * need(self.loose, &pad) { return None; }
+                faint = true;
+                for _ in 0..4 { let g = sharpened(&q, &prior); self.again(begun, &g, &prior, &mut state, &mut q); }
+                sc = self.soft_bits(m, &q, &prior, &unknown, &before, &mut x, sc);
             }
             if lp == 2 && known_bits(&x) < 0.01 * env("KB", 80) as f64 * need(self.loose, &pad) { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
             c.iter_mut().for_each(|v| *v = 0.0);
@@ -322,16 +350,21 @@ impl Receiver {
                 // with RISE: of the bits the prior does not supply, how many are known
                 if let (Some(p), true) = (&pad, self.loose & RISE != 0) { let nd = p.need(); hy.push(hx[lp] * k as f64 / nd); hf[lp] = 1.0 - (1.0 - hf[lp]) * k as f64 / nd; } else { hy.push(hx[lp]); }
                 let j = lp; let top = hf.iter().cloned().fold(0.0, f64::max);
-                let go = hx[0] * k as f64 >= 0.75 * need0 && sc0 >= 0.35 && (j < 2 || hf[j] >= 0.85 || (hf[j] - hf[j - 2..].iter().cloned().fold(1.0, f64::min) >= 0.05 && hf[j] >= top) || hy[j] - hy[j - 2] >= 0.05);
+                let go = if faint {
+                    // enough heard; and from the fifth pass on, in the last three something has also reached a new high, unless the message is as good as known
+                    let bar = match j { 0 => HEARD[0], 2 => HEARD[1], 4 => HEARD[2], _ => 0.0 };
+                    let high = |v: &[f64]| v.iter().cloned().fold(0.0, f64::max); let fresh = |v: &[f64]| high(&v[j - 2..]) - high(&v[..j - 2]) >= 0.02;
+                    hx[j] * k as f64 >= bar * need0 && (j < 4 || hf[j] >= 0.95 || fresh(&hx) || fresh(&hf))
+                } else { hx[0] * k as f64 >= 0.75 * need0 && sc0 >= 0.35 && (j < 2 || hf[j] >= 0.85 || (hf[j] - hf[j - 2..].iter().cloned().fold(1.0, f64::min) >= 0.05 && hf[j] >= top) || hy[j] - hy[j - 2] >= 0.05) };
                 if !go { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
             }
             for (i, &s) in unknown.iter().enumerate() {
                 let mut lb = [0f32; B]; let mut ln = [0f32; B];
                 for j in 0..B {
                     let sign = 1.0 - 2.0 * m.flip[i][j] as f32; let nw = full[code.order[i * B + j] as usize].clamp(-30.0, 30.0);
-                    let bf = (nw - x[i * B + j]).clamp(-30.0, 30.0); before[i * B + j] = bf; lb[j] = bf * sign; ln[j] = nw * sign;
+                    let bf = (nw - x[i * B + j]).clamp(-30.0, 30.0) * if faint { DAMP } else { 1.0 }; before[i * B + j] = bf; lb[j] = bf * sign; ln[j] = nw * sign;
                 }
-                prior[s] = Self::phases(m, &lb); p[s] = Self::phases(m, &ln);
+                prior[s] = Self::phases(m, &lb); p[s] = if faint { prior[s] } else { Self::phases(m, &ln) };
             }
         }
         if debug() { eprintln!("ATT {k} 0{trace}"); }

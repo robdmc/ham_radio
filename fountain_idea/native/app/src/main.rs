@@ -21,6 +21,9 @@ fn pad_arg(args: &[String]) -> Pad { args.iter().position(|a| a == "--pad").map_
 /// --loose [N]: which gates count only the bits the padding prior does not supply (rx::pad; all of them unless N is given).
 fn loose_arg(args: &[String]) -> u8 { args.iter().position(|a| a == "--loose").map_or(rx::pad::START, |i| args.get(i + 1).and_then(|s| s.parse().ok()).unwrap_or(7)) }
 
+/// --weak off: no gentler loop for weak signals (rx::recv::Receiver::weak).
+fn weak_arg(args: &[String]) -> bool { args.iter().position(|a| a == "--weak").map_or(true, |i| match args.get(i + 1).map_or("", |s| s) { "on" => true, "off" => false, s => { eprintln!("--weak {s} is not on or off"); std::process::exit(2) } }) }
+
 /// Run the receiver over the test signals made by tools/corpus.py and set the results beside the Python receiver's.
 fn corpus(dir: &str, args: &[String]) {
     let cases: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{dir}/cases.json")).unwrap()).unwrap();
@@ -29,6 +32,7 @@ fn corpus(dir: &str, args: &[String]) {
     let jobs: usize = args.iter().position(|a| a == "--jobs").map(|i| args[i + 1].parse().unwrap()).unwrap_or(6);
     let exact = args.iter().any(|a| a == "--exact"); let grow = args.iter().any(|a| a == "--grow"); let track = args.iter().any(|a| a == "--track"); let whole = args.iter().any(|a| a == "--whole"); let plain = args.iter().any(|a| a == "--python"); let file: Option<String> = args.iter().position(|a| a == "--file").map(|i| args[i + 1].clone());
     let pad = if plain { Pad::Off } else { pad_arg(args) }; let loose = loose_arg(args); /* --python: as the Python receiver was first built, which knew nothing of padding */ let step: f64 = args.iter().position(|a| a == "--step").map_or(1.05, |i| args[i + 1].parse().unwrap()); let eager = args.iter().any(|a| a == "--eager");
+    let weak = !plain && weak_arg(args); // --python: the Python receiver has no such loop
     let py = if track { "blind" } else { "told" };
     let next = std::sync::atomic::AtomicUsize::new(0); let rows = std::sync::Mutex::new(vec![]);
     std::thread::scope(|sc| {
@@ -43,7 +47,7 @@ fn corpus(dir: &str, args: &[String]) {
                 let (t0, off, longest) = (c["t0"].as_f64().unwrap(), c["off"].as_f64().unwrap(), c["longest"].as_f64().unwrap());
                 let t = Instant::now();
                 let st = rx::told::front_at(&y, t0 * 8000.0, off, if track { 5 } else if exact { 1 } else { 2 }); let tf = t.elapsed().as_secs_f64();
-                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; } let set = |r: &mut rx::recv::Receiver| { r.pad = pad; r.loose = loose; r.step = step; r.sent = sent.clone(); if eager { r.thrifty = false; } }; set(&mut r); let t = Instant::now();
+                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; } let set = |r: &mut rx::recv::Receiver| { r.pad = pad; r.loose = loose; r.step = step; r.sent = sent.clone(); r.weak = weak; if eager { r.thrifty = false; } }; set(&mut r); let t = Instant::now();
                 let got = if track {
                     // as the whole-band receiver reads a signal it has found: size not given, the stream arriving a twentieth of a second at a time
                     let mut tr = rx::track::Track::new(&rx::confirm::Found { start: i as f64, chan: 0, df: 0.0, over: 0.0, secs: 0.0 }, 0.0); tr.rx.piecewise = !whole && args.iter().any(|a| a == "--piecewise"); if plain { tr.rx.honest = 0.0; tr.rx.thrifty = false; } set(&mut tr.rx);
@@ -110,7 +114,7 @@ fn receive(path: &str, args: &[String]) {
     let lean = args.iter().any(|a| a == "--lean"); let mut w = wav::Wav::open(path).unwrap(); let fs = w.rate;
     let threads: usize = args.iter().position(|a| a == "--threads").map(|i| args[i + 1].parse().unwrap()).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().saturating_sub(1).max(1)));
     let pace = args.iter().any(|a| a == "--live"); // as if arriving live: no faster than the clock
-    let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, lean, threads); r.patient = !pace; r.pad = pad_arg(args); r.loose = loose_arg(args); r.thrifty = !args.iter().any(|a| a == "--eager"); let mut x = vec![]; let mut secs = 0.0; let t = Instant::now(); let mut main = 0.0; let mut late = 0f64;
+    let mut r = rx::whole::Whole::new(fs, -0.45 * fs, 0.45 * fs, lean, threads); r.patient = !pace; r.pad = pad_arg(args); r.loose = loose_arg(args); r.thrifty = !args.iter().any(|a| a == "--eager"); r.weak = weak_arg(args); let mut x = vec![]; let mut secs = 0.0; let t = Instant::now(); let mut main = 0.0; let mut late = 0f64;
     loop {
         w.read(&mut x, (fs / 20.0) as usize).unwrap(); if x.is_empty() { break; } secs += x.len() as f64 / fs;
         if pace { let ahead = secs - t.elapsed().as_secs_f64(); if ahead > 0.0 { std::thread::sleep(std::time::Duration::from_secs_f64(ahead)); } }
