@@ -2817,3 +2817,32 @@ Gotchas:
 Still different: find.py (needs at least .5 s of signal; not compared with Rust's search), piecewise, the whole-band receiver. With size unknown 18 of 18 were read, but timings do not compare: Rust's --track skips the finding.
 
 refs: explore/pad.py:Prior; explore/cpm.py:attempt,honesty; explore/gmsk.py:Code.halves; explore/talk.py:worth,hear; _dnote_/references/native.md; 2026-12-27.75733811, 2026-12-28.05901853
+
+<!-- dnote:entry 2026-12-29.08727970
+timestamp: 2026-12-28T21:25:27-05:00
+marker: finding
+parent_commit: "ac57716"
+headline: "Going the long way round to avoid a reversal: no narrower, but about 2% more rate at the same legal width; not built"
+-->
+## 2026-12-29.08727970 · [finding] · Going the long way round to avoid a reversal: no narrower, but about 2% more rate at the same legal width; not built · ac57716
+
+Going the long way round to avoid a reversal does not narrow the signal, but it carries about 2% more on weak signals at the same legal width. Not built; no decision taken.
+
+The modem already takes the short way on every symbol: moves of 22.5 to 157.5 degrees either way. The only close alternative is 202.5 degrees onward in place of 157.5 back (150 Hz one way instead of 117 the other).
+Why no narrowing: width follows how far the pitch goes from centre more than how sharply it turns (at constant power, RMS width equals RMS pitch offset exactly). A search over whole-turn choices for least power outside 500 Hz changed 1.7% of symbols and gained 0.2 dB.
+Why more rate: power fills the band more evenly, as 2026-12-28.79582974 found for glide shapes.
+
+Rule: carry on 202.5 degrees when the next move would be 157.5 back and the last move was A: 157.5 or more, B: 112.5 or more.
+
+| | symbols changed | 26 dB width, density / total power | 99% | outside 500 Hz | eff. width | rate at -15 / -13.5 / -10.5 dB, clock slowed to equal density width |
+|---|---|---|---|---|---|---|
+| today | 0 | 496 / 383 Hz | 309 | -35.1 dB | 212 | 0 |
+| A | 3.1% | 496 / 387 | 324 | -34.6 | 229 | +1.2 / +1.6 / +2.5% |
+| B | 6.2% | 500 / 395 | 332 | -34.0 | 244 | +2.1 / +2.7 / +3.9% |
+
+- B at equal total-power width: +1.8 / +2.2 / +3.1%; at equal 99% width: +1.1 / +1.3 / +1.6%. Rules that wrap more often do no better at equal width.
+- 2% of rate is about 0.1 dB of signal.
+- Calculated, not run on recordings: the method of 2026-12-28.79582974, whose rates it reproduces; 2 x 30,000 symbols, widths from 300,000, SNR in 3 kHz.
+- The receiver would need the last tone in its search: 640 histories a symbol in place of 512, tables no longer keyed by phase alone, and the known runs' waveform changes.
+Scripts were in the scratch folder, not in git.
+refs: explore/cpm.py:wave, explore/cpm.py:table, explore/compare.py:shape, 2026-12-28.79582974, 2026-12-28.79588225
