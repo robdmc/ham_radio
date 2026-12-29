@@ -84,3 +84,18 @@
 - 01:55 launched `referee` (opus): leak check, false reads, width/peak, mistuning and timing shift, fresh seeds, other sizes;
   `limit/referee/REPORT.md`; deadline 03:20.
 - Running at 01:55: iterate (r3, to 03:15), nonbin (to 02:20), calc (r4, to 02:20), referee (to 03:20).
+- 01:53 calc r4 done: no four-part plan wins; three-part `b06_45` stands (mean +4.4% vs +3.6%); width caution settled: inside
+  (500 Hz by density, 406 by total power on 600 half-second pieces, same as today's signal measured identically).
+- 01:52 NAMES CHANGED by the integrator: `final.modem:final` is now the three-part stream with the filtered opening (8 filtered to
+  0.6 s, 4 filtered to 4.5 s, then 2 phases; peak/mean 0.9 dB in the filtered parts); the constant-power two-part stream
+  (8 phases to 4.5 s, then 2 phases) is `final.modem:final_weak`. Report BOTH at the end; the owner picks by which listeners count.
+- 01:58 splice r2 sent: known-symbol layout per part (`splice.pilots:best`), deadline 03:15.
+- Referee is checking `final_weak` on a pinned copy (`limit/referee/snap/`), plus peak and width of the new `final`.
+- 02:02 nonbin r1 done: 64-valued code (nested graph, whole 8-phase symbols exchanged with the search; `limit/nonbin/rx.py`,
+  `modems:nb12`), real receiver, 8 phases throughout, vs turbo + weak loop: 12.80 vs 14.01 s at -15 dB (6 pairs), 7.43 vs 8.01 at
+  -12 (16), 4.80 vs 4.99 at -9, level at -6 and 0; moderate fading -12 / -6 dB 9.73 vs 10.96 / 4.55 vs 4.79 (8 pairs). Code alone
+  only ties turbo; the gain is the whole-symbol exchange; overlaps with the 2-phase cure. Round 2 sent 02:05: merge into a copy of
+  the integrator's modem with rule/skip and multi-part plans, choose its stream, factories `nb` and `nb_const`, CHANGES.md;
+  deadline 03:40.
+- Integrator (code) idle since 01:52; to be woken about 03:40 for the last merge: nonbin's `nb`, iterate.path, splice.pilots,
+  referee's faults. Then final grid on fresh seeds (both a constant-power and a filtered-opening modem), write-up 05:00-05:45.

@@ -1,9 +1,36 @@
 # What the combined modem is worth
 
-Written by `limit/final/grid.py`, 2026-12-29 01:52. `limit/bench.py`, 40 trials a cell, seeds 2000-2039, 128 bytes, no padding. Bit/s counts the 1024 message bits over all airtime.
+Written by `limit/final/grid.py`, 2026-12-29 01:57. `limit/bench.py`, 40 trials a cell, seeds 2000-2039, 128 bytes, no padding. Bit/s counts the 1024 message bits over all airtime.
 Change in airtime, ± standard error, trial by trial against today's modem as built (`8hs2`) and with its give-up rule off (`8hs2-patient`); in brackets trials shorter / longer. Work: seconds of processor time a trial on a shared machine, from the Shannon airtime on; rough.
 
+## The rule: percent gain in bit/s over `8hs2-patient` (± paired standard error), highest mean over 16 cells, none under -3%
+
+| signals | modem | mean | worst | white -12 | measured -12 | moderate -12 | disturbed -12 | white -6 | measured -6 | moderate -6 | disturbed -6 | white +0 | measured +0 | moderate +0 | disturbed +0 | white +6 | measured +6 | moderate +6 | disturbed +6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2000-2039 | `final` | +3.5 ±0.4 (13 cells) | -2.9 | +3.6 ±1.1 |  |  |  | +0.0 ±0.8 | +0.4 ±1.3 | -2.9 ±1.2 | -0.2 ±1.9 | +8.1 ±0.9 | +7.6 ±2.2 | +4.2 ±0.9 | +3.7 ±1.3 | +3.1 ±0.7 | +9.7 ±3.1 | +3.3 ±1.1 | +4.4 ±1.1 |
+| 2000-2039 | `final_weak` | +3.8 ±0.3 (16 cells) | -0.0 | +12.4 ±1.1 | +16.9 ±3.0 | +10.5 ±1.8 | +13.2 ±1.6 | +1.7 ±0.4 | +1.6 ±1.0 | +0.0 ±1.0 | +1.7 ±0.8 | +0.5 ±0.3 | +0.3 ±0.5 | +0.4 ±0.2 | +1.0 ±0.4 | +0.1 ±0.1 | -0.0 ±0.0 | +0.7 ±0.3 | +0.5 ±0.3 |
+| 5000-5039 (fresh) | `final` | -1.7 ±1.2 (1 cells) | -1.7 |  |  |  |  |  |  | -1.7 ±1.2 |  |  |  |  |  |  |  |  |  |
+| 5000-5039 (fresh) | `final_weak` | +7.2 ±0.6 (3 cells) | -1.0 | +11.5 ±1.1 |  |  | +11.0 ±1.2 |  |  | -1.0 ±0.6 |  |  |  |  |  |  |  |  |  |
+
 ## `final`
+
+| cell | airtime | bit/s | % of ergodic Shannon | against 8hs2 | against 8hs2-patient | read | work, 8hs2's |
+|---|---|---|---|---|---|---|---|
+| white noise -12 dB | 8.32 s | 123 | 53.1 | -6.0% ±1.3 (33/7) | -3.5% ±1.1 (30/10) | 40/40 | 3.3, 2.6 s |
+| white noise -6 dB | 3.40 s | 301 | 45.4 | -0.5% ±0.8 (27/13) | -0.0% ±0.8 (26/14) | 40/40 | 2.2, 1.1 s |
+| white noise 0 dB | 1.97 s | 520 | 37.0 | -7.5% ±0.8 (40/0) | -7.5% ±0.8 (40/0) | 40/40 | 1.6, 0.6 s |
+| white noise 6 dB | 1.59 s | 645 | 27.8 | not run | -3.0% ±0.6 (38/2) | 40/40 | 1.0, nan s |
+| measured -6 dB | 4.40 s | 233 | 39.3 | -1.4% ±1.4 (26/14) | -0.4% ±1.3 (24/16) | 40/40 | 2.9, 2.6 s |
+| measured 0 dB | 2.45 s | 419 | 33.7 | -7.5% ±1.9 (35/5) | -7.1% ±2.0 (34/6) | 40/40 | 1.8, 1.3 s |
+| measured 6 dB | 1.85 s | 554 | 26.6 | not run | -8.9% ±2.8 (35/5) | 40/40 | 1.1, nan s |
+| moderate -6 dB | 4.59 s | 223 | 39.7 | +2.4% ±1.2 (19/21) | +2.9% ±1.3 (19/21) | 40/40 | 2.6, 1.6 s |
+| moderate 0 dB | 2.42 s | 423 | 36.1 | -4.3% ±0.9 (34/6) | -4.0% ±0.9 (34/6) | 40/40 | 1.5, 0.7 s |
+| moderate 6 dB | 1.78 s | 574 | 28.9 | not run | -3.2% ±1.1 (30/10) | 40/40 | 1.1, nan s |
+| disturbed -6 dB | 4.68 s | 219 | 39.0 | -0.8% ±1.8 (25/15) | +0.2% ±1.9 (20/20) | 40/40 | 3.0, 1.9 s |
+| disturbed 0 dB | 2.43 s | 422 | 36.0 | -4.1% ±1.2 (35/5) | -3.5% ±1.2 (34/6) | 40/40 | 1.4, 0.8 s |
+| disturbed 6 dB | 1.78 s | 575 | 29.0 | not run | -4.2% ±1.0 (32/8) | 40/40 | 1.1, nan s |
+
+## `final_weak`
 
 | cell | airtime | bit/s | % of ergodic Shannon | against 8hs2 | against 8hs2-patient | read | work, 8hs2's |
 |---|---|---|---|---|---|---|---|
@@ -13,15 +40,19 @@ Change in airtime, ± standard error, trial by trial against today's modem as bu
 | white noise -6 dB | 3.34 s | 306 | 46.2 | -2.2% ±0.4 (18/0) | -1.7% ±0.4 (14/0) | 40/40 | 2.6, 1.1 s |
 | white noise -3 dB | 2.57 s | 399 | 39.9 | -1.3% ±0.4 (11/0) | -0.7% ±0.3 (6/0) | 40/40 | 2.2, 0.8 s |
 | white noise 0 dB | 2.12 s | 484 | 34.5 | -0.5% ±0.3 (3/0) | -0.5% ±0.3 (3/0) | 40/40 | 1.7, 0.6 s |
+| white noise 6 dB | 1.64 s | 626 | 27.0 | not run | -0.1% ±0.1 (1/0) | 40/40 | 0.2, nan s |
 | measured -12 dB | 10.19 s | 100 | 46.4 | -15.8% ±3.1 (40/0) | -14.5% ±3.1 (39/0) | 40/40 | 5.5, 5.7 s |
 | measured -6 dB | 4.35 s | 235 | 39.7 | -2.4% ±1.0 (17/4) | -1.5% ±1.0 (12/5) | 40/40 | 2.7, 2.6 s |
 | measured 0 dB | 2.62 s | 390 | 31.4 | -0.8% ±0.5 (7/1) | -0.3% ±0.5 (5/2) | 40/40 | 2.0, 1.3 s |
+| measured 6 dB | 2.03 s | 505 | 24.3 | not run | +0.0% ±0.0 (0/0) | 40/40 | 0.7, nan s |
 | moderate -12 dB | 10.07 s | 102 | 48.5 | -12.4% ±3.2 (35/2) | -9.5% ±1.6 (31/2) | 40/40 | 4.9, 4.1 s |
 | moderate -6 dB | 4.46 s | 230 | 40.9 | -0.6% ±1.0 (11/7) | -0.0% ±1.0 (9/7) | 40/40 | 3.0, 1.6 s |
 | moderate 0 dB | 2.51 s | 408 | 34.8 | -0.7% ±0.3 (5/0) | -0.4% ±0.2 (3/0) | 40/40 | 2.1, 0.7 s |
+| moderate 6 dB | 1.83 s | 559 | 28.2 | not run | -0.7% ±0.3 (5/0) | 40/40 | 0.6, nan s |
 | disturbed -12 dB | 10.69 s | 96 | 45.7 | -22.4% ±4.2 (35/0) | -11.7% ±1.4 (35/0) | 40/40 | 5.3, 4.1 s |
 | disturbed -6 dB | 4.59 s | 223 | 39.7 | -2.6% ±0.8 (20/3) | -1.7% ±0.7 (14/3) | 40/40 | 3.4, 1.9 s |
 | disturbed 0 dB | 2.49 s | 411 | 35.1 | -1.6% ±0.6 (10/0) | -1.0% ±0.4 (6/0) | 40/40 | 1.8, 0.8 s |
+| disturbed 6 dB | 1.85 s | 553 | 27.9 | not run | -0.5% ±0.3 (6/2) | 40/40 | 0.6, nan s |
 | quiet -12 dB | 10.57 s | 97 | 46.3 | -20.6% ±6.8 (32/1) | -9.9% ±2.5 (32/3) | 40/40 | 4.0, 4.3 s |
 | quiet -6 dB | 4.88 s | 210 | 37.4 | -3.1% ±0.9 (18/1) | -2.2% ±0.8 (12/1) | 40/40 | 2.6, 2.0 s |
 | quiet 0 dB | 2.68 s | 381 | 32.6 | +0.4% ±0.5 (1/1) | +0.4% ±0.5 (1/1) | 40/40 | 1.7, 0.9 s |
@@ -96,10 +127,11 @@ Change in airtime, ± standard error, trial by trial against today's modem as bu
 |---|---|---|---|---|---|---|---|
 | moderate -6 dB | 4.47 s | 229 | 40.8 | -0.3% ±0.2 (2/0) | +0.2% ±0.2 (0/2) | 40/40 | 2.0, 1.6 s |
 
-## `final` on fresh signals (seeds 5000-5039)
+## Fresh signals (seeds 5000-5039), airtime against `8hs2-patient`
 
-| cell | final | 8hs2-patient | change |
-|---|---|---|---|
-| moderate -6 dB | 4.45 s | 4.40 s | +1.0% ±0.6 (3/6) |
-| disturbed -12 dB | 10.44 s | 11.59 s | -9.9% ±1.1 (34/0) |
-| white noise -12 dB | 7.74 s | 8.63 s | -10.3% ±0.9 (37/0) |
+| cell | modem | airtime | 8hs2-patient | change |
+|---|---|---|---|---|
+| white noise -12 dB | `final_weak` | 7.74 s | 8.63 s | -10.3% ±0.9 (37/0) |
+| disturbed -12 dB | `final_weak` | 10.44 s | 11.59 s | -9.9% ±1.1 (34/0) |
+| moderate -6 dB | `final` | 4.48 s | 4.40 s | +1.8% ±1.2 (21/19) |
+| moderate -6 dB | `final_weak` | 4.45 s | 4.40 s | +1.0% ±0.6 (3/6) |

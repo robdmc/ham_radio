@@ -1126,3 +1126,33 @@ Second switch at 2.0 s not run. All trials read, none wrong.
 Verdict: LOSS / no gain. The four-part stream returns 1 point at -12 dB, takes 2 at -6 dB and breaks the 3% limit on
 moderate at -6 dB; nothing is more than a standard error (0.4) above `b06_45`, and `b06_45` itself is half a point above
 the bar. `limit/dense/STREAM.md` keeps `b06_45`, with a note. The width caution is settled (01:39 entry): inside.
+## 01:57  final  three-part stream merged as the plan of `final`; the old plan is now `final_weak`
+8 phases filtered to 0.6 s, 4 phases filtered to 4.5 s, 2 phases (`limit/dense/STREAM.md`), switch `opening`. `same.py`: airtimes identical to `dense.stream3:b06_45` on 4 signals at moderate -6 and 4 at white +6 dB.
+NAMES CHANGED: entries before this one that say `final` mean what is now `final_weak`. +6 dB added to the grid. Fresh seeds (5000-5039) running for both plans, because the rule's margin between them (+4.3 against +3.8%) is one standard error.
+
+
+## 01:59  nonbin  the rest of the real-receiver verdict: -15 dB white noise (-8.6%, 6 trials), fading at -12 dB (-11%, 8 trials); and what was not run
+Same two modems and seeds as the 01:52 entry. White noise -15 dB, 6 paired trials: turbo 14.01 s +-0.33, 64-valued nested 12.80 s +-0.32 (-8.6%; paired -1.21 s
++-0.41; 5 shorter, 1 longer; work 38 s against 45 s a trial). Paired differences for the other cells: -12 dB -0.59 s +-0.12 (15 shorter, 1 longer); -9 dB -0.19 s
++-0.07 (11 / 3 / 2 equal); -6 dB +0.03 s +-0.04 (6 / 6 / 4); 0 dB +0.01 s +-0.03 (6 / 9 / 1).
+Fading, `--channel moderate --snr=-12 --trials 8 --seed0 3000`: turbo 10.96 s +-0.78 (51% of the path's limit), 64-valued nested 9.73 s +-0.72 (57%): -11%, shorter on
+8 of 8 paths (by 0.3 to 2.8 s). Eight paths is thin; the direction is not in doubt. Verdict: win; it holds on a fading path.
+Step 1 leftovers: 512 values on one-bit symbols at -7 and -4.5 dB: 0.898 and 0.915 (40 trials, seeds 60000+), completing that column (0.915 / 0.898 / 0.902 / 0.893
+at rates 0.35 / 0.21 / 0.14 / 0.09). 1024 values at the other three levels and 4096 values: stopped to free the cores, NOT run.
+Not run at all: the 2-phase model at -12 dB; the new code in the two-part stream (8 then 2 phases); the group trellis in the real receiver; the give-up rule and the
+skipping with the new code; other fading channels; the nested graph with 512 values (K = 117 symbols: first graph with checks on 11, rate 0.82).
+Where it leaves the plan: the new code and the turn to 2 phases cure the same loss (the 8-phase signal read a bit at a time). On the model at -15 dB, 8 phases with
+the new code deliver 0.375 x 266.7 = 100 bit/s of data symbols, 2 phases with the turbo code 0.244 x 400 = 98, 2 phases with a 512-valued code 100. So with this code
+the turn to 2 phases buys little, and without the turn the 2-phase width question disappears; with the turn kept, the code still helps every listener who finishes
+inside or soon after the 8-phase opening (-12 to -9 dB).
+
+## 01:59  referee  peak and width of the claimed stream: both constraints hold
+`limit/referee/width.py` -> `limit/referee/out/width.txt`. Refereed on a pinned copy (`limit/referee/snap/`, taken 01:53): the claimed stream (8 phases to 4.42 s, then 2) is `final_weak`
+since `final/modem.py` was edited at 01:52; `final` now names the filtered opening. 64 messages (60 random, 4 with extreme contents), 40 s each: envelope 1.000000 everywhere, join included; peak/average 0 dB.
+Width by the project's rule, density / total (1024-sample segments): 8-phase part 500/391 Hz, 2-phase part 484/406, across the join 484/391; message cut at 5 / 20 / 40 s 500/391, 484/406, 484/406; `8hs2` measured the same way 500/391 throughout.
+One message at a time: 1 of 64 reads 516 by density when cut at 5 s (`8hs2` 500 at most). Verdict: holds. The new `final`: 484/391 at 5 s, 438/375 at 40 s; peak/average 0.90 dB over its first 4.45 s, 0.09 dB over 40 s.
+
+## 02:03  nonbin  fading at -6 dB: the new code loses nothing there either (-5%, 8 trials)
+`--channel moderate --snr=-6 --trials 8 --seed0 3000`, same two modems: turbo 4.79 s +-0.40, 64-valued nested 4.55 s +-0.39 (-5.0%; paired -0.25 s; 6 shorter, 1 longer,
+1 equal). Thin (8 paths). Files of this track: `limit/nonbin/nb.py` (code, encoder, decoder), `awgn.py` (code alone), `sim2.py` (model, group trellis), `rx.py`
+(real receiver), `modems.py` (benchmark factories), `diag.py` (one reception pass by pass), results in `limit/nonbin/out/`.

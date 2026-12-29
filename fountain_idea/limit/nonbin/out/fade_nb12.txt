@@ -1,0 +1,2 @@
+nonbin.modems:nb12 moderate -12 dB: read 8/8, airtime 9.73 s +-0.72, 105 bit/s = 45% white, 50% ergodic, 57% path; peak/avg 0.00 dB; 43 s work/trial
+    11.07 11.34 12.83 10.53 7.45 7.45 7.64 9.54

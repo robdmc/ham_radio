@@ -1,0 +1,2 @@
+nonbin.modems:turbo_f moderate -6 dB: read 8/8, airtime 4.79 s +-0.40, 214 bit/s = 32% white, 38% ergodic, 51% path; peak/avg 0.00 dB; 23 s work/trial
+    5.97 3.38 4.90 6.59 5.02 4.02 3.55 4.90
