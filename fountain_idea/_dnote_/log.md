@@ -3311,3 +3311,75 @@ What it taught:
 
 The walkthrough is now 23 steps (2026-12-29.53794607 says 18) and carries the hooks the sidecar reads.
 refs: _dnote_/references/sidecar.md, 2026-12-29.62495821, explain/modulation/index.html:pageContext, explain/modulation/index.html:stopped, sidecar/client.js:place
+
+<!-- dnote:entry 2026-12-29.77403374
+timestamp: 2026-12-29T16:30:03-05:00
+marker: finding
+parent_commit: "4e9ebe5"
+headline: "Evidence divided by 1.47 plus a self-check that can scale up: 3-4% less airtime at -12 dB in white noise, 2% on real recordings, no cost above (size given)"
+-->
+## 2026-12-29.77403374 · [finding] · Evidence divided by 1.47 plus a self-check that can scale up: 3-4% less airtime at -12 dB in white noise, 2% on real recordings, no cost above (size given) · 4e9ebe5
+
+Dividing the search's evidence by 1.47 and letting the self-check scale soft bits up as well as down (cap 1.5, was 1) keeps the -12 dB gain and removes the cost above -6 dB that the correction alone had. Size and place given, 128-byte messages.
+
+Why: after the correction the bits sometimes claim too little, and a self-check that could only scale down could not put that back. Rejected: loosening the give-up thresholds instead (same airtime, 2-26% more computing); correcting only the noise term of the weight (same result, less simple).
+
+Airtime against the receiver before, -12/-9/-6/-3/0 dB, white noise, 60 seeds, steady | measured path:
+- correction + cap 1.5: -3.75/-0.40/+0.33/+0.33/-0.65 | -3.20/-1.45/0.00/+0.16/+0.49 %, computing x0.94-1.00
+- cap 1.5 alone: 0.00 everywhere
+- correction, cap 1, give-up thresholds x0.9: -3.98/-0.97/-0.49/-0.16/-0.33 | -3.74/-2.09/+0.25/+1.72/+2.30 %
+
+Real recordings (29, 174 frames per strength, measured path): -2.08+-0.74, -1.36+-0.77, +0.14+-0.55, +0.81+-0.53, +1.33+-0.64 %. Frames read 92.0 against 89.7% at -12 dB, 97.1 against 96.0% at -9. No wrong reads.
+
+Gotcha: every one of these runs gave the receiver the block size. They missed what the change does when it has to work the size out, which is how it runs on the air (see the finding logged next). A receiver change needs `fountain corpus DIR --track --whole` or talk.hear as well as the size-given test.
+
+refs: 2026-12-29.61377468 (the correction alone); explore/cpm.py:Cpm.listen,attempt; explore/compare.py --own. The test harness was scratch and is not kept.
+
+<!-- dnote:entry 2026-12-29.77424432
+timestamp: 2026-12-29T16:30:24-05:00
+marker: finding
+parent_commit: "4e9ebe5"
+headline: "Size unknown: the 1.47 correction alone cost 12-20% on pages; the bits-heard bars and the first look's path fit assumed the old bit scale"
+-->
+## 2026-12-29.77424432 · [finding] · Size unknown: the 1.47 correction alone cost 12-20% on pages; the bits-heard bars and the first look's path fit assumed the old bit scale · 4e9ebe5
+
+With the size not given, the corrected receiver at first needed 12-20% more airtime on page-length messages at -6 dB and up, and 3-6% more on contacts at 0 and +6 dB. Two parts of the receiver had been tuned to first-look bits that claimed 1.47 times more:
+- talk.worth's bars on bits heard (.7 small blocks, .88 large) held full tries back: a 1024-byte page readable at 25.4 s was first tried at 28.0 s.
+- begin's path refinement believes the search's phases to the power .5; with flatter phases the path fit got worse on strong signals (1-2% airtime, size given or not).
+Dividing the bars by 1.47 and multiplying the exponent by 1.47 puts both right.
+
+Why this way: feeding the size test bits scaled back up, with the old bars, was worse (contacts at -12 dB 1.97 s against 1.92; pages at -6 dB 26.40 against 26.11). Scaling the "heard three times over" bar (3) cost 2.5% at -12 dB; the wait rule's .8 x .7 made no difference. Both left alone.
+
+Tuning recordings, Rust, size unknown, seconds of signal, contacts -12/-6/0/+6 dB | pages:
+- before: 2.07 1.08 0.72 0.59 | 59.93 26.06 16.40 13.32
+- correction and cap only: 1.92 1.08 0.80 0.64 | 61.16 30.03 18.90 14.33
+- bars divided by 1.47: 1.92 1.07 0.75 0.60 | 59.91 26.11 16.40 13.32
+- exponent .735 as well: 1.92 1.06 0.73 0.59 | 58.96 26.11 16.40 13.32
+
+Exponent alone, size given, 1% steps, contacts against before: .5: -2.2/+0.9/+2.0/+1.2 %; .74: -2.0/-0.6/+0.4/-0.2; 1.0: -2.7/-0.8/-0.1/+0.7.
+
+refs: 2026-12-29.77403374; explore/talk.py:worth,hear; explore/cpm.py:Cpm.begin; native/rx/src/recv.rs:worth,begin; native/rx/src/track.rs:advance; explore/lists/tuning.txt
+
+<!-- dnote:entry 2026-12-29.77425132
+timestamp: 2026-12-29T16:30:25-05:00
+marker: decision
+parent_commit: "4e9ebe5"
+headline: "Adopted in Python and Rust: evidence divided by 1.47, self-check up to 1.5, bars and first-look exponent to match; 3-4% less airtime at -12 dB, x1.09 reading work"
+-->
+## 2026-12-29.77425132 · [decision] · Adopted in Python and Rust: evidence divided by 1.47, self-check up to 1.5, bars and first-look exponent to match; 3-4% less airtime at -12 dB, x1.09 reading work · 4e9ebe5
+
+Both receivers now count the search's evidence for 1.47 times less (neighbouring samples share noise), let the self-check scale soft bits up to 1.5 times, and have the bits-heard bars and the first look's path exponent adjusted to match. Settings: cpm.Cpm(shared=1.47, top=1.5), Receiver.shared and .top in Rust. shared=1, top=1 is the receiver as it was; `fountain corpus --python` sets shared to 1.
+
+Why: 3-4% less airtime at -12 dB with nothing lost at other strengths. Rejected: leaving the receiver alone; the two constants on their own (see 2026-12-29.77424432).
+
+Scoring recordings (not used to set anything), 236 signals, Rust before against after, all read, none wrong:
+- size unknown, 5% steps, contacts -12/-6/0/+6 dB: -4.2/-0.3/-1.0/+0.2 %; pages: -1.7/+0.9/+0.9/-1.0 % (6 pages a strength, one try is 5%)
+- size unknown, 1% steps: contacts -3.7/-0.6/+0.1/+0.5 %; pages -2.4/-0.4/-0.4 %, and -9% at +6 dB from one page
+- size given, 5% steps: contacts -2.0/-1.6/-1.0/+0.4 %
+- computing over the corpus: size given 36.5 to 37.3 s, size unknown 46.6 to 50.6 s (x1.09)
+
+Python and Rust: same airtime on 207 of 236 signals (209 before), the rest one try apart either way, averages equal in every row. Python, size unknown, before to after: contacts -3.4/-0.7/-0.1/0.0 %, pages -0.8/+0.9/+0.8/+0.8 %. cargo test passes.
+
+Not checked: `fountain rx` on whole-band files; piecewise. Runs from before this are not a baseline at -12 dB: rerun the baseline beside each new idea.
+
+refs: 2026-12-29.77403374, 2026-12-29.77424432, 2026-12-29.61377468, 2026-12-29.61365838; explore/cpm.py:Cpm.listen,begin,attempt; explore/talk.py:worth; native/rx/src/recv.rs; _dnote_/references/native.md; explore/lists/scoring.txt

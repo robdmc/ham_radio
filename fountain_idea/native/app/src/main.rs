@@ -43,7 +43,7 @@ fn corpus(dir: &str, args: &[String]) {
                 let (t0, off, longest) = (c["t0"].as_f64().unwrap(), c["off"].as_f64().unwrap(), c["longest"].as_f64().unwrap());
                 let t = Instant::now();
                 let st = rx::told::front_at(&y, t0 * 8000.0, off, if track { 5 } else if exact { 1 } else { 2 }); let tf = t.elapsed().as_secs_f64();
-                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; } let set = |r: &mut rx::recv::Receiver| { r.pad = pad; r.loose = loose; r.step = step; r.sent = sent.clone(); if eager { r.thrifty = false; } }; set(&mut r); let t = Instant::now();
+                let mut r = rx::recv::Receiver::new(st.rate); if plain { r.honest = 0.0; r.thrifty = false; r.shared = 1.0; } let set = |r: &mut rx::recv::Receiver| { r.pad = pad; r.loose = loose; r.step = step; r.sent = sent.clone(); if eager { r.thrifty = false; } }; set(&mut r); let t = Instant::now();
                 let got = if track {
                     // as the whole-band receiver reads a signal it has found: size not given, the stream arriving a twentieth of a second at a time
                     let mut tr = rx::track::Track::new(&rx::confirm::Found { start: i as f64, chan: 0, df: 0.0, over: 0.0, secs: 0.0 }, 0.0); tr.rx.piecewise = !whole && args.iter().any(|a| a == "--piecewise"); if plain { tr.rx.honest = 0.0; tr.rx.thrifty = false; } set(&mut tr.rx);

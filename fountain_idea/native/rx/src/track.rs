@@ -113,7 +113,7 @@ impl Track {
             for &s in &self.sizes { let m = model(s); if self.rx.first(&m) <= t && t <= m.seconds { let (a, b) = self.rx.fits(&m, &l); g.push((a, b, s)); need.push((s, self.rx.need(&m))); if crate::recv::debug() { extra.push((s, self.rx.last)); } } }
             g.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap());
             for &(fit, info, s) in g.iter().take(std::env::var("TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(3)) {
-                if worth(fit, info / need.iter().find(|n| n.0 == s).unwrap().1, s) { self.full += 1; let c = std::time::Instant::now(); let got = self.rx.attempt(&model(s), &begun, 10); self.cpu_full += c.elapsed().as_secs_f64(); if let Some(b) = got { self.body = Some(b); self.size = s; self.air = t; break; } }
+                if worth(fit, info / need.iter().find(|n| n.0 == s).unwrap().1, s, self.rx.shared) { self.full += 1; let c = std::time::Instant::now(); let got = self.rx.attempt(&model(s), &begun, 10); self.cpu_full += c.elapsed().as_secs_f64(); if let Some(b) = got { self.body = Some(b); self.size = s; self.air = t; break; } }
             }
             self.tuning = begun.tuning; let was = self.sure();
             self.cpu += c.elapsed().as_secs_f64();

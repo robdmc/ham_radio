@@ -79,9 +79,10 @@ def fits(m, l):
     return sum(np.sum(p * q) / np.sqrt(np.sum(p * p * q * q) + 1e-9) for p, q in ((u, a), (u, b), (a, b))) / np.sqrt(3), gmsk.known_bits(x)
 
 
-def worth(g, have, size):
-    """Is a full try worth the computing? g: sureness of the size; have: bits heard / bits needed. Large blocks never decode much below 1 and show their size plainly well before that, small ones hardly at all; the right size, once heard three times over, is never in doubt."""
-    return g > max(0, .06 * np.sqrt(8 * size + 24) - 1) and have > (.7 if size < 200 else .88) and (have < 3 or g > 6)
+def worth(g, have, size, shared=1.47):
+    """Is a full try worth the computing? g: sureness of the size; have: bits heard / bits needed. Large blocks show their size plainly well before they can be read, small ones hardly at all; the right size, once heard three times over, is never in doubt.
+    The bars on bits heard, .7 and .88, were set while the first look claimed more than it does now, by the factor shared (cpm.Cpm)."""
+    return g > max(0, .06 * np.sqrt(8 * size + 24) - 1) and have * shared > (.7 if size < 200 else .88) and (have < 3 or g > 6)
 
 
 def hear(y, longest):
@@ -94,7 +95,7 @@ def hear(y, longest):
             c = time.process_time(); n = round(t * big.rate); begun = big.begin(z[:int((.264 + t) * FS) - 120], n); known = big.known[:n]; l = np.clip(big.bits(begun[3][~known], begun[2][~known]), -40, 40); body = None
             G = sorted(((*fits(model(s), l), s) for s in sizes if model(s).first <= t <= model(s).seconds), reverse=True)
             for g, info, s in G[:3]:
-                if worth(g, info / (8 * s + 24), s): body = model(s).attempt(None, n, begun=begun)
+                if worth(g, info / (8 * s + 24), s, big.shared): body = model(s).attempt(None, n, begun=begun)
                 if body: break
             c = time.process_time() - c; spent += c
             if body: return mask(body), t, c_find, spent, c

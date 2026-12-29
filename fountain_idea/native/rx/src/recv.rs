@@ -56,6 +56,8 @@ pub struct Receiver {
     pub piecewise: bool, // a first look on a growing signal goes over the last few seconds only
     pub honest: f32,     // how firmly soft bits that claim too much are scaled down before decoding (0: left as they are)
     pub thrifty: bool,   // give a full try up early when it is not getting anywhere
+    pub shared: f32,     // the front filter passes 544 Hz of noise and there are 800 samples a second: neighbours share noise, so each sample counts for this much less (1: as if they shared none)
+    pub top: f32,        // the most the self-check may scale soft bits up, now that they can also claim too little (1: only ever down)
     pub pad: Pad,        // what the decoder is told of the padding (Guess: it works out where the padding starts)
     pub sent: Vec<u8>,   // the block really sent: only for Pad's oracle and checks
     pub loose: u8,       // which gates count only the bits the prior does not supply as still needed (pad::FIRST and so on, added up)
@@ -72,7 +74,7 @@ pub fn debug() -> bool { static D: std::sync::OnceLock<bool> = std::sync::OnceLo
 
 impl Receiver {
     pub fn new(rate: f64) -> Receiver {
-        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, pad: Pad::default(), sent: vec![], loose: START, checks: 0, passes: 0, needs: vec![], sys: vec![], step: 1.05, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
+        Receiver { fit: PathFit::default(), search: Search::default(), turbo: Turbo::new(), loud_a: Loud::new(rate), loud_r: Loud::new(R), kept: Settled::default(), piecewise: false, honest: 0.5, thrifty: true, shared: 1.47, top: 1.5, pad: Pad::default(), sent: vec![], loose: START, checks: 0, passes: 0, needs: vec![], sys: vec![], step: 1.05, last: [0.0; 6], s: vec![], sm: vec![], h: vec![], w: vec![], heard: vec![], quiet: vec![], tmp: vec![], tmp2: vec![], clock: [0.0; 8] }
     }
 
     /// Tuning error (Hz) and timing (stream samples) from the known runs: half-second pieces added in step, then by strength.
@@ -166,7 +168,7 @@ impl Receiver {
             smooth(&col, REACH, &mut seen[i]);
         }
         for m in 0..nn { let mut dd = 0f32; for i in 0..D { dd += 1.0 / (1.0 / state.power[i] + seen[i][m] * (2 * REACH + 1) as f32); } doubt[m] = dd; }
-        self.w.clear(); self.w.extend((0..nn).map(|m| 1.0 / (state.noise[m] + doubt[m])));
+        self.w.clear(); let sh = self.shared; self.w.extend((0..nn).map(|m| 1.0 / (sh * (state.noise[m] + doubt[m])))); // the search adds samples up as if each had noise of its own
         self.clock[2] += t0.elapsed().as_secs_f64(); let t0 = now();
         self.search.run(z, &self.h, D, TAP0, &self.w, prior, q);
         self.clock[3] += t0.elapsed().as_secs_f64(); self.clock[7] += prior.len() as f64;
@@ -219,8 +221,9 @@ impl Receiver {
             state.noise[..over].copy_from_slice(&kept.noise[s0 * SPR..]); state.strength[..over].copy_from_slice(&kept.strength[s0 * SPR..]);
         }
         self.listen(zs, &p[s0..], &prior[s0..], &mut state, false, &mut q);
+        let qx = 0.5 * self.shared; // for fitting the path, what the search made of each phase is believed as firmly as before `shared` (a square root then)
         for _ in 0..2 {
-            let g: Vec<[f32; M]> = (s0..n).map(|k| { let mut r = [0f32; M]; let mut s = 0f32; for i in 0..M { r[i] = q[k - s0][i].sqrt() * prior[k][i]; s += r[i]; } for v in r.iter_mut() { *v /= s; } r }).collect();
+            let g: Vec<[f32; M]> = (s0..n).map(|k| { let mut r = [0f32; M]; let mut s = 0f32; for i in 0..M { r[i] = q[k - s0][i].powf(qx) * prior[k][i]; s += r[i]; } for v in r.iter_mut() { *v /= s; } r }).collect();
             self.listen(zs, &g, &prior[s0..], &mut state, true, &mut q);
         }
         // the whole look: the settled part as it was, the rest from this time
@@ -290,7 +293,7 @@ impl Receiver {
             }
             // soft bits that claim more than they deliver are scaled down until the code's two halves and the plain bits agree as often as they say they should
             if beta > 0.0 {
-                for _ in 0..2 { let r = self.honesty(m, &x, sc); sc = (sc * (r.max(0.05) as f32).powf(beta)).clamp(lo, 1.0); }
+                for _ in 0..2 { let r = self.honesty(m, &x, sc); sc = (sc * (r.max(0.05) as f32).powf(beta)).clamp(lo, self.top); }
                 for v in x.iter_mut() { *v *= sc; }
             }
             if lp == 2 && known_bits(&x) < 0.01 * env("KB", 80) as f64 * need(self.loose, &pad) { if debug() { eprintln!("ATT {k} 0{trace}"); } return None; }
@@ -369,8 +372,9 @@ impl Receiver {
 }
 
 /// Is a full try worth the computing? g: sureness of the size; have: bits heard / bits needed (talk.worth).
-pub fn worth(g: f32, have: f64, size: usize) -> bool {
+pub fn worth(g: f32, have: f64, size: usize, shared: f32) -> bool {
     static V: std::sync::OnceLock<(f32, f64, f64)> = std::sync::OnceLock::new(); let &(wg, ws, wb) = V.get_or_init(|| (0.1 * (env("WG", 100) as f32 - 100.0), 0.01 * env("WH", 70) as f64, 0.01 * env("WHB", 88) as f64));
     // a big block of ours shows its size plainly well before it can be read; a small one hardly at all
-    g > wg.max(0.06 * ((8 * size + 24) as f32).sqrt() - 1.0) && have > (if size < 200 { ws } else { wb }) && (have < 3.0 || g > 6.0)
+    // the bars on bits heard, .7 and .88, were set while the first look claimed more than it does now, by the factor `shared`
+    g > wg.max(0.06 * ((8 * size + 24) as f32).sqrt() - 1.0) && have * shared as f64 > (if size < 200 { ws } else { wb }) && (have < 3.0 || g > 6.0)
 }

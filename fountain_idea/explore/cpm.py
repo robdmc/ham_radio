@@ -118,11 +118,13 @@ def loud(e, fs, over=8.):
 
 
 class Cpm:
-    def __init__(self, size=128, longest=16., kind="8hs2", fixed=False, run=5, every=40, opening=20, notch=True, alike=(0, 3, 1, 1, 1), honest=.5, thrifty=True, padding=True):
+    def __init__(self, size=128, longest=16., kind="8hs2", fixed=False, run=5, every=40, opening=20, notch=True, alike=(0, 3, 1, 1, 1), honest=.5, thrifty=True, padding=True, shared=1.47, top=1.5):
         """size: useful bytes; longest: seconds until the sender gives up; fixed: one frame, one try; run, every: known symbols and their spacing;
         alike: these symbols in every known run, and over and over in the opening, so that a blind search (find.py) has one pattern to look for; chosen to resemble no steady tone. None: every run different, as first built.
-        honest: how firmly soft bits that claim too much are scaled down (0: not at all); thrifty: give a try up early; padding: lean bits after the text's end toward the mask's (pad.py). 0, False, False: the receiver as first built."""
-        self.honest, self.thrifty, self.padding = honest, thrifty, padding
+        honest: how firmly soft bits that claim too much are scaled down (0: not at all); thrifty: give a try up early; padding: lean bits after the text's end toward the mask's (pad.py). 0, False, False: the receiver as first built.
+        shared: the front filter passes 544 Hz of noise and the receiver takes 800 samples a second, so neighbouring samples share noise and each counts for this much less than a sample on its own (1: as if they shared none).
+        top: the most the self-check may scale soft bits up, now that they can also claim too little (1: only ever down). shared=1, top=1: the receiver before these two."""
+        self.honest, self.thrifty, self.padding, self.shared, self.top = honest, thrifty, padding, shared, top
         self.M, self.sps, self.dec, _, self.L = KINDS[kind]; M = self.M; self.kind, self.fixed, self.rate, self.R, self.spr = kind, fixed, FS / self.sps, FS / self.dec, self.sps // self.dec; self.b = b = M.bit_length() - 1
         n = int(longest * self.rate); self.notch, self.bytes, self.seconds = notch, size, n / self.rate; rng = np.random.default_rng(5); known = np.zeros(n, bool); known[:opening] = True; k = opening
         while k < n: k += every - run + int(rng.integers(-every // 4, every // 4 + 1)); known[k:k + run] = True; k += run
@@ -180,7 +182,7 @@ class Cpm:
         strength = np.sum(abs(H) ** 2, 1); left = abs(z - np.sum(H * S, 1)) ** 2 + (strength * var if heard else -strength * var); sure = np.ones(N) if heard else (1 - var) ** 2 + .02
         floor = .02 * total; mean = max(floor, np.sum(left * sure) / np.sum(sure)); noise = np.maximum((smooth(left * sure, 16) * 33 + mean * 4) / (smooth(sure, 16) * 33 + 4), .3 * mean) + .003 * strength
         seen = np.array([smooth(abs(S[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)      # how wrong the path may still be
-        w = 1 / (noise + doubt + np.sum(abs(H[:, far]) ** 2, 1) * var)
+        w = 1 / (self.shared * (noise + doubt + np.sum(abs(H[:, far]) ** 2, 1) * var))      # the search adds samples up as if each had noise of its own
         Q = search(z - np.sum(H[:, far] * S[:, far], 1), H[:, NEAR].copy(), w, X, prior, *maps(self.M, self.L), self.spr, TAPS[NEAR][0]); self.heard = np.sum(H * S, 1); return Q, (noise, strength, power)
 
     def bits(self, Q, prior):
@@ -195,7 +197,7 @@ class Cpm:
         """First look at n symbols, using known ones only: the same for every message size, so that one look can serve to tell the size (talk.py)."""
         M = self.M; quiet = y - loud(y, FS) if self.notch else y; tuning = self.tune(quiet, n); raw = self.cut(y, n, tuning); z = self.cut(quiet, n, tuning); known = self.known[:n]
         P = np.where(known[:, None], np.eye(M)[self.v[:n]], 1 / M); prior = P.copy(); Q, state = self.listen(z, P, prior, None, False)
-        for _ in range(2): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)      # refine the path from half-trusted guesses before the first decode
+        for _ in range(2): g = Q ** (.5 * self.shared) * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)      # refine the path from half-trusted guesses before the first decode
         return raw, P, prior, Q, state, self.heard
 
     def honesty(self, c):
@@ -210,7 +212,7 @@ class Cpm:
             if loop: Q, state = self.listen(raw - loud(raw - self.heard, self.R) if self.notch else raw, P, prior, state)      # take out only what our own signal does not explain
             x = np.clip(self.bits(Q[~known], prior[~known]) * sign - before, -40, 40)
             if self.honest:
-                for _ in range(2): scale = float(np.clip(scale * max(self.honesty(count(x * scale)), .05) ** self.honest, .3, 1))
+                for _ in range(2): scale = float(np.clip(scale * max(self.honesty(count(x * scale)), .05) ** self.honest, .3, self.top))
                 x = x * scale
             if loop == 2 and known_bits(x) < .8 * need(): return None              # far too little so far: wait for more signal
             c = count(x)
