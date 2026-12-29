@@ -58,6 +58,9 @@ files:
   - path: _dnote_/references/shannon-diary.md
     purpose: "the unedited log behind shannon-trials.md: commands, full tables and corrections, in order of time"
     see: "2026-12-29.50881197"
+  - path: explain/
+    purpose: "step-by-step pages that explain how the modem works, and the scripts that record their data"
+    see: "2026-12-29.53794607"
   - path: ux/notes.md
     purpose: "operator's screen: planning notes, what it asks of the protocol, open questions for Rob"
   - path: ux/scratch/
