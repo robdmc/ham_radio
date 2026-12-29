@@ -3133,3 +3133,71 @@ Why: the target is modest hardware such as a Raspberry Pi (2026-12-25.72889845),
 The code stays on two branches, local only on 2026-12-29, so deleting them loses it: experiments/shannon-limit (9befb8c, Python trials) and experiments/weak-signal-receiver (64889f1, Rust, one commit).
 
 refs: _dnote_/references/shannon-trials.md, _dnote_/references/shannon-diary.md
+
+<!-- dnote:entry 2026-12-29.53794607
+timestamp: 2026-12-29T09:56:34-05:00
+parent_commit: "3492110"
+headline: "A step-by-step page now explains how our signal is sent and read, with the real receiver played back"
+-->
+## 2026-12-29.53794607 · A step-by-step page now explains how our signal is sent and read, with the real receiver played back · 3492110
+
+There is now a step-by-step page on how our signal carries and reads a message: 18 steps, one idea each. Sending is steps 1-10 (phase, end points, glides, overlap, width); reading is 11-18 (noise, known symbols, the 512 curves, chaining, reader and decoder in turns, listening on).
+
+Why: Rob asked for it after finding the overlapping glides hard to follow from text and a still chart. It is modeled on the Questions mode of Rob's class page on the solenoid and transformer (southern_em2 project), at Rob's request. It differs in that each step states and explains its idea, where the class page asks first and leaves the answer to the picture.
+
+What is real and what is drawn:
+- Steps 12, 16 and 17 play back the Python receiver, recorded: one 128-byte message (seed 5), simulated noise, one path from our measured library. At -6 dB it was read at 3.9 s, with 210, 149, 107, 32, 0 message bits wrong after passes 1 to 5. It is one run, picked as a clear example, not a measurement.
+- Steps 11, 14 and 15 compute live in the page, with the path known and no echoes. The page's own reader agreed with cpm.search to 1e-7 on a 10-symbol check (script not in git).
+- The carrier is slowed to 2.5 cycles a symbol so that it can be seen.
+
+Gotcha: record.py carries a copy of Cpm.attempt with notes taken, so a change to the receiver's loop has to be made there too before recording again.
+
+refs: explain/modulation/index.html:STEPS, explain/modulation/record.py, .dviz/glide_overlap.py, commit 3492110
+
+<!-- dnote:entry 2026-12-29.53795071
+timestamp: 2026-12-29T09:56:35-05:00
+marker: finding
+parent_commit: "3492110"
+headline: "Hard phase jumps at our speed would be 22-42 kHz wide by the 26 dB rule, not 3; one-symbol glides 875 Hz, ours under 500"
+-->
+## 2026-12-29.53795071 · [finding] · Hard phase jumps at our speed would be 22-42 kHz wide by the 26 dB rule, not 3; one-symbol glides 875 Hz, ours under 500 · 3492110
+
+Keyed with hard phase jumps at our 266.67 symbols/s, 8-phase PSK is 22 kHz wide by the total-power reading of the 26 dB rule and 42 kHz by the density reading. The glide is what makes the signal legal; its power is constant either way.
+
+| phase change | 26 dB width, density | 99% of power |
+|---|---|---|
+| jump | 42.4 kHz (21.6 by total power) | not measured |
+| glide within one symbol | 875 Hz | 562 Hz |
+| ours, glide over two symbols | 484 Hz | 312 Hz |
+
+Gotcha: "26 dB below the peak" gives 3.0 kHz for the jump, and is not the rule. The rule compares what is outside with the mean inside the band, and that mean falls as the band widens. A jump's spectrum falls off so slowly that the two are 7 to 14 times apart. Claude first quoted the 3 kHz figure to Rob as if it were by the rule, and corrected it.
+
+How: the jump from the exact spectrum of a square pulse; the glides from 60,000 random symbols, measured as compare.py:shape does. Our figure was 496-497 Hz in earlier entries; the difference is in how each was estimated.
+
+refs: explain/modulation/record.py, explore/compare.py:shape, ground rule "signal width", 2026-12-29.08727970, 2026-12-28.75939470
+
+<!-- dnote:entry 2026-12-29.53795529
+timestamp: 2026-12-29T09:56:35-05:00
+marker: finding
+parent_commit: "3492110"
+headline: "Even without noise, the phase at one instant fits four of the eight end points; only the curve tells them apart"
+-->
+## 2026-12-29.53795529 · [finding] · Even without noise, the phase at one instant fits four of the eight end points; only the curve tells them apart · 3492110
+
+At the instant a glide lands, the phase fits four of the eight possible end points, even with no noise and a perfectly known path. Only the route through that instant tells them apart, so our signal can't be read by looking at one moment per symbol, as plain PSK can.
+
+Why: the next glide is half done by then and has pulled the phase by half its move, +-11.25, 33.75, 56.25 or 78.75 degrees. The 8 end points times 8 pulls make 64 cases but land on only 16 spots, four cases each. Example: 78.75 degrees is 22.5, 67.5, 112.5 or 157.5 with a different glide following.
+
+What following the curve gives, as the share of symbols whose likeliest phase is right:
+
+| SNR | from the symbol's own glide | chained along the signal |
+|---|---|---|
+| -12 dB | 33% | 33% |
+| -6 | 50% | 55% |
+| 0 | 70% | 79% |
+| 9 | 95% | 100% |
+
+- Chaining helps strong signals most and does nothing at -12 dB. The rest has to come from the code.
+- Path known, white noise, no echoes, no help from the decoder; 1,500 random symbols, so about +-2 points.
+
+refs: explain/modulation/index.html:reader, explain/modulation/index.html:scores, explore/cpm.py:search, 2026-12-29.10198977
