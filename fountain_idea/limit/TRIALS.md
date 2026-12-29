@@ -1712,3 +1712,11 @@ today's layout unchanged (opening 20, runs of 5 every 40). No time need be spent
 (+4.0% from -6 to +6 dB on 8 phases throughout, 9 cells, 24 trials) stays a named variant only, with its finding loss beside it;
 it becomes usable if the finder is given a 16 s window and its false finds are checked on real recordings.
 
+
+## 08:15 (29 Dec)  orchestrator  unused seeds, and what each part costs: receiver-only changes against the new code
+`limit/verdict/` (`rxonly.py`, `air.jsonl`, `work.jsonl`, `RESULTS.txt`). 128 bytes, size and place told, seeds 20000-, 40 trials a cell at -12 dB, 24 at -6 and 0 dB, paired.
+Gain in bit/s over `8hs2` as shipped, white / measured / moderate / disturbed at -12 dB: new give-up rule and skipping alone +2 / +4 / +3 / +11%; with the weak-signal loop
+(`rxonly:rx`, today's signal on the air) +8 / +11 / +9 / +21%; `final` (64-valued code as well) +19 / +26 / +18 / +34%; `final_turbo` +13 / +26 / +15 / +28%.
+At -6 dB: +1 to +2%, +1 to +9%; at 0 dB nothing beyond 2% either way. No wrong reads. The gains of seeds 2000-2039 hold.
+Processor time a message against `8hs2`, one job on a quiet machine, 6 trials a cell: `rx` 1.1-1.3x at -12 dB, 1.2-1.9x at -6 and 0 dB; `final` 1.2-1.5x at -12 dB, 2.2-3.9x at -6 and 0 dB.
+`final` builds at 32, 64, 128, 256 and 512 bytes, with the cheaper receiver on. Not checked for `final`: false reads at scale, mistuning. Not checked for `rx`: size unknown, as the Rust receiver has it.
