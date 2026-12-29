@@ -1,0 +1,5 @@
+iterate.sure:d6 moderate -12 dB: read 20/20, airtime 10.52 s +-0.56, 97 bit/s = 42% white, 46% ergodic, 47% path; peak/avg 0.00 dB; 5 s work/trial
+iterate.sure:k20w5d6 moderate -12 dB: read 20/20, airtime 10.52 s +-0.58, 97 bit/s = 42% white, 46% ergodic, 47% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.sure:final_weak disturbed -6 dB: read 20/20, airtime 4.54 s +-0.20, 226 bit/s = 34% white, 40% ergodic, 44% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.sure:k15 disturbed -6 dB: read 20/20, airtime 4.51 s +-0.20, 227 bit/s = 34% white, 40% ergodic, 44% path; peak/avg 0.00 dB; 2 s work/trial
+iterate.sure:k20w5 disturbed -6 dB: read 20/20, airtime 4.56 s +-0.21, 225 bit/s = 34% white, 40% ergodic, 44% path; peak/avg 0.00 dB; 2 s work/trial

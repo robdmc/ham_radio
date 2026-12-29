@@ -49,7 +49,11 @@ for seed in range(seed0, seed0 + trials):
     z = look_(); NN = len(z); truth = np.eye(m.wide)[m.symbols(body)[:n]]; s = m.believed(truth); s = np.r_[s, np.zeros(NN + 8)][:NN + 8]; St = np.array([moved(s, v)[:NN] for v in TAPS]).T; noise = state[0]; Ht = gmsk.fit_path(z, St, 1 / noise, state[2], m.R); c = cb[:d]
     ext_of = lambda H, pr, bf: np.clip(m.bits(again(z, H, noise, pr), pr) * sign - bf, -40, 40)
     f = S[np.argmax([held(before, c, t) for t in S])]; pr2 = prior.copy(); m.phases(before * f * sign, pr2); zero = np.zeros(d)
-    out.append([best(ext_of(m.lastH, prior, before), c), best(ext_of(Ht, prior, before), c), best(ext_of(m.lastH, flat, zero), c), best(ext_of(Ht, flat, zero), c), best(ext_of(m.lastH, pr2, before * f), c), f, claim(before), held(before, c), best(before, c)])
+    raw_fb = before / .8; tx = np.tanh(x / 2); fe = 1.      # the factor the receiver could find by itself: the feedback against the soft bits it was not made from
+    for _ in range(6): tb = np.tanh(raw_fb * fe / 2); fe = float(np.clip(fe * max(np.sum(tx * tb) / (np.sum((tx * tb) ** 2) + 1e-9), .05) ** .5, .05, 1.5))
+    fo = S[np.argmax([held(raw_fb, c, t) for t in S])]
+    out.append([best(ext_of(m.lastH, prior, before), c), best(ext_of(Ht, prior, before), c), best(ext_of(m.lastH, flat, zero), c), best(ext_of(Ht, flat, zero), c), best(ext_of(m.lastH, pr2, before * f), c), f, claim(before), held(before, c), best(before, c), fe, fo])
 o = np.mean(out, 0); print(f"{channel} {snr:g} dB, {air} s heard, pass {N}: {len(out)} of {trials} signals not yet read (seeds from {seed0}). Information per sent bit from the search:")
 print(f"  (a) as it is {o[0]:.4f}   (b) true-symbols path {o[1]:.4f}   (c) no feedback {o[2]:.4f}   (d) true-symbols path, no feedback {o[3]:.4f}   (e) feedback scaled x{o[5]:.2f}: {o[4]:.4f}")
-print(f"  feedback: claims {o[6]:.4f}, holds {o[7]:.4f} as it is, {o[8]:.4f} at its best scaling", flush=True)
+print(f"  feedback: claims {o[6]:.4f}, holds {o[7]:.4f} as it is, {o[8]:.4f} at its best scaling; undamped feedback: best factor x{o[10]:.2f}, factor found from agreement with the soft bits x{o[9]:.2f}", flush=True)
+print("  per signal (best factor, found factor): " + " ".join(f"({a[10]:.2f}, {a[9]:.2f})" for a in out), flush=True)

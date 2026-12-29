@@ -30,3 +30,21 @@ With one part it returns what the original returns (give-up rule and padding off
 - Anything indexing `x`, `before`, `slot` as (symbols x bits) must be made flat; anything calling `believed(P, table, L, spr)` must call `self.believed(P)`.
 - Anything building `np.eye(M)[...]` or `1 / M` must call `certain(n)`.
 - Conditions: all parts share `dec` (one receiver rate, 800 Hz) and every part starts on a multiple of `dec`.
+
+# Round 2: the known symbols (`splice/pilots.py:best`), for `limit/final`
+
+Base: `limit/final/modem.py` as of 01:52 (three-part `final`), frozen in `splice/modem_0152.py`; `final/stream.py` is used as it stands.
+
+**Layout:** opening of 10 known symbols instead of 20; a run of 5 every 60 symbols instead of 40, in all three parts. Run content, the 5 known symbols on each side of a join, and the code stay as they are.
+
+What to change:
+
+1. The short way: pass `every=(60,), opening=10` to `Modem(...)`; `stream.Cpm.__init__` already takes both. Nothing else. This is `splice.pilots:native`, run on 7 cells only.
+   Side effects: the 8-phase opening then ends at 0.52 s instead of 0.62 s and the 4 phases at 4.58 instead of 4.48 s, because a part ends on the nearest known run.
+2. The way that was measured on all 16 cells (`best`), two more pieces, both in `pilots.py`:
+   - `Laid.__init__`: each part keeps the length it has today (`p.n` from today's layout); runs that would end within `max(gap // 2, 5 + run)` symbols of a join are dropped and the last 5 symbols before the join are known.
+     `turn`, `join`, `flip` are then worked out again exactly as in `stream.Cpm.__init__`.
+   - `Pilots.tries`: try j falls when as many coded bits have arrived as at today's try j, on the last unknown symbol, so never at the end of a known run.
+
+The transmitter and receiver must change together. Not tested: `explore/find.py` and `talk.py` look for these very runs (`m.starts`), so blind finding has a third fewer runs and half the opening to work with.
+`stream.Cpm` has no `starts`; whoever ports it must build them from the new layout.

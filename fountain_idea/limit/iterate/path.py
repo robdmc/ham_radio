@@ -70,13 +70,13 @@ FINAL = dict(**BASE, plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s", None)))     
 
 class Path(fm.Modem):
     """genie: the path fit, noise estimate and echo removal are given the true symbols (set .truth = phases of the whole stream before receive)."""
-    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., adapt=False, cands=(.15, .3, .6, 1.), margin=3., after=False, more=4, own2=False, sure=0., surew=0., **k):
+    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., adapt=False, cands=(.15, .3, .6, 1.), margin=3., after=False, more=4, own2=False, sure=0., surew=0., damp=.8, **k):
         """pre: path refinements from guesses before the first decode (as built 2); kno: known-symbols-only fits (as built 1); trust: power the guesses are raised to, by alphabet size (as built .5 for all);
         nda: in every path fit, this many further fits that also use the 2-phase samples multiplied by themselves and by their neighbours `lags` samples on (0: as built); ndaw: weight of those equations;
         stiff: the fading rates the fit expects, times this; adapt: stiff chosen per try from `cands` by how well each predicts known runs it was not shown (it must beat 1 by `margin`);
         after: every try is first made exactly as the integrator's `final` makes it; only if that does not read is it made again with the changes here. So no signal is read later than `final` reads it."""
         super().__init__(*a, **k); self.genie, self.truth, self.pre, self.kno, self.trust, self.nda, self.ndaw, self.lags, self.modes, self.stiff = genie, None, pre, kno, trust or {}, nda, ndaw, tuple(lags), modes, stiff
-        self.adapt, self.cands, self.margin, self.after, self.stiff0, self.chosen, self.more, self.own2, self.sure, self.surew = adapt, cands, margin, after, stiff, [], more, own2, sure, surew
+        self.adapt, self.cands, self.margin, self.after, self.stiff0, self.chosen, self.more, self.own2, self.sure, self.surew, self.damp = adapt, cands, margin, after, stiff, [], more, own2, sure, surew, damp
 
     def products(self, z, H, noise, var, nsym):
         """For every sample of a 2-phase part whose symbol is not known, and every lag u in self.lags: the equation that z[m] z[m + u] gives for the path, made linear about the path H in hand.
@@ -162,7 +162,7 @@ class Path(fm.Modem):
     def loop(self, y, n, begun=None, may=True):
         """limit/final/modem.py Modem.loop, with two settings for the weak-signal loop: more (path refinements from guesses before its first decode; final: 4) and
         own2 (the refit keeps a 2-phase symbol's own soft bits; final: no symbol's)."""
-        if self.more == 4 and not self.own2: return super().loop(y, n, begun, may)
+        if self.more == 4 and not self.own2 and self.damp == .8: return super().loop(y, n, begun, may)
         from gmsk import crc24, known_bits
         code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); k = code.k; ext = None; self.trace = h = []; weak = False; most = self.passes; scale = 1.
         parts = [(p, int((~self.known[s]).sum())) for p, s, _ in self.heard_parts(n)]; d = sum(p.b * m for p, m in parts); lasts = sum(m / p.rate for p, m in parts); slot = code.order[:d]; sign = 1 - 2 * self.flip[:d]; before = np.zeros(d)
@@ -186,7 +186,7 @@ class Path(fm.Modem):
             full, ext = code.soft(count(x), ext, 3); b = np.packbits(full[:k] < 0).tobytes(); h.append((known_bits(x) / k, known_bits(full[:k]) / k, scale))
             if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
             if {"as_built": fm.as_built, "off": fm.off, "ladder": fm.WEAK if weak else fm.STRONG}[self.rule](h): return None
-            now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * (.8 if weak else 1.); self.phases(before * sign, prior)
+            now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * (self.damp if weak else 1.); self.phases(before * sign, prior)
             self.phases((np.where(two, now, before) if self.own2 else before) * sign if weak else now * sign, P)
         return None
 

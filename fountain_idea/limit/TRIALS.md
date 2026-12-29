@@ -1330,3 +1330,113 @@ The `opening` plan (.6 and 4.5 s) is fixed in the same way and was not run. Verd
 -15 dB, seeds 1000-1015: 13.86 s +-0.18 against 13.50 s +-0.25. The late turn is 2.7% slower, as the model said (on 2 phases the 64-valued code is 3% behind the turbo
 code, and 8 phases read whole carry as much as 2). Loss. White -12 dB on the same seeds, for the 02:50 table: `nb_const` 7.67 s +-0.10 against `nb_open` 8.88 s and
 `nb_four` 8.68 s. Verdict on the stream: 8 phases throughout, constant power; `nb` = `nb_const`.
+## 03:06  final  turn times now go with the message's length (fault found by the referee track; mended in both stream plans)
+`Modem.__init__` scales every turn time by (8 * size + 24) / 1048, the .6 s opening included. 128 bytes: same parts as before (225 / 1405 symbols; 1179), so the grid stands.
+White noise, 12 paired trials a cell, fresh seeds 6000-6011 (`limit/final/out/size.jsonl`), all read. Airtime, final / final_weak / 8hs2-patient:
+512 bytes: 0 dB 7.51 / 8.09 / 8.13 s; -6 dB 13.06 / 13.03 / 13.24. 32 bytes: 0 dB 0.61 / 0.64 / 0.64; -6 dB 0.99 / 1.01 / 1.01; -12 dB 2.33 / 2.21 / 2.38.
+Neither plan is behind patient in these cells. Not run: fading, 512 bytes at -12 dB (the 40 s sending limit is near), `opening` with the fixed times.
+
+
+## 03:10  nonbin  round 2 verdict: the 64-valued code on 8 phases throughout (`nonbin.modem:nb` = `nb_const`), the rule's 16 cells, seeds 2000-2039, 40 trials a cell
+`limit/bench.py --modem nonbin.modem:nb_const --channel C --snr=S --trials 40 --seed0 2000 --out limit/nonbin/out/grid.jsonl` (the -12 dB cells in two runs, seeds
+2000-2023 and 2024-2039, joined by `limit/nonbin/table.py`); table and every cell's airtime, read count and work in `limit/nonbin/GRID.md`. Constant power, today's
+known symbols, a try every 5%, its own give-up rule and skipping. Percent gain in bit/s over `8hs2-patient`, paired (± standard error):
+| | white | measured | moderate | disturbed |
+| -12 dB | +13.2 ±1.5 | +18.7 ±2.8 | +15.8 ±1.9 | +19.1 ±1.8 |
+| -6 dB | +1.0 ±0.9 | +2.6 ±1.4 | +4.7 ±2.0 | +6.5 ±1.7 |
+| 0 dB | -1.1 ±0.7 | +0.7 ±1.2 | -0.1 ±1.0 | -0.9 ±0.7 |
+| +6 dB | -0.1 ±0.6 | +1.0 ±0.9 | -1.7 ±0.5 | +1.1 ±0.8 |
+Mean +5.0 ±0.4, worst cell -1.7. On the same seeds: `final` +4.3 (worst -2.9; -12 dB cells +3.6 / +10.4 / +4.5 / +8.2), `final_weak` +3.8 (worst 0.0; -12 dB cells
++12.4 / +16.9 / +10.5 / +13.2). All 640 trials read, none wrong.
+White noise outside the rule: -15 dB 13.47 s +-0.20 (24 trials; `final_weak` 13.53 s, `final` 14.38 s, `8hs2-patient` 15.89 s, all 40 trials); -9 dB 4.82 s +-0.03
+(`final_weak` 5.06 s, `final` 5.39 s, `8hs2-patient` 5.11 s); -12 dB 7.62 s +-0.06 (`final_weak` 7.67 s, `final` 8.32 s).
+Fairness: `turbo40` on seeds 2000-2023: -12 dB 8.21 s, -15 dB 14.78 s; the new code on the same 24 seeds 7.62 s and 13.47 s: -7% and -9% airtime at equal passes allowed.
+Compute (processor seconds a trial, shared machine, rough): -12 dB white 8.1 s (`final_weak` 3.3, `turbo40` 6.4, `8hs2-patient` 4.5); -6 dB 8.6 s; 0 dB 5.9 s;
++6 dB 0.5 s; -15 dB 13.8 s (`turbo40` 11.9). About 2 to 3 times the combined modem's.
+Verdict: win by the rule (+5.0 against +4.3 and +3.8, no cell under -3%), with constant power and no splice: it matches `final_weak` at -12 and -15 dB in white noise,
+beats it on every fading -12 dB cell (+2 to +6 points) and at -9 and -6 dB, and gives back 1% at 0 dB. It does not have the filtered opening's 4-8% at 0 and +6 dB.
+
+## 03:07  iterate  round 4, idea A: are the soft bits equally honest in weak and strong stretches? No at the first decode; mostly yes one pass later
+Base `final_weak` (snapshot `limit/iterate/fsnap`, unchanged since 01:52 except one line that keeps the fitted path for inspection). Tuning seeds 1000-.
+`limit/iterate/stretch.py CHANNEL SNR AIRTIME 8 1000`: sent bits in fifths by the fitted path strength at their symbol; per fifth what the soft bits claim (after `honest`),
+what they hold, and the scaling that would serve the fifth best. At the first decode, weakest fifth / strongest fifth, and what the best scaling per fifth would add to the
+information over the best single scaling (an upper bound for any stretch-by-stretch fix):
+| cell | weakest fifth: claims, holds, best scaling | strongest fifth | gain open |
+| moderate -12 | 0.159, 0.038, x0.5 | 0.155, 0.220, x1.5 | +6.2% |
+| measured -12 | 0.248, 0.109, x0.6 | 0.130, 0.184, x1.25 | +4.7% |
+| disturbed -12 | 0.182, 0.110, x0.7 | 0.140, 0.141, x1 | +0.7% |
+| white -12 | (fifths there separate the two alphabets, not fades) | | +1.1% |
+| moderate / measured / disturbed -6 | x0.7 / x0.7 / x0.85 | x1.25 / x1 / x1 | +1.9 / +0.7 / +0.6% |
+| moderate / measured 0 | x0.85 | x1.25 / x1 | +0.3 / +0.2% |
+So the lead's premise holds at the first decode on slow fading: beliefs from fades claim two to four times what they hold, beliefs from peaks under-claim.
+Cause: the fit shrinks the path by one average factor; in a fade the fitted path is mostly error, at a peak it is shrunk too far.
+Fix tried (`path.py Path.listen`, switch `sure=k`, optional `surew` seconds of smoothing): with g the fitted strength at a sample, V the receiver's own `doubt` there and
+W = mean g / (mean g + mean V), the search is given the path times max(0, 1 - k W V / g) / W and the doubt times the same. Information at the first decode (best single scaling),
+k = 0 / 1 / 1.5 / 2 / 2.5: moderate -12: .1362 .1394 .1440 .1431 .1369; measured -12: .1745 .1770 .1801 .1808 .1760; disturbed -12: .1383 .1379 .1366 .1287 .1223;
+white -12: .2150 .2149 .2162 .2115 .1966; moderate -6: .3227 .3258 .3273 .3272 .3228; disturbed -6: .2927 .2950 .2998 .2996 .2942; moderate 0: .6489 .6522 .6515 .6515 .6516.
+With strength smoothed over +-0.5 s and k = 2: moderate -12 .1448, measured -12 .1856 (+6%), disturbed -12 .1350 (-2%), white -12 .2188 (+2%). k = 3 or more destroys everything.
+Inside the weak-signal loop (`stretch2.py moderate -12 9.5 8 1000 N variant`), information at pass 0 / 1 / 3: final_weak .1356 / .1635 / .1571 (gain still open to per-fifth scaling
++8.5 / +3.2 / +3.1%); k = 2: .1442 / .1653 / .1559; k = 2 smoothed: .1448 / .1677 / .1595. The loop's own refit (from the decoder's word only) removes most of the
+stretch-by-stretch dishonesty by pass 1; the fix then adds 1-3%, not 6%.
+Airtime, `tune4.sh 20 "moderate -12 5.0" final_weak k20 k15 k20w5`, 20 signals, paired (`pairt.py`): k = 1.5: -0.3 +-0.5% (1 sooner, 2 later); k = 2: -0.6 +-0.6% (2 / 4);
+k = 2 smoothed: +0.4 +-0.6% (2 / 1); final_weak 10.47 s.
+Verdict on A so far: no-go. The effect is real at the first decode and is already undone by the weak-signal loop one pass later; airtime does not move by one standard error on
+the cell where the first decode gained most. Measured -12 and disturbed -6 airtimes still running.
+
+## 03:10  splice  known symbols: every 60 with an opening of 10 wins on fresh seeds, +4.3% over the 16 cells
+`limit/splice/pilot_final.sh` -> `out/pilot_final.jsonl`, `.log`. Seeds 2000-2039, bench rules, paired with the integrator's own 40 trials of `final.modem:final` (three-part stream, as of 01:52). Gain in bit/s, percent (standard error), white / measured / moderate / disturbed:
+| layout | +6 dB | 0 dB | -6 dB | -12 dB | mean of 16 | worst |
+| `splice.pilots:best` = b60r5_w60r5_o10, 40 trials | +8.4 (.8) / +5.6 (.9) / +7.7 (.8) / +3.9 (.9) | +6.9 (.8) / +5.4 (1.1) / +5.7 (1.4) / +3.3 (1.2) | +4.0 (1.0) / +2.9 (1.3) / +4.1 (1.8) / +0.6 (1.7) | +5.0 (1.0) / +2.4 (1.9) / +3.2 (1.4) / 0.0 (1.2) | +4.3 (0.3) | 0.0 |
+| b80r5_w60r5_o10, 24 trials | +11.3 / +7.5 / +10.8 / -20.2 (8.6) | +8.0 / +7.7 / +7.1 / -11.9 (5.9) | +6.4 / +5.3 / +4.3 / -5.4 (2.3) | +5.3 / +3.1 / +1.9 / -3.8 (2.5) | +2.3 (0.8) | -20.2 |
+| `splice.pilots:native` (best's layout by `every=(60,), opening=10` alone), 24 trials, white / disturbed only | +4.9 / +1.8 | +4.2 / +2.3 | +4.3 / +1.9 | not run / -0.3 | 7 cells: +2.7 (0.6) | -0.3 |
+All read, none wrong, no false claims. Had every message been read after the same number of coded bits, the thinner layout would have given +7.2%; the path fit gives back about 3 points, all of the gain on disturbed at -12 dB.
+Verdict: WIN, `best`. Every 80 breaks the 3% rule on disturbed. Not run: thinning only the first 0.6 s or only the 4 phases on all cells, every 70, blind finding with the thinner runs (`explore/find.py`), other message sizes.
+Next: again after `iterate.path` is merged, since a better path fit may bear fewer known symbols.
+
+## 03:12  iterate  round 4, idea B: what limits the weak-signal loop late on (the path, not the feedback; and the feedback's faults cannot be seen from inside)
+`limit/iterate/endloop.py CHANNEL SNR AIRTIME TRIALS 1000 N`: `final_weak`'s weak-signal loop is run to pass N; for the signals not yet read, the search is run again from that
+state five ways (same noise weights, no allowance for path error; information per sent bit at the best single scaling of the result).
+| cell, airtime, pass (signals unread) | as it is | path fitted from the true symbols | no feedback | true-symbols path, no feedback | feedback at its most truthful scaling | feedback claims / holds |
+| moderate -12, 9.5 s, pass 1 (8 of 8) | 0.1674 | 0.2152 | 0.1613 | 0.2085 | 0.1675 (x1.08) | 0.090 / 0.080 |
+| moderate -12, 9.5 s, pass 6 (6 of 8) | 0.1439 | 0.1754 | 0.1448 | 0.1773 | 0.1457 (x0.57) | 0.098 / -0.012 |
+| moderate -12, 10.5 s, pass 3 (9 of 12) | 0.1889 | 0.2171 | 0.1810 | 0.2089 | 0.1890 (x1.09) | 0.159 / 0.130 |
+| disturbed -12, 10.5 s, pass 3 (11 of 12) | 0.2024 | 0.2407 | 0.1911 | 0.2285 | 0.2028 (x0.92) | 0.215 / 0.188 |
+| moderate -6, 4.2 s, pass 3 (7 of 12) | 0.2596 | 0.2892 | 0.2560 | 0.2851 | 0.2610 (x2.64) | 0.007 / 0.026 |
+(The code needs about 0.218 per sent bit at 9.5 s and 0.201 at 10.5 s on these -12 dB streams. The true-symbols fit is a kind ceiling: it leans toward the truth.)
+Findings:
+1. Scaling the decoder's feedback perfectly, with the true bits in hand, changes what the search returns by under 0.5% in every row. Calibrating the feedback is not a lever.
+2. The feedback as a whole is worth 2-6% to the search while the try is alive, and nothing or less once it is lost (pass 6 at 9.5 s: it claims 0.098 a bit and holds -0.012;
+   the search does as well without it). A try that fails was short from pass 1 (0.167 against 0.218 needed); nothing done later in the loop can read it.
+3. The receiver cannot see the bad feedback from inside: the factor that makes feedback and soft bits agree as honest, independent evidence would (the same test `honest` uses
+   between the code's halves) comes out x1.0-1.2 on the six lost signals where the truth wants x0.2-0.7. The soft bits were made with that feedback and share its errors.
+4. The one large term in every row is the path: +15-29% with the true symbols' fit, at pass 1, 3 or 6 alike. That is the term rounds 2 and 3 could not reach before the decoder
+   has converged, and a refit that weighs the decoder's beliefs by their uncertainty is what the weak-signal loop already does (and budget's stricter form of it gained nothing).
+Airtime of the cheap variants, `tune4.sh 20 "CELL" ...`, 20 tuning signals, paired with `final_weak` (`pairt.py`), saved +- s.e. (sooner / later):
+| | k = 1.5 | k = 2 | k = 2, smoothed 0.5 s | feedback x 0.6 instead of x 0.8 | both |
+| moderate -12 (final_weak 10.47 s) | -0.3 +-0.5% (1 / 2) | -0.6 +-0.6% (2 / 4) | +0.4 +-0.6% (2 / 1) | -0.5 +-0.4% (1 / 3) | 10.52 s, about -0.5% |
+| measured -12 (final_weak 10.01 s) | running | | -0.7 +-1.4% (5 / 4) | | |
+Verdict on B: no-go. Nothing here moves airtime by one standard error; no verdict trials spent. `iterate.sure:best` is therefore `final_weak` itself.
+
+## 03:12  referee  fresh seeds: the weak-signal gains hold; at -6 dB on fading the claimed stream is level, not proven "nowhere worse"
+`limit/referee/jobs.py fresh|late`, `tally.py` -> `out/tally.txt`. Claimed stream (pinned copy, `final_weak`), seeds 9000-9030 (31 of the 40 planned; disturbed 0 dB 30), 128 bytes. All 929 readings right. The bench's second decoding of the claimed airtime was left out here to save time.
+Change in airtime against `8hs2` / against `8hs2-patient` (pairs shorter/longer than patient):
+white -15 -20.1% +-2.0 / -14.8% +-0.8 (31/0), 75 bit/s; -12 -11.8% +-1.0 / -10.1% +-1.0 (29/0), 132 bit/s; -6 -1.7% / -0.8% +-0.3 (5/0); 0 dB -0.3% / -0.3% +-0.2 (2/0).
+measured -12 -14.3% +-1.8 / -10.3% +-1.3 (28/1); -6 -0.9% / -0.7% +-1.1 (8/8); 0 dB -0.4% / -0.2% +-0.4 (3/1).
+disturbed -12 -19.6% +-3.2 / -11.7% +-1.0 (29/2); -6 +0.6% / +1.2% +-0.8 (6/14); 0 dB -1.4% / -0.9% +-0.4 (5/0).
+
+## 03:12  referee  mistuned, mistimed and drifting signals: the claimed stream suffers no more than today's
+`limit/referee/jobs.py off`; shifts applied to the received samples, direction by seed; seeds 9000-9007, 8 pairs a cell (24 were asked for; time ran out), white and disturbed at -12 and -6 dB. Not run: 5 Hz and 5 ms apart from each other.
+Change of airtime against the same modem on centre, claimed / `8hs2-patient`, range over the four cells: 5 Hz with 5 ms -0.3 to +1.2% / 0 to +2.4%; 2 Hz with 1 ms 0 to +1.0% / 0 to +1.9%; drift of 0.1 Hz/s -1.2 to +3.5% / +1.6 to +5.4%.
+At -12 dB the gain over patient stays 8.8-10.3% off centre (8.6-8.8% on centre, same signals). Nothing unread, nothing wrong in 192 readings. Verdict: holds.
+
+## 03:14  nonbin  round 2: what the give-up rule costs the new code on the verdict seeds (nothing measurable), and a safer pair of bars
+`nonbin.modem:nb_off` (the same modem, rule and skipping off), seeds 2000-2039, 40 trials, against `nb_const`: white 0 dB 2.15 s against 2.15 s; disturbed 0 dB 2.54
+against 2.54; white +6 dB 1.64 against 1.64; moderate +6 dB 1.87 against 1.87. So the 1-2% the new code gives back at 0 and +6 dB is the code's high-rate end, not the
+rule. Replay of the recorded tries (`limit/nonbin/replay.py`, all traces: tuning seeds at -12 and -6 dB, verdict seeds at 0 and +6 dB, about 180 receptions): bars
+.5 / .65 / .75 (as run) cut 1 read short (disturbed 0 dB, 0.73 heard at pass 5; it reads one try later), bars .5 / .6 / .7 cut none, for 3% more listening.
+Recommended to the integrator: .5 / .6 / .7. The factories keep the bars the verdict was run with. Rule off costs about twice the listening overall (3 times at -12 dB).
+Not run in round 2: the 512-valued code for a 2-phase part (no 2-phase part is left in the chosen stream); a filtered opening in front of 8 phases at a matching
+symbol rate (it needs an 8-phase part with 22- or 33-sample symbols; untested); tries every 2.5%; fading channels at -15 and -9 dB; the Rust receiver.
+
+## 03:12  referee  correction to the fresh-seeds entry above: 927 different readings, not 929
+127 of them ran twice (two queues met) and came out the same each time. Seeds are 9000-9030 (disturbed 0 dB 9000-9029). The numbers are unaffected.

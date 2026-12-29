@@ -1,3 +1,27 @@
+# Round 4 (`iterate.sure:best`): nothing to merge
+
+`iterate.sure:best` is the integrator's `final_weak`, unchanged (`limit/iterate/sure.py`: `best = make(0.)`, i.e.
+`path.Path(size, 40., **FINAL_WEAK)` with every switch of `Path` off, which runs `fsnap.modem.Modem` as it is).
+Both round-4 ideas were tried on tuning seeds and neither moved airtime by one standard error, so no verdict
+trials were spent and there is no change to carry into `limit/final/modem.py` or `limit/nonbin/modem.py`.
+
+What exists, for the record, and stays OFF:
+
+- `Path.listen`, switch `sure=k` (and `surew` seconds): the search is given the fitted path times
+  `max(0, 1 - k W V / g) / W` and its `doubt` times the same factor, with `g` the fitted strength at the sample
+  (`strength`, optionally smoothed over +-`surew` s), `V` the receiver's own `doubt` there and
+  `W = mean g / (mean g + mean V)`. Five lines after `doubt` is computed; nothing else in the look changes.
+- `Path.loop`, setting `damp` (feedback factor of the weak-signal loop; `final_weak` uses 0.8).
+- `fsnap/stream.py` differs from `limit/final/stream.py` by one assignment (`self.lastH = H` at the end of
+  `Cpm.listen`), which keeps the fitted path for the measuring scripts and changes no result.
+
+Tuning factories in `sure.py`: `k10 k15 k20 k25` (`sure` = 1 to 2.5), `k20w5` (`sure=2`, smoothed 0.5 s), `d6`
+(`damp=.6`), `k20w5d6`. Measuring scripts: `stretch.py`, `stretch2.py`, `endloop.py`, `pairt.py`. Results: TRIALS.md, 03:07 on.
+
+The rest of this file describes round 3's `iterate.path:best`, which is unaffected.
+
+---
+
 # `iterate.path:best` (round 3): what differs from `limit/final/modem.py`, and where
 
 `best` sends exactly what the integrator's `final` sends (same stream, code, known symbols) and makes every try

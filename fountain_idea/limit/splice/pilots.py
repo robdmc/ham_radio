@@ -51,10 +51,12 @@ class Pilots(base.Modem, Laid):
             yield self.when(max(1, int(np.searchsorted(self.sent, bits)))) / FS
 
 
-def build(size, body=(40, 5), weak=(40, 5), opening=20, start=None):
+def build(size, body=(40, 5), weak=(40, 5), opening=20, start=None, on=base.ALL, plan=None):
     k = dict(rule="off")
-    for s in base.ALL: k.update(base.SWITCHES[s])
-    return Pilots(size, 40., layout=[start or body] + [body] * (len(k["plan"]) - 2) + [weak], opening=opening, **k)
+    for s in on: k.update(base.SWITCHES[s])
+    if plan: k["plan"] = plan
+    if len(k["plan"]) == 1: weak, start = body, body
+    return Pilots(size, 40., layout=[start or body] + [body] * (len(k["plan"]) - 2) + [weak] * (len(k["plan"]) > 1), opening=opening, **k)
 
 
 def today(size): return build(size)

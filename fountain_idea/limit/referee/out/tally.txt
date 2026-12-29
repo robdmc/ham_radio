@@ -1,0 +1,40 @@
+== false reads
+noise  claimed  trials 200, noise s 4800, bodies returned 0, wrong 0, tries/trial 22.0, checks/trial 40.0, distinct 8002, last 8 bits agree 24, first 8 31 (chance 31.3), last 12 1 (chance 1.95), work 7.5 s
+noise  today    trials 40, noise s 800, bodies returned 0, wrong 0, tries/trial 52.0, checks/trial 61.9, distinct 2474, last 8 bits agree 9, first 8 5 (chance 9.7), last 12 1 (chance 0.60), work 8.8 s
+stops  claimed  trials 24, noise s 384, bodies returned 0, wrong 0, tries/trial 25.5, checks/trial 71.5, distinct 1709, last 8 bits agree 6, first 8 7 (chance 6.7), last 12 0 (chance 0.42), work 8.6 s
+stops  today    trials 24, noise s 384, bodies returned 0, wrong 0, tries/trial 47.0, checks/trial 62.2, distinct 1477, last 8 bits agree 6, first 8 7 (chance 5.8), last 12 0 (chance 0.36), work 7.5 s
+other  claimed  trials 24, noise s 384, bodies returned 0, wrong 0, tries/trial 33.9, checks/trial 362.4, distinct 8593, last 8 bits agree 30, first 8 29 (chance 33.6), last 12 3 (chance 2.10), work 21.9 s
+other  today    trials 24, noise s 384, bodies returned 0, wrong 0, tries/trial 47.0, checks/trial 51.7, distinct 1238, last 8 bits agree 7, first 8 5 (chance 4.8), last 12 0 (chance 0.30), work 5.1 s
+== fresh seeds
+awgn       -15 dB n 31: claimed  13.63 s =   75 bit/s, 8hs2  17.06 =   60, patient  15.99; against 8hs2 -20.1% ±2.0 (31/0), against patient -14.8% ±0.8 (31/0); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 7.5/5.8
+awgn       -12 dB n 31: claimed   7.77 s =  132 bit/s, 8hs2   8.80 =  116, patient   8.64; against 8hs2 -11.8% ±1.0 (29/0), against patient -10.1% ±1.0 (29/0); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 4.5/3.3
+awgn        -6 dB n 31: claimed   3.38 s =  303 bit/s, 8hs2   3.44 =  298, patient   3.41; against 8hs2  -1.7% ±0.4 (11/0), against patient  -0.8% ±0.3 (5/0); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 3.2/1.6
+awgn         0 dB n 31: claimed   2.11 s =  484 bit/s, 8hs2   2.12 =  483, patient   2.12; against 8hs2  -0.3% ±0.2 (2/0), against patient  -0.3% ±0.2 (2/0); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 1.8/0.8
+measured   -12 dB n 31: claimed   9.65 s =  106 bit/s, 8hs2  11.27 =   91, patient  10.76; against 8hs2 -14.3% ±1.8 (30/0), against patient -10.3% ±1.3 (28/1); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 6.2/4.8
+measured    -6 dB n 31: claimed   4.24 s =  242 bit/s, 8hs2   4.28 =  239, patient   4.27; against 8hs2  -0.9% ±1.1 (10/8), against patient  -0.7% ±1.1 (8/8); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 3.8/2.2
+measured     0 dB n 31: claimed   2.62 s =  392 bit/s, 8hs2   2.62 =  390, patient   2.62; against 8hs2  -0.4% ±0.5 (4/1), against patient  -0.2% ±0.4 (3/1); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 2.2/1.3
+disturbed  -12 dB n 31: claimed  10.39 s =   99 bit/s, 8hs2  12.93 =   79, patient  11.77; against 8hs2 -19.6% ±3.2 (29/2), against patient -11.7% ±1.0 (29/2); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 6.2/4.9
+disturbed   -6 dB n 31: claimed   4.67 s =  219 bit/s, 8hs2   4.64 =  221, patient   4.61; against 8hs2  +0.6% ±0.8 (9/12), against patient  +1.2% ±0.8 (6/14); read {'claimed': 31, 'patient': 31, 'today': 31}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 4.0/2.2
+disturbed    0 dB n 30: claimed   2.48 s =  412 bit/s, 8hs2   2.52 =  406, patient   2.51; against 8hs2  -1.4% ±0.4 (8/0), against patient  -0.9% ±0.4 (5/0); read {'claimed': 30, 'patient': 30, 'today': 30}, wrong {'claimed': 0, 'patient': 0, 'today': 0}, work 2.2/1.1
+== off-centre: change of each modem against itself on centre, then claimed against patient on and off centre
+{"hz": 5, "ms": 5}     awgn       -12 n 8: claimed  +1.2% ±0.8 (0/2), patient  +2.4% ±1.3 (0/3); claimed v patient: centre  -8.8% ±2.7 (6/0), off  -9.8% ±1.6 (8/0); unread 0/0, wrong 0
+{"hz": 5, "ms": 5}     awgn        -6 n 8: claimed  +1.2% ±0.8 (0/2), patient  +1.2% ±0.8 (0/2); claimed v patient: centre  +0.0% ±0.0 (0/0), off  +0.0% ±0.0 (0/0); unread 0/0, wrong 0
+{"hz": 5, "ms": 5}     disturbed  -12 n 8: claimed  -0.3% ±0.9 (1/1), patient  +0.0% ±0.0 (0/0); claimed v patient: centre  -8.6% ±1.3 (8/0), off  -8.8% ±1.0 (8/0); unread 0/0, wrong 0
+{"hz": 5, "ms": 5}     disturbed   -6 n 8: claimed  +0.0% ±0.0 (0/0), patient  +1.4% ±1.2 (1/3); claimed v patient: centre  +0.9% ±1.1 (1/3), off  -0.4% ±1.2 (2/2); unread 0/0, wrong 0
+{"hz": 2, "ms": 1}     awgn       -12 n 8: claimed  +0.0% ±0.0 (0/0), patient  +0.0% ±0.0 (0/0); claimed v patient: centre  -8.8% ±2.7 (6/0), off  -8.8% ±2.7 (6/0); unread 0/0, wrong 0
+{"hz": 2, "ms": 1}     awgn        -6 n 8: claimed  +0.0% ±0.0 (0/0), patient  +1.9% ±0.9 (0/3); claimed v patient: centre  +0.0% ±0.0 (0/0), off  -1.8% ±0.9 (3/0); unread 0/0, wrong 0
+{"hz": 2, "ms": 1}     disturbed  -12 n 8: claimed  +0.5% ±0.5 (0/1), patient  +1.2% ±1.2 (0/1); claimed v patient: centre  -8.6% ±1.3 (8/0), off  -9.2% ±1.2 (8/0); unread 0/0, wrong 0
+{"hz": 2, "ms": 1}     disturbed   -6 n 8: claimed  +1.0% ±0.7 (0/2), patient  +0.6% ±0.6 (0/1); claimed v patient: centre  +0.9% ±1.1 (1/3), off  +1.4% ±0.9 (0/3); unread 0/0, wrong 0
+{"drift": 0.1}         awgn       -12 n 8: claimed  +1.3% ±0.8 (0/2), patient  +1.8% ±0.9 (0/3); claimed v patient: centre  -8.8% ±2.7 (6/0), off  -9.2% ±2.8 (7/1); unread 0/0, wrong 0
+{"drift": 0.1}         awgn        -6 n 8: claimed  -1.2% ±0.8 (2/0), patient  +1.9% ±0.9 (0/3); claimed v patient: centre  +0.0% ±0.0 (0/0), off  -3.1% ±0.9 (5/0); unread 0/0, wrong 0
+{"drift": 0.1}         disturbed  -12 n 8: claimed  +3.5% ±1.2 (0/5), patient  +5.4% ±2.3 (0/4); claimed v patient: centre  -8.6% ±1.3 (8/0), off -10.3% ±2.5 (8/0); unread 0/0, wrong 0
+{"drift": 0.1}         disturbed   -6 n 8: claimed  +0.6% ±0.6 (0/1), patient  +1.6% ±1.7 (1/2); claimed v patient: centre  +0.9% ±1.1 (1/3), off  -0.1% ±1.1 (1/3); unread 0/0, wrong 0
+== other sizes (white noise)
+32 bytes -12 dB n 8: claimed 2.27 s, patient 2.37 s,  -4.2% ±2.4 (5/2); read 8/8, wrong 0
+   turn scaled with size, n 8: 2.12 s, against patient -10.3% ±2.7 (7/1), against claimed  -6.4% ±2.4 (7/1)
+32 bytes -6 dB n 8: claimed 0.97 s, patient 0.98 s,  -0.7% ±0.7 (1/0); read 8/8, wrong 0
+   turn scaled with size, n 8: 0.97 s, against patient  -0.7% ±0.7 (1/0), against claimed  +0.0% ±0.0 (0/0)
+512 bytes -6 dB n 8: claimed 13.76 s, patient 12.94 s,  +6.3% ±1.3 (0/7); read 8/8, wrong 0
+   turn scaled with size, n 8: 12.87 s, against patient  -0.6% ±0.6 (1/0), against claimed  -6.5% ±1.2 (7/0)
+512 bytes 0 dB n 8: claimed 9.90 s, patient 8.20 s, +20.8% ±1.8 (0/8); read 8/8, wrong 0
+   turn scaled with size, n 8: 8.15 s, against patient  -0.6% ±0.6 (1/0), against claimed -17.7% ±1.3 (8/0)

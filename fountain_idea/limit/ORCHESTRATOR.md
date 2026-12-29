@@ -111,3 +111,15 @@
   iterate.sure if it wins; final grid on FRESH seeds (seed0 9000-range) for the default and the strong-listener variant vs
   8hs2 and 8hs2-patient, all 4 fading channels + white, -15..+6 dB; README; then orchestrator writes the summary at the bottom of
   TRIALS.md, last commit, report to the owner by 05:45.
+- 03:05 integrator mended the referee's fault: turn times scale with message length in both plans.
+- 03:07 splice r2 done: `splice.pilots:best` (opening 10, runs of 5 every 60, all parts): +4.3% +-0.3 mean over the 16 cells on the
+  three-part `final`, no cell loses; every 80 breaks disturbed. Short merge: `every=(60,), opening=10`. Round 3 sent 03:10: does
+  blind finding survive the thinner layout (deadline 04:10). Adopt only what finding allows.
+- 03:13 referee done (`limit/referee/REPORT.md`, on `final_weak` pinned at 01:53): no leak; 0 false reads in 248 (worst case
+  2.1e-5 per message vs 3.1e-6 for 8hs2); constant envelope, widths 500/391 Hz; off-centre (5 Hz, 5 ms, drift) gain holds
+  (8 pairs); fresh seeds: white -15 / -12 dB -20% / -12% vs 8hs2, measured -12 dB -14%, disturbed -12 dB -20%, -6 dB level, 0 dB
+  <=1%; 512-byte fault found (since mended, untested by the referee).
+- nonbin tuning says: with its code, never turn to 2 phases; filtered openings lose the weak end -> likely final stream is
+  8 phases throughout, constant power, 64-valued code. Its report due 03:40.
+- Running at 03:15: iterate (r4, to 04:30), nonbin (r2, to 03:40), splice (finding, to 04:10). Idle: code (integrator), referee.
+- Referee round 2 on the last modem at about 04:45 (leak, false reads, off-centre, sizes 32/512 with the new code).

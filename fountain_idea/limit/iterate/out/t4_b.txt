@@ -1,0 +1,4 @@
+iterate.sure:k20w5 moderate -12 dB: read 20/20, airtime 10.43 s +-0.57, 98 bit/s = 42% white, 47% ergodic, 48% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.sure:final_weak measured -12 dB: read 20/20, airtime 10.01 s +-0.38, 102 bit/s = 44% white, 47% ergodic, 46% path; peak/avg 0.00 dB; 5 s work/trial
+iterate.sure:k20w5 measured -12 dB: read 20/20, airtime 10.07 s +-0.40, 102 bit/s = 44% white, 47% ergodic, 46% path; peak/avg 0.00 dB; 4 s work/trial
+iterate.sure:k15 measured -12 dB: read 20/20, airtime 10.08 s +-0.37, 102 bit/s = 44% white, 47% ergodic, 46% path; peak/avg 0.00 dB; 4 s work/trial

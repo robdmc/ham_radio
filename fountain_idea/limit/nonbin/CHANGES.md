@@ -44,6 +44,15 @@ It replaces `parity` (void with the new code) and `passes`; it brings its own ba
 - Give-up rule: bars .5 / .65 / .75 at passes 1 / 3 / 5; standstill (under .02 gained over 6 passes) in the weak-signal loop
   only. The turbo bars (.4, .8, .9) cut reads short with this code, and standstill in the plain loop does too.
 
+## What it is worth
+
+`limit/nonbin/GRID.md`: 16 cells, seeds 2000-2039, 40 trials each, `nonbin.modem:nb` (= `nb_const`: 8 phases throughout, constant power).
+Mean gain in bit/s over `8hs2-patient` +5.0% (worst cell -1.7%), against `final` +4.3% (worst -2.9%) and `final_weak` +3.8%.
+The plan is `(("8hs2", None),)`: with this code the turn to 2 phases and the filtered openings both lose at the weak end.
+
+One thing to change when copying: the bars. The verdict ran with `bars=(.5, .65, .75)`; the recorded tries say `(.5, .6, .7)` cuts no read
+short (the others cut 1 in about 180) for 3% more listening. `limit/nonbin/replay.py` replays any bars on tries recorded with `NB_TRACE=file` and the rule off.
+
 ## Not done
 
 - The Rust receiver (`native/`), the padding trick, `twice`.
