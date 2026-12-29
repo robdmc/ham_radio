@@ -1,0 +1,2 @@
+nonbin.modem:turbo40 awgn -12 dB: read 24/24, airtime 8.21 s +-0.09, 125 bit/s = 54% white, 54% ergodic, 54% path; peak/avg 0.00 dB; 6 s work/trial
+nonbin.modem:turbo40 awgn -15 dB: read 24/24, airtime 14.78 s +-0.17, 69 bit/s = 55% white, 55% ergodic, 55% path; peak/avg 0.00 dB; 12 s work/trial

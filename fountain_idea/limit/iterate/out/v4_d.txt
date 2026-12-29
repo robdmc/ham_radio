@@ -1,0 +1,2 @@
+true symbols for the fit, moderate -12 dB: read 24/24, airtime 9.01 s, 114 bit/s
+true symbols for the fit, measured -12 dB: read 24/24, airtime 8.87 s, 115 bit/s

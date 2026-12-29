@@ -57,14 +57,14 @@ def jobs(name):
     if name == "off":
         A = [dict(hz=5, ms=5), dict(hz=2, ms=1), dict(drift=.1)]; return [dict(modem=m, channel=c, snr=s, seed=9000 + i, **a) for i in range(24) for a in A for c in ("awgn", "disturbed") for s in (-12, -6) for m in two]
     if name == "size": return [dict(modem=m, channel="awgn", snr=s, seed=9000 + i, size=z) for i in range(8) for z, s in ((32, -12), (32, -6), (512, -6), (512, 0)) for m in two]
-    if name in ("up", "down"): return sorted(jobs("fresh") + jobs("off"), key=lambda j: j["seed"] if name == "up" else (-j["seed"] if j["seed"] < 9026 else 0))      # fresh and off together, seed by seed; down: from 9025 downwards
+    if name == "late": return sorted(jobs("fresh"), key=lambda j: -j["seed"] if j["seed"] < 9026 else 0)      # the fresh seeds from 9025 downwards
 
 
 if __name__ == "__main__":
     KEYS = ("kind", "modem", "channel", "seed", "snr", "secs", "sent", "size", "hz", "ms", "drift"); line = lambda v: json.dumps({k: v[k] for k in KEYS if k in v}, sort_keys=True); last = float(sys.argv[2])      # last: local time in hours at which to stop
     for name in sys.argv[1].split(","):
         for j in jobs(name):
-            f = OUT / f"{name if name not in ('up', 'down') else 'off' if set(j) & {'hz', 'ms', 'drift'} else 'fresh'}.jsonl"
+            f = OUT / f"{'fresh' if name == 'late' else name}.jsonl"
             if f.exists() and line(j) in {line(json.loads(l)) for l in open(f)}: continue
             c = time.localtime()
             if c.tm_hour + c.tm_min / 60 >= last: sys.exit("time is up")

@@ -1,0 +1,4 @@
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9000, "size": 32, "airtime": 2.15625, "read": true, "wrong": false, "limit": 1.1054086204644284, "work": 1.6061840057373047}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9000, "size": 32, "airtime": 2.49375, "read": true, "wrong": false, "limit": 1.1054086204644284, "work": 1.9669880867004395}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9000, "size": 32, "airtime": 0.98625, "read": true, "wrong": false, "limit": 0.38611265169138137, "work": 0.6558620929718018}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9000, "size": 32, "airtime": 1.0387499999999998, "read": true, "wrong": false, "limit": 0.38611265169138137, "work": 0.7165188789367676}

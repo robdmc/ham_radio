@@ -1234,3 +1234,62 @@ tries stand still from about pass 5. The turbo bars (.4, .8, .9) would misfire (
 standstill (under .02 gained over 6 passes) in the weak-signal loop ONLY, skipping as built with these bars. Replay: 0 reads cut short, 0 passed over, 30% of the
 listening left. Standstill in the plain loop too: 1 read in 8 cut short at white -6 dB (its beliefs sat at 0.8 for six passes, then jumped): loss, dropped.
 Settings: 24 passes (40 in the weak-signal loop), 24 decoder rounds a pass, weak-signal loop under 200 bit/s claimed (on the scaled likelihoods), first graph 37.
+
+## 02:39  splice  known symbols: the 2-phase part, and three layouts together (tuning seeds 1000-1015, 16 trials a cell, paired, against today's layout)
+Same tools as 02:12. -12 dB, white noise / disturbed (standard error 1.3-2.6):
+| 2 phases: every 60 | +2.3 / +5.5 | every 80 | +2.1 / +4.7 | every 25 | -3.7 / -0.7 |
+| runs of 10 every 80 | +0.1 / +4.1 | runs of 3 every 24 | +0.5 / +2.4 | |
+| before the 2 phases: every 80 | +4.5 / +3.5 | opening 10 | +0.8 / +1.9 | opening 40 | +0.3 / +0.3 |
+Together, white / measured / moderate / disturbed:
+| layout | +6 dB | 0 dB | -6 dB | -12 dB |
+| b80r5_w60r5_o10 | +12.0 / +9.0 / +6.3 / -3.9 | +9.4 / +5.5 / +4.3 / -2.4 | +4.9 / +3.3 / +3.0 / -2.1 | +4.7 / +1.0 / +5.3 / +5.9 |
+| b60r5_w60r5_o10 | +7.7 / +5.1 / +6.1 / +4.1 | +6.7 / +3.4 / +5.0 / +3.8 | +5.0 / +5.6 / +4.3 / +2.8 | stopped, to leave time for the verdict |
+The third (a40r5_b80r5_w80r5_o10) was not run. Verdict: every 60 throughout with an opening of 10 gains in all 12 cells run; every 80 gains more in white noise but loses on disturbed. Fresh seeds next.
+## 02:42  final  the two stream plans on fresh signals: the three-part one breaks the 3% limit there, and loses 5% at -9 dB
+`limit/final/GRID.md`, 40 paired trials a cell, percent gain in bit/s over `8hs2-patient`. Seeds 2000-2039, the rule's 16 cells: `final` +4.3 +-0.4 (worst -2.9, moderate -6), `final_weak` +3.8 +-0.3 (worst 0.0).
+Fresh seeds 5000-5039, 11 of the 16 cells (no measured paths, no moderate -12): `final` +3.8 +-0.3, worst -3.7 +-1.2 (disturbed -6); `final_weak` +2.3 +-0.2, worst -1.0 +-0.6 (moderate -6).
+Outside the rule's cells, seeds 2000-2039, airtime against patient, final / final_weak: white -15 -9.5 / -14.8%; -9 dB +5.5 +-0.9 (6 shorter, 34 longer) / -0.9%; -3 dB -6.3 / -0.7%; quiet -6 dB +2.2 / -2.2%.
+Verdict: three parts win the mean, but from -12 to -6 dB they give up 2-10 points against `final_weak`, and the limit holds only on the seeds that chose the plan. Both stay in `modem.py`; which is the default is the orchestrator's call.
+
+
+## 02:46  iterate  round 3 deliverable `iterate.path:best` on the integrator's `final` of 01:52: no signal later, 0-2.2% sooner
+`limit/iterate/path.py:best` = that `final` (filtered 8 phases to 0.6 s, filtered 4 phases to 4.5 s, then 2 phases) + a second try with the three path-fit changes
+(`limit/iterate/CHANGES.md`). Snapshot check: `iterate.path:final` reproduces the grid's `final` on moderate 0 dB, 40 signals, none differing (airtime 2.4201 s both).
+`limit/iterate/verdict4.sh iterate.path:best "channel snr trials" ...` -> `out/v4.jsonl`, seeds 2000-, paired with `final.modem:final` in `limit/final/out/grid.jsonl` by
+`limit/iterate/pair4.py` (ddata environment). White noise 20 signals a cell, fading 40. True symbols: `truesym.py CHANNEL -12 24` -> `out/truesym4.jsonl` (seeds 2000-2023).
+| cell | final | best | saved, +- paired s.e. (sooner / later) | true symbols (24) | final behind it | best behind it |
+| white -12 | 8.17 s | 7.99 s | 2.2 +-0.6% (9 / 0 of 20) | 7.60 s | 8.7% | 5.1% |
+| white -6 | 3.35 | 3.31 | 1.2 +-0.5% (5 / 0) | not run | | |
+| white 0 | 1.94 | 1.94 | 0.3 +-0.3% (1 / 0) | not run | | |
+| measured -12 | 10.79 | 10.65 | 1.3 +-0.4% (10 / 0 of 40) | running when written | | |
+| measured -6 | 4.40 | 4.33 | 1.6 +-0.5% (10 / 0) | not run | | |
+| measured 0 | 2.45 | 2.43 | 0.7 +-0.3% (6 / 0) | not run | | |
+| moderate -12 | 10.64 | 10.52 | 1.2 +-0.4% (8 / 0) | 9.01 s | 17.9% | 16.9% |
+| moderate -6 | 4.59 | 4.58 | 0.2 +-0.1% (2 / 0) | not run | | |
+| moderate 0 | 2.42 | 2.42 | 0.1 +-0.1% (1 / 0) | not run | | |
+| disturbed -12 | 11.18 | 11.05 | 1.2 +-0.3% (10 / 0) | 8.82 s | 25.4% | 24.2% |
+| disturbed -6 | 4.68 | 4.66 | 0.3 +-0.2% (2 / 0) | not run | | |
+| disturbed 0 | 2.43 | 2.43 | 0.0% (0 / 0) | not run | | |
+(White-noise `final` figures are its means over the same 20 signals; the grid's 40-signal means are 8.32 / 3.40 / 1.97 s.)
+Work per signal, best against final: 10 s against about 4 s on white -12 dB, 16 s on disturbed -12 dB; every failed try is made twice.
+Verdict: the deliverable holds on both streams: never later, sooner by 1.2-2.2% in every -12 dB cell and by 0-1.6% above. Against the receiver given the true symbols it
+closes two fifths of the gap on white noise at -12 dB (8.7% -> 5.1%) and a twentieth on fading (17.9% -> 16.9%, 25.4% -> 24.2%).
+What the round found, in order of weight:
+1. Getting more out of the unknown symbols before the decoder helps is possible but small. The 2-phase signal times itself does carry the path free of data (mean 0.39-0.61),
+   yet at -12 dB one such product is worth 0.03-0.1 of a known sample; as further equations in the fit it lifts the 2-phase part's first soft bits by 4-13%.
+2. The first look does not predict the airtime. A 20% better first look (known-symbols fit made three times) moved airtime by under 1%; a first look 7% better through a faster
+   fading rate on `disturbed` made airtime 3% WORSE. The loop's later fits decide, and they learn noise level and powers by themselves.
+3. Choosing the fading rate from the known runs works as a detector (white noise picks x0.15-0.3 on 8 of 8 signals) and is the larger part of the white-noise gain.
+4. The bound (01:33 entry): an unknown path must cost at most 10 / 16% of the rate at -12 dB on moderate / disturbed; the modem pays 23 / 28% (known symbols plus its gap).
+   So roughly half of the "gap to the true path" is the price of the path being unknown; what remains is open only to decoding and path-finding done jointly.
+Not done: the path's phase as extra states in the search (not built: with a five-copy fading path a common phase is only part of what is unknown, and the squares already
+give the low-strength limit of what unknown 2-phase symbols can say); known runs re-thinned on fading (trial stopped unfinished when `final` changed; the bound says
+`disturbed` needs more than 12.7%, moderate under 10%, so no single spacing serves both); quiet-path and -15 / -9 / -3 dB cells.
+
+## 02:47  iterate  last cell of the 02:46 table, and a correction to its closing lines
+Measured -12 dB, true symbols (24 signals): 8.87 s; on those signals `final` is 16.1% behind it and `best` 14.4%.
+Correction: the bound of the 01:33 entry is the MOST an unknown path can cost (10% of the rate on moderate, 16% on disturbed at -12 dB), not the least. So the 02:46 entry's
+"`disturbed` needs more than 12.7%" is wrong: what the bound says is that the 23 / 28% the modem pays (known symbols plus its gap to the true path) exceeds what is necessary
+by at least 13 / 12 points, and that on moderate even the 12.7% of known symbols alone is more than an ideal receiver would need to spend. It does not say how many known symbols
+a practical loop needs; round 2 measured that (every 80 loses up to 23% on disturbed).
+No process of this track is left running.

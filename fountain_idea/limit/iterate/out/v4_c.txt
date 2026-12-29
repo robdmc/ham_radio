@@ -1,0 +1,2 @@
+true symbols for the fit, awgn -12 dB: read 24/24, airtime 7.60 s, 135 bit/s
+true symbols for the fit, disturbed -12 dB: read 24/24, airtime 8.82 s, 116 bit/s

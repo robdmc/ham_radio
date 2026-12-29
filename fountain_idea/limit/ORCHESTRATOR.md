@@ -99,3 +99,15 @@
   deadline 03:40.
 - Integrator (code) idle since 01:52; to be woken about 03:40 for the last merge: nonbin's `nb`, iterate.path, splice.pilots,
   referee's faults. Then final grid on fresh seeds (both a constant-power and a filtered-opening modem), write-up 05:00-05:45.
+- 02:42 integrator: three-part `final` breaks the 3% limit on fresh seeds (disturbed -6 dB -3.7% +-1.2) and loses 5.5% at white
+  -9 dB; mean +4.3% vs +3.8%. Recommends `final_weak` as the default. DECISION (orchestrator): default = constant-power plan;
+  the filtered opening is kept as the strong-listener variant; both reported.
+- 02:46 iterate r3 done: `iterate.path:best` / `best_weak`: only 1.2-2.2% at -12 dB, 0-1.6% above, 2.5x compute; gap to the
+  true-symbols receiver at -12 dB still 14 / 17 / 24% on measured / moderate / disturbed. A better first look does not move
+  airtime. Round 4 sent 02:50 (last): path uncertainty counted in the search metric moment by moment (replacing the global
+  `honest` scale), then proper soft refits; factory `iterate.sure:best` on `final_weak`; deadline 04:30 hard.
+- Running at 02:50: iterate (r4, to 04:30), nonbin (r2, to 03:40), referee (to 03:20), splice (pilots, to 03:15). Integrator idle.
+- End game: 03:40 wake the integrator: adopt nonbin's `nb` / `nb_const` + referee's faults + splice.pilots if it wins; 04:30 add
+  iterate.sure if it wins; final grid on FRESH seeds (seed0 9000-range) for the default and the strong-listener variant vs
+  8hs2 and 8hs2-patient, all 4 fading channels + white, -15..+6 dB; README; then orchestrator writes the summary at the bottom of
+  TRIALS.md, last commit, report to the owner by 05:45.

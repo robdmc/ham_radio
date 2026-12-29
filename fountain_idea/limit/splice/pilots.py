@@ -58,9 +58,17 @@ def build(size, body=(40, 5), weak=(40, 5), opening=20, start=None):
 
 
 def today(size): return build(size)
+def best(size): return build(size, (60, 5), (60, 5), 10)      # = b60r5_w60r5_o10
 
 
 def __getattr__(name):
     m = re.fullmatch(r"(?:a(\d+)r(\d+)_)?b(\d+)r(\d+)_w(\d+)r(\d+)_o(\d+)", name)
     if not m: raise AttributeError(name)
     s, a = m.groups()[:2], list(map(int, m.groups()[2:])); start = (int(s[0]), int(s[1])) if s[0] else None; return lambda size: build(size, tuple(a[:2]), tuple(a[2:4]), a[4], start)
+
+
+def native(size):
+    """The same layout by the arguments stream.Cpm already has, nothing else: the parts then end on the nearest known run and the tries keep their 5% steps from an earlier first one."""
+    k = dict(rule="off")
+    for s in base.ALL: k.update(base.SWITCHES[s])
+    return base.Modem(size, 40., every=(60,), opening=10, **k)
