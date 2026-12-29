@@ -1,0 +1,26 @@
+8hs2-patient awgn -6 dB: read 12/12, airtime 3.40 s +-0.05, 301 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 2 s work/trial
+    3.52 3.35 3.19 3.70 3.35 3.19 3.35 3.35 3.35 3.35 3.70 3.35
+8hs2-patient awgn 0 dB: read 12/12, airtime 2.17 s +-0.02, 472 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 1 s work/trial
+    2.27 2.27 2.06 2.16 2.16 2.16 2.16 2.27 2.27 2.06 2.06 2.16
+8hs2-patient awgn 6 dB: read 12/12, airtime 1.67 s +-0.01, 612 bit/s = 26% white, 26% ergodic, 26% path; peak/avg 0.00 dB; 0 s work/trial
+    1.69 1.69 1.69 1.69 1.61 1.78 1.69 1.69 1.69 1.61 1.61 1.61
+dense.modems:f22 awgn -6 dB: read 12/12, airtime 3.73 s +-0.05, 275 bit/s = 41% white, 41% ergodic, 41% path; peak/avg 0.85 dB; 2 s work/trial
+    3.81 3.81 3.63 4.00 3.46 3.46 3.63 3.81 3.63 3.63 4.00 3.81
+dense.modems:f22 awgn 0 dB: read 12/12, airtime 1.89 s +-0.02, 542 bit/s = 39% white, 39% ergodic, 39% path; peak/avg 0.85 dB; 1 s work/trial
+    2.12 1.83 1.83 1.93 1.93 1.83 1.83 1.93 1.83 1.83 1.93 1.83
+dense.modems:f22 awgn 6 dB: read 12/12, airtime 1.32 s +-0.01, 778 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.85 dB; 0 s work/trial
+    1.37 1.30 1.24 1.30 1.37 1.30 1.24 1.30 1.30 1.37 1.37 1.30
+dense.modems:f22w awgn -6 dB: read 12/12, airtime 3.61 s +-0.05, 284 bit/s = 43% white, 43% ergodic, 43% path; peak/avg 0.85 dB; 10 s work/trial
+    3.63 3.63 3.81 3.46 3.46 3.29 3.46 3.81 3.63 3.81 3.63 3.63
+dense.modems:f22w awgn 0 dB: read 12/12, airtime 1.88 s +-0.02, 545 bit/s = 39% white, 39% ergodic, 39% path; peak/avg 0.85 dB; 4 s work/trial
+    1.93 1.75 1.83 1.93 2.02 1.75 1.83 1.93 1.93 1.83 1.93 1.93
+dense.modems:f22w awgn 6 dB: read 12/12, airtime 1.32 s +-0.01, 775 bit/s = 33% white, 33% ergodic, 33% path; peak/avg 0.85 dB; 1 s work/trial
+    1.37 1.24 1.30 1.24 1.37 1.30 1.30 1.30 1.30 1.37 1.37 1.37
+dense.modems:p16 awgn 0 dB: read 12/12, airtime 2.17 s +-0.03, 471 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 4 s work/trial
+    2.28 2.17 2.07 2.07 2.28 2.07 2.17 2.28 2.17 2.07 2.17 2.28
+dense.modems:p16 awgn 6 dB: read 12/12, airtime 1.54 s +-0.01, 665 bit/s = 29% white, 29% ergodic, 29% path; peak/avg 0.00 dB; 2 s work/trial
+    1.54 1.54 1.47 1.47 1.54 1.47 1.62 1.62 1.54 1.54 1.54 1.54
+dense.modems:raw22 awgn 0 dB: read 12/12, airtime 1.66 s +-0.01, 615 bit/s = 44% white, 44% ergodic, 44% path; peak/avg 0.00 dB; 1 s work/trial
+    1.66 1.66 1.66 1.66 1.66 1.58 1.66 1.66 1.66 1.66 1.66 1.75
+dense.modems:raw22 awgn 6 dB: read 12/12, airtime 1.24 s +-0.00, 824 bit/s = 36% white, 36% ergodic, 36% path; peak/avg 0.00 dB; 0 s work/trial
+    1.24 1.24 1.24 1.24 1.24 1.24 1.24 1.24 1.24 1.24 1.24 1.24

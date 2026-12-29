@@ -1,0 +1,6 @@
+iterate.fixed:auto25 disturbed -6 dB: read 12/12, airtime 4.62 s +-0.25, 222 bit/s = 33% white, 39% ergodic, 43% path; peak/avg 0.00 dB; 7 s work/trial
+iterate.fixed:auto25 measured 0 dB: read 12/12, airtime 2.57 s +-0.10, 399 bit/s = 28% white, 32% ergodic, 32% path; peak/avg 0.00 dB; 2 s work/trial
+iterate.fixed:auto25 moderate -6 dB: read 12/12, airtime 4.50 s +-0.35, 227 bit/s = 34% white, 40% ergodic, 45% path; peak/avg 0.00 dB; 7 s work/trial
+iterate.fixed:trial_kno disturbed -6 dB: read 12/12, airtime 4.65 s +-0.27, 220 bit/s = 33% white, 39% ergodic, 43% path; peak/avg 0.00 dB; 8 s work/trial
+iterate.fixed:trial_kno measured 0 dB: read 12/12, airtime 2.58 s +-0.10, 397 bit/s = 28% white, 32% ergodic, 32% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.fixed:trial_kno moderate -6 dB: read 12/12, airtime 4.51 s +-0.37, 227 bit/s = 34% white, 40% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial

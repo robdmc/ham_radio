@@ -1,0 +1,2 @@
+splice.modems:t35 final.modem:splice measured -12 [12.516, 7.684, 13.801, 8.069] [12.516, 7.684, 13.801, 8.069] SAME
+codemodems:joined25 final.modem:no_splice awgn -15 [13.8, 13.8, 14.49, 13.8] [13.8, 13.8, 14.49, 13.8] SAME

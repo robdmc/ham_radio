@@ -1,0 +1,15 @@
+Mon Dec 28 23:50:49 EST 2026
+awgn       -15 dB whole   15.89 s   64 bit/s  rate  +0.0% (s.e. 0.0)  sooner/later 0/0  read 40/40  run 0
+awgn       -15 dB jj8     15.86 s   65 bit/s  rate  +0.2% (s.e. 1.0)  sooner/later 16/12  read 40/40  run 40
+awgn       -15 dB xjj2    13.87 s   74 bit/s  rate +14.6% (s.e. 1.5)  sooner/later 37/3  read 40/40  run 40
+disturbed  -12 dB whole   12.10 s   85 bit/s  rate  +0.0% (s.e. 0.0)  sooner/later 0/0  read 40/40  run 0
+disturbed  -12 dB jj8     12.05 s   85 bit/s  rate  +0.4% (s.e. 1.2)  sooner/later 18/12  read 40/40  run 40
+disturbed  -12 dB xjj2    10.32 s   99 bit/s  rate +17.3% (s.e. 1.7)  sooner/later 39/1  read 40/40  run 40
+measured    -6 dB whole    4.42 s  232 bit/s  rate  +0.0% (s.e. 0.0)  sooner/later 0/0  read 40/40  run 0
+measured    -6 dB t25      4.50 s  227 bit/s  rate  -1.8% (s.e. 1.4)  sooner/later 7/23  read 40/40  run 39
+measured    -6 dB t50      4.42 s  232 bit/s  rate  -0.0% (s.e. 0.4)  sooner/later 2/2  read 40/40  run 10
+moderate    -6 dB whole    4.46 s  230 bit/s  rate  +0.0% (s.e. 0.0)  sooner/later 0/0  read 40/40  run 0
+moderate    -6 dB t25      4.70 s  218 bit/s  rate  -5.2% (s.e. 1.1)  sooner/later 5/28  read 40/40  run 40
+moderate    -6 dB t50      4.49 s  228 bit/s  rate  -0.7% (s.e. 0.8)  sooner/later 1/5  read 40/40  run 11
+disturbed   -6 dB whole    4.67 s  219 bit/s  rate  +0.0% (s.e. 0.0)  sooner/later 0/0  read 40/40  run 0
+disturbed   -6 dB t25      4.68 s  219 bit/s  rate  -0.3% (s.e. 1.1)  sooner/later 11/17  read 40/40  run 40

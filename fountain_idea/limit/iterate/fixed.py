@@ -34,3 +34,15 @@ def patient80(size): return make(size, thrifty=False, every=80)
 
 
 def auto25(size): return make(size, **{**WEAK, "auto": .25})      # the switch set lower: weak-signal loop only when the first soft bits claim under 0.25 bit each
+
+
+def trial_kno(size): return make(size, **{**WEAK, "auto": .25, "kno": 3})      # tuning only: first look repeated three times on the known symbols
+
+
+def trial_tmp(size): return make(size, **{**WEAK, "auto": .25, "temper": .7})      # tuning only: strong-signal refit beliefs scaled by 0.7
+
+
+def trial_t7(size): return make(size, **{**WEAK, "auto": .25, "trust": .7})      # tuning only: guesses before the first decode trusted to the power .7 instead of .5
+
+
+def trial_t7p4(size): return make(size, **{**WEAK, "auto": .25, "trust": .7, "pre": 4})      # tuning only: the same with four refinements instead of two

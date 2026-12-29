@@ -1,0 +1,36 @@
+today (8 phases, 266.67/s, 512 histories)      whole   425   538   642   737   790   800
+                                                 bits    366   492   607   714   785   800
+8 phases half sine x2 + 2-symbol filter: 359.2 symbols/s, peak over mean 0.81 dB, widths 500 / 399 Hz
+  search  32768 histories, leaves out 0 old 0 new (misses -120.0 dB)whole   441   593   732   868   991  1063   gain %   +4  +10  +14  +18  +25  +33
+                                                 bits    327   481   637   782   924  1041   gain %  -11   -2   +5   +9  +18  +30   (5 s)
+  search   4096 histories, leaves out 1 old 0 new (misses  -36.7 dB)whole   431   582   723   859   988  1063   gain %   +1   +8  +13  +17  +25  +33
+                                                 bits    323   471   629   774   929  1052   gain %  -12   -4   +4   +8  +18  +32   (2 s)
+  search   4096 histories, leaves out 0 old 1 new (misses  -33.8 dB)whole   433   585   725   863   991  1066   gain %   +2   +9  +13  +17  +25  +33
+                                                 bits    333   481   632   778   933  1055   gain %   -9   -2   +4   +9  +19  +32   (2 s)
+  search    512 histories, leaves out 1 old 1 new (misses  -32.0 dB)whole   433   585   725   863   990  1066   gain %   +2   +9  +13  +17  +25  +33
+                                                 bits    332   481   631   778   932  1054   gain %   -9   -2   +4   +9  +19  +32   (0 s)
+  search    512 histories, leaves out 2 old 0 new (misses   -8.8 dB)whole   334   408   400   248   -95  -643   gain %  -21  -24  -38  -66 -112 -180
+                                                 bits    235   288   259    60  -381 -1094   gain %  -36  -41  -57  -92 -148 -237   (0 s)
+  search    512 histories, leaves out 0 old 2 new (misses   -7.9 dB)whole   320   382   344   142  -277  -912   gain %  -25  -29  -46  -81 -135 -214
+                                                 bits    226   262   200   -54  -579 -1373   gain %  -38  -47  -67 -108 -174 -272   (0 s)
+8 phases rectangular x1 + 2-symbol filter: 323.0 symbols/s, peak over mean 1.08 dB, widths 500 / 398 Hz
+  search   4096 histories, leaves out 0 old 0 new (misses -120.0 dB)whole   418   571   714   845   939   966   gain %   -2   +6  +11  +15  +19  +21
+                                                 bits    343   506   671   819   932   966   gain %   -6   +3  +11  +15  +19  +21   (2 s)
+  search    512 histories, leaves out 1 old 0 new (misses  -23.8 dB)whole   415   566   708   836   931   965   gain %   -3   +5  +10  +13  +18  +21
+                                                 bits    340   500   663   809   923   965   gain %   -7   +2   +9  +13  +17  +21   (0 s)
+  search    512 histories, leaves out 0 old 1 new (misses  -21.5 dB)whole   420   573   711   835   927   964   gain %   -1   +7  +11  +13  +17  +21
+                                                 bits    352   510   663   804   914   962   gain %   -4   +4   +9  +13  +16  +20   (0 s)
+4 phases half sine x2 + 2-symbol filter: 367.4 symbols/s, peak over mean 0.76 dB, widths 500 / 401 Hz
+  search   1024 histories, leaves out 0 old 0 new (misses -120.0 dB)whole   431   573   677   726   734   735   gain %   +1   +7   +5   -1   -7   -8
+                                                 bits    384   536   659   723   734   735   gain %   +5   +9   +8   +1   -7   -8   (0 s)
+  search    256 histories, leaves out 1 old 0 new (misses  -36.8 dB)whole   431   573   677   726   734   735   gain %   +1   +7   +5   -2   -7   -8
+                                                 bits    383   536   658   723   734   735   gain %   +5   +9   +8   +1   -7   -8   (0 s)
+  search    256 histories, leaves out 0 old 1 new (misses  -34.0 dB)whole   432   571   673   725   735   735   gain %   +2   +6   +5   -2   -7   -8
+                                                 bits    379   525   647   719   735   735   gain %   +3   +7   +7   +1   -6   -8   (0 s)
+  search     64 histories, leaves out 1 old 1 new (misses  -32.2 dB)whole   433   571   673   725   735   735   gain %   +2   +6   +5   -2   -7   -8
+                                                 bits    378   525   647   719   735   735   gain %   +3   +7   +6   +1   -6   -8   (0 s)
+16 phases half sine x2 + 2-symbol filter: 359.3 symbols/s, peak over mean 0.82 dB, widths 500 / 399 Hz
+  search   4096 histories, leaves out 1 old 1 new (misses  -32.0 dB)whole   436   588   730   872  1022  1175   gain %   +2   +9  +14  +18  +29  +47
+                                                 bits    303   441   583   728   887  1056   gain %  -17  -10   -4   +2  +13  +32   (2 s)
+  search   4096 histories, leaves out 2 old 0 new (misses   -8.8 dB)whole   340   418   413   259  -110  -735   gain %  -20  -22  -36  -65 -114 -192
+                                                 bits    229   282   262    98  -227  -695   gain %  -38  -43  -57  -86 -129 -187   (2 s)

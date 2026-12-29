@@ -18,12 +18,13 @@ from cpm import crc24, known_bits, loud
 
 
 class Probe(cpm.Cpm):
-    def __init__(self, *a, genie=False, loops=10, rounds=3, damp=1., pfit=1., pre=2, nheard=False, auto=0., wscale=1., more=0, **k): super().__init__(*a, **k); self.wscale = wscale; self.more = more; self.genie, self.loops, self.rounds, self.damp, self.pfit, self.pre, self.nheard, self.auto, self.truth = genie, loops, rounds, damp, pfit, pre, nheard, auto, None
+    def __init__(self, *a, genie=False, loops=10, rounds=3, damp=1., pfit=1., pre=2, nheard=False, auto=0., wscale=1., more=0, kno=1, temper=1., trust=.5, **k): super().__init__(*a, **k); self.wscale = wscale; self.more = more; self.kno, self.temper, self.trust = kno, temper, trust; self.genie, self.loops, self.rounds, self.damp, self.pfit, self.pre, self.nheard, self.auto, self.truth = genie, loops, rounds, damp, pfit, pre, nheard, auto, None
 
     def begin(self, y, n):
         M = self.M; quiet = y - loud(y, cpm.FS) if self.notch else y; tuning = self.tune(quiet, n); raw = self.cut(y, n, tuning); z = self.cut(quiet, n, tuning); known = self.known[:n]
         P = np.where(known[:, None], np.eye(M)[self.v[:n]], 1 / M); prior = P.copy(); Q, state = self.listen(z, P, prior, None, False)
-        for _ in range(self.pre): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)
+        for _ in range(self.kno - 1): Q, state = self.listen(z, P, prior, state, False)      # the same known-symbols-only fit again, now with the noise level and the power per copy it found
+        for _ in range(self.pre): g = Q ** self.trust * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)      # trust: as built .5
         return raw, P, prior, Q, state, self.heard
 
     def listen(self, z, P, prior, now=None, heard=True):
@@ -69,7 +70,7 @@ class Probe(cpm.Cpm):
             hx.append(known_bits(x) / k); hf.append(known_bits(full[:k]) / k)
             if loop == 0: enough = hx[0] * k >= .75 * k and scale >= .35
             if self.thrifty and not (enough and (loop < 2 or hf[-1] >= .85 or hf[-1] - min(hf[-3:]) >= .05 and hf[-1] >= max(hf) or hx[-1] - hx[-3] >= .05)): return None
-            now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * damp; prior[~known] = self.phases(before * sign); P[~known] = self.phases((before + pfit * x) * sign); loop += 1
+            now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * damp; prior[~known] = self.phases(before * sign); P[~known] = self.phases((before + pfit * x) * sign * (self.temper if pfit == 1. else 1.)); loop += 1
         return None
 
 

@@ -1,0 +1,2 @@
+RESULT L1         thrifty=0,loo=1                          SNR -6.0: read 10 of 10, mean airtime 7.46 s (sd 0.70), 0.603 bit/data symbol, 140 bit/s; passes at the read 7.3, scale 0.38; seeds from 100; 8 s of work a signal
+RESULT L1r        thrifty=0,loo=1,relook=1                 SNR -6.0: read 10 of 10, mean airtime 7.28 s (sd 0.70), 0.618 bit/data symbol, 144 bit/s; passes at the read 6.0, scale 0.44; seeds from 100; 10 s of work a signal

@@ -27,3 +27,4 @@ def built(name, _={}): return _.setdefault(name, globals()[name](128)) if name n
 
 
 def x14_35(size): return make(size, ("16hs2", 1.4), ("8hs2", 3.5), ("2rc3", None))
+def xjj2(size): return make(size, ("2rc3", 3.5), ("2rc3", None))      # the same for 2 phases (compare with two)

@@ -581,3 +581,83 @@ True path before the first decode only +16.0+-1.4%, after it only +22.9+-1.8%, t
 Verdict on kno3 (better start): win of 4% on measured / moderate, nothing on disturbed, nothing on top of own0. On fading own0 at -12 dB is worth 6-7%, about a third of the gap to the true path (18-23%).
 Budget: at -6 and 0 dB the signal's alphabet is the largest step on every channel; at -12 dB alphabet, code/loop with the path known, and path fit each take about a fifth.
 Caveats: the variants above were chosen and measured on the same seeds, so confirm on fresh ones before adopting; "true path" rows still pay for the front end and the 5% try step.
+
+## 23:52  splice  8 phases until 3.5 s, then 2: fresh seeds, 40 trials a cell, bench rules
+`limit/splice/sweep.py 2000 40 limit/splice/out/final.jsonl t35,two ...` (log `splice/out/final.log`; factory `splice.modems:t35`). Paired with `8hs2-patient` on seeds 2000-2039; the first 16-24 trials of
+"2 phases throughout" are calc's own. bit/s, change in rate (standard error). Nothing read wrong, no false claims; one trial of 8 phases (measured -12) unread, none of the others.
+| cell | 8hs2-patient | t35 | 2 phases throughout |
+| awgn -15 | 64 | 69, +7.6% (1.1) | 73, +13.5% (1.4) |
+| awgn -12 | 119 | 128, +8.1% (1.1) | 134, +13.0% (1.3) |
+| awgn -9 | 200 | 202, +1.0% (0.7) | 209, +4.3% (0.9) |
+| awgn -6 | 301 | 301, 0 | 278, -7.6% (0.8) |
+| awgn -3, 0 | 396, 481 | the same | not run |
+| measured -12 | 86 | 96, +11.3% (2.8) | 100, +16.8% (2.7) |
+| moderate -12 | 92 | 96, +4.2% (2.0) | 104, +12.9% (1.8) |
+| disturbed -12 | 85 | 91, +7.0% (1.1) | 100, +18.2% (1.8) |
+| measured -6 | 232 | see log | 219, -5.5% (2.9) |
+| moderate -6 | 230 | 224, -2.4% (1.0) | 217, -5.7% (1.5) |
+| disturbed -6 | 219 | 223, +1.4% (0.9) | 224, +2.1% (1.8) |
+| measured, moderate, disturbed 0 | 389, 406, 407 | +0.3, 0, 0 | not run |
+Verdict: win at -12 dB and below on every channel, level elsewhere, one small loss (moderate -6 dB). It keeps about 40-65% of the 2-phase gain.
+Correction to the 23:22 entry: one tuning trial of 2 phases throughout (measured -12) did sit on the 0.65 starting point, so that column may be a hair low there.
+
+## 23:53  splice  16 phases for 1.4 s, 8 until 3.5 s, then 2: fresh seeds, 40 trials, white noise
+Factory `splice.modems:x14_35`, same files. Against `8hs2-patient`: +9 dB 750 against 635 bit/s, +18.2% (0.4); +6 dB 651 / 625, +4.1% (0.6); +3 dB 559 / 573, -2.4% (0.6); 0 dB 470 / 481, -2.3% (0.7);
+-6 dB 286 / 301, -4.9% (1.0). Verdict: a loss unless listeners above about +5 dB matter; fading not run.
+
+## 23:54  splice  one honesty scale for both parts is good enough
+`splice/calib.py`, tries at 0.85 of the needed airtime (awgn -15, 10 signals; disturbed -12, 12). Truth over claim of the soft bits after the common scale: 8-phase part 1.04 falling to 0.88 over 10 passes,
+2-phase part 0.87-0.92 throughout. The parts differ by at most 0.18, on pass 2. Verdict: no separate scale built; the 2-phase part claims about 10% too much.
+## 23:53  code  switch point of the weak-signal loop lowered to .25 (win), and generator 11 alone (loss), 40 paired trials a cell, seeds 2000-2039
+`codemodems:joined25` (joined with weakfix=.25): white -9 dB 5.13 s, -2.2% +-0.6 against joined (19 shorter, 3 longer), level with today (-0.2% +-0.4); -12 dB the same as joined in all 40 (8.28 s). So 0.33 was the cause of the -9 dB loss. -15 dB and other cells not run with .25.
+`codemodems:joined7` (one new generator, octal 11, rate 1/7): white -15 dB 15.13 s, +2.7% +-1.1 against joined (7 shorter, 20 longer), no better than repeats (+0.7% +-1.0). The rate-1/11 set 15, 17, 11, 7, 5 stays.
+Recommended: joined25.
+
+
+## 23:56  iterate  round 2: path refit from beliefs that leave out each symbol interval's own samples (loss, and why)
+Idea: a middle way between the as-built refit (beliefs contain the sample's own noise) and pfit=0 (only the decoder's word, which starves the refit at strong
+signal): inside the search, form for every interval the believed signal from the forward message into it, the prior of its new symbol and the backward message
+out of it, leaving out that interval's own likelihood (`probe.py:search2`, class `Loo`); fit path and noise to that with the "not drawn from this signal" noise formula.
+`probe.py -6 2.2 10 L1:thrifty=0,loo=1 L1r:thrifty=0,loo=1,relook=1` (white noise, tuned seeds 100-109): 7.46 s and 7.28 s against 3.42 s as built (scale 0.38-0.44).
+`loocheck.py -6 3.5` and `-12 8` (one signal, the looks before the first decode; rho = true signal on believed signal, 1 if honest):
+- -6 dB: leave-one-out rho 0.89 at the first look, then 0.71, 0.69, 0.67 with mean square 0.79; fitted strength 0.65 -> 0.87 (true 0.70), noise 0.69 -> 0.59 (true 0.71).
+- -12 dB: rho 0.74 then 0.44; fitted strength 0.96 -> 2.6 (true 0.8-1.0); noise 2.5 -> 1.8 (true 2.74).
+Why: the receiver keeps 3 samples a symbol of noise filtered to +-285 Hz, so neighbouring samples share noise (about 0.35 one sample apart) and echoes of +-2
+samples carry each interval into the next. Leaving out one interval therefore does not leave out its noise; the beliefs still agree with it, the fit grows the
+path and shrinks the noise, and the loop runs away. A leave-out wide enough to be clean (three intervals) keeps almost nothing but the decoder's word, i.e. pfit=0.
+Verdict: loss; dropped. It says where a real fix would have to start: noise samples that are independent (a front end matched to 800 Hz sampling) before any
+scheme that separates a sample from the beliefs it helped form.
+
+## 23:57  calc  dense opening: what a search of today's size reads from the filtered shapes (paper)
+`cd limit/dense && uv run --with numba --with numpy --with scipy python reduced.py` -> `reduced.log`, `reduced.jsonl`.
+The exact search of "8 phases, half sine x2, then a 2-symbol filter" covers 4 symbols (32768 histories). A reduced search
+covers fewer; the symbols it leaves out are averaged over in its table and what that misses is counted as noise (a lower
+bound on the rate, exact when nothing is left out). 359 symbols/s, ripple 0.81 dB, white noise, 2500-6000 symbols, bit/s
+at -6 / -3 / 0 / +3 / +6 / +9 dB (today's 8hs2: 425 / 538 / 642 / 737 / 790 / 800 as a whole, 366 / 492 / 607 / 714 / 785 / 800 one bit
+at a time, one pass):
+| search | misses | as a whole | gain | one bit at a time | gain |
+| exact, 32768 | nothing | 441 / 593 / 732 / 868 / 991 / 1063 | +4 / +10 / +14 / +18 / +25 / +33% | 327 / 481 / 637 / 782 / 924 / 1041 | -11 / -2 / +5 / +9 / +18 / +30% |
+| 4096, oldest symbol left out | -37 dB | 431 / 582 / 723 / 859 / 988 / 1063 | +1 / +8 / +13 / +17 / +25 / +33% | 323 / 471 / 629 / 774 / 929 / 1052 | |
+| 512, oldest and newest left out (the middle two) | -32 dB | 433 / 585 / 725 / 863 / 990 / 1066 | +2 / +9 / +13 / +17 / +25 / +33% | 332 / 481 / 631 / 778 / 932 / 1054 | -9 / -2 / +4 / +9 / +19 / +32% |
+| 512, two oldest (or two newest) left out | -8 dB | 334 / 408 / 400 / 248 / fails | | | |
+Verdict: WIN. A search of today's size keeps all of the gain provided its two symbols sit in the MIDDLE of the filter
+(the filter must be symmetric about the search window; off-centre it collapses). Differences between the three good rows
+are inside the noise of these runs (1%).
+Others, with a 512-history centred search unless said: 8 phases with a rectangular glide through the same filter (323
+symbols/s, ripple 1.08 dB): +0 / +7 / +11 / +13 / +17 / +21% as a whole, -4 / +4 / +9 / +13 / +16 / +20% one bit at a time: better
+one pass, worse as a whole from +3 dB. 4 phases through the filter (367/s, 64 histories): +2 / +6 / +5 / -2 / -7 / -8%: too few
+bits a symbol for strong listeners. 16 phases through the filter (359/s, 4096 histories): +2 / +9 / +14 / +18 / +29 / +47% as
+a whole but -17 / -10 / -4 / +2 / +13 / +32% one bit at a time: only better than 8 phases above +6 dB.
+8 phases with step 3/16 (round 1: +7% at -6 dB, nothing at 0 dB, a loss above) is not a shape for strong listeners: dropped.
+## 00:01  final  first merge: rule, skip, 16 passes, weak-signal loop at 0.25, parity, and the 8-then-2-phase stream in one modem (`limit/final/modem.py`)
+`limit/final/same.py`, 4 benchmark signals a pair, airtimes identical in all: plain = 8hs2 (disturbed -12), patient = 8hs2-patient (white -12), splice = splice.modems:t35 (measured -12), no_splice = codemodems:joined25 (white -15).
+The weak-signal switch now counts claimed bits per second of data (200, which is 0.25 per bit of 8 phases), since a bit of the 2-phase part is worth more. Grid running (`limit/final/GRID.md`).
+
+
+## 00:02  iterate  round 2, strong-signal knobs on top of auto25 (no gain), tuning seeds 1000-1011, 12 signals a cell, shared benchmark
+`limit/iterate/tune.sh NAME "channel snr" ...` (bench, `--seed0 1000 --trials 12`). Mean airtime in seconds:
+| variant | disturbed -6 | moderate -6 | measured -6 | measured 0 | disturbed 0 |
+| auto25 | 4.62 | 4.50 | (not run) | 2.57 | 2.55 |
+| + strong-signal refit beliefs scaled by 0.7 (`trial_tmp`) | 4.62 | 4.48 | (not run) | 2.58 | (not run) |
+| + first look repeated 3 times on the known symbols, budget's kno3 (`trial_kno`) | 4.65 | (not run) | 4.54 | 2.58 | 2.54 |
+Verdict: nothing in either, within 0.6% everywhere; agrees with budget's finding that a better first look is undone by the loop. Not adopted.
