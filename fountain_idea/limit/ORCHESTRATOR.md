@@ -148,3 +148,16 @@
 - 03:50 referee r2 sent: the new default (leak, false reads, off-centre, sizes), hard stop 04:45.
 - Running at 04:02: code (integrator; final grid from 04:30 on seed0 20000; due 05:10), nonbin r3 (sizes, compute; 04:30),
   referee r2 (04:45). Everyone else finished.
+
+## 04:06 USAGE LIMIT HIT (resets 04:40 EST). State at the stop
+- nonbin died on the limit at 04:03 after logging "cheaper receiver: same airtime, 44-72% of the work" (03:52) and a size mend
+  (03:30) in `limit/nonbin/modem.py`; unknown whether the integrator copied both into `limit/final/modem.py`.
+- The orchestrator stopped `code` (integrator) and `referee` at 04:06 to save the allowance. `limit/final/modem.py` has `final`
+  (64-valued code, 8 phases throughout, today's known-symbol layout), `final_turbo`, `final_open`, `final_thin`.
+- NOT DONE: (1) the final grid on unused seeds; (2) referee round 2 on `final` (it had found: peak and width as today's; `final`
+  as pinned could not be built at sizes other than 128 bytes); (3) GRID.md / README.md refresh; (4) the summary at the bottom of
+  TRIALS.md.
+- To finish without agents (CPU only), from the project root:
+    uv run --with numba --with numpy --with scipy python limit/bench.py --modem final.modem:final --channel awgn,measured,moderate,disturbed,quiet --snr=-12,-6,0,6 --trials 40 --seed0 20000 --jobs 7
+  then the same for `8hs2`, `8hs2-patient`, `final.modem:final_turbo`, `final.modem:final_open`; white noise also at -15, -9, -3.
+  Then check `final` at 32 and 512 bytes, write the summary, commit. Stop by 06:00 EST.

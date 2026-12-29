@@ -5,12 +5,12 @@ from pathlib import Path
 import numpy as np
 how, D, *rest = sys.argv[1:]; D = Path(D); D.mkdir(exist_ok=True, parents=True); CELLS = [("awgn", -12), ("disturbed", -12), ("awgn", 0), ("disturbed", 0)]; SEEDS = range(9100, 9110)
 if how == "read":
-    from referee import mods                                # the only things this process has: the modem and the files of samples
+    from referee import mods2 as mods                                # the only things this process has: the modem and the files of samples
     m = getattr(mods, rest[0])(128); key = json.load(open(D / "names.json")); out = open(D / f"read_{rest[0]}.jsonl", "w")
     for n in key:
         r = m.receive(np.load(D / f"{rest[0]}_{n}.npy")); out.write(json.dumps(dict(n=n, airtime=r and r[1], body=r and hashlib.sha1(r[0]).hexdigest())) + "\n"); out.flush()
 else:
-    from referee import mods; import bench
+    from referee import mods2 as mods; import bench
     out = {}
     for name in ("final",):
         i = 0

@@ -51,7 +51,7 @@ def do(j):
 
 def jobs(name):
     """The seeds of round 1, whose trials of 8hs2 and 8hs2-patient (out/false, fresh, off, size.jsonl) are used again."""
-    if name == "false2": return [dict(kind="stops", modem="final", seed=1000 + s, snr=-6 if s % 2 else -12, sent=2.4 if s % 2 else 5.5, secs=16) for s in range(24)] + [dict(kind="other", modem="final", seed=2000 + s, snr=0, secs=16) for s in range(24)] + [dict(kind="noise", modem="final", seed=s, snr=0, secs=20 if s < 160 else 40) for s in range(200)]
+    if name == "false2": return [dict(kind="stops", modem="final", seed=1000 + s, snr=-6 if s % 2 else -12, sent=2.4 if s % 2 else 5.5, secs=16) for s in range(24)] + [dict(kind="noise", modem="final", seed=s, snr=0, secs=20 if s < 160 else 40) for s in range(200)] + [dict(kind="other", modem="final", seed=2000 + s, snr=0, secs=16) for s in range(24)]
     if name == "off2": return [dict(modem="final", channel=c, snr=s, seed=9000 + i, **a) for i in range(8) for a in ({}, dict(hz=5, ms=5), dict(drift=.1)) for c in ("awgn", "disturbed") for s in (-12, -6)]
     if name == "size2": return [dict(modem=m, channel="awgn", snr=s, seed=9000 + i, size=z) for i in range(8) for z, s in ((32, -12), (32, -6), (32, 0), (512, 0), (512, -6), (512, -12)) for m in ("mended", "patient") if m == "mended" or (z, s) in ((32, 0), (512, -12))]
 

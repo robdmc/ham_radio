@@ -89,3 +89,5 @@
 {"modem": "final", "channel": "awgn", "snr": -12, "seed": 9007, "hz": 5, "ms": 5, "airtime": 7.32, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.509306907653809}
 {"modem": "final", "channel": "awgn", "snr": -6, "seed": 9007, "hz": 5, "ms": 5, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 7.402827024459839}
 {"modem": "final", "channel": "disturbed", "snr": -12, "seed": 9007, "hz": 5, "ms": 5, "airtime": 10.2975, "read": true, "wrong": false, "limit": 4.352948626045916, "work": 7.326459884643555}
+{"modem": "final", "channel": "disturbed", "snr": -6, "seed": 9007, "hz": 5, "ms": 5, "airtime": 3.88125, "read": true, "wrong": false, "limit": 2.2148006772002464, "work": 5.000504970550537}
+{"modem": "final", "channel": "awgn", "snr": -12, "seed": 9007, "drift": 0.1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.279250144958496}

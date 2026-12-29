@@ -260,6 +260,6 @@ def nb_r2(size): return nb_const(size)                        # as measured in r
 CHEAP = dict(rule="ladder", skip=4., bars=(.5, .6, .7), still=(.02, 4), plain=(.02, 6, .7), cheap=True)      # round 3: safer bars, standstill in both loops, fewer decoder rounds at the weak end
 def nb_cheap(size): return nbm(size, **CHEAP)
 def nb_cheap2(size): return nbm(size, **CHEAP, weak_bars=(.5, .8, .9))      # and the turbo modem's bars at passes 3 and 5 inside the weak-signal loop
-def nb(size): return nb_cheap2(size)                          # round 3: same airtime as round 2 on 16 paired signals a cell, 44-72% of its work                           # the best plan found: 8 phases throughout (the filtered openings lose at -12 dB with this code; see limit/TRIALS.md)
+def nb(size): return nb_p5(size)                              # round 3 (defined below): same airtime as round 2 on 16 paired signals a cell, about half its work                           # the best plan found: 8 phases throughout (the filtered openings lose at -12 dB with this code; see limit/TRIALS.md)
 def nb_p4(size): return nbm(size, **{**CHEAP, "plain": (.02, 4, .7)}, weak_bars=(.5, .8, .9))      # tuning: the plain loop's standstill over 4 passes instead of 6
 def nb_p5(size): return nbm(size, **{**CHEAP, "plain": (.02, 5, .7)}, weak_bars=(.5, .8, .9))
