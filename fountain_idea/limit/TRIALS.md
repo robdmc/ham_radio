@@ -1462,3 +1462,149 @@ No process of this track is left running.
 ## 03:19  nonbin  round 2: white noise -15 dB brought to 40 trials
 Seeds 2024-2039 added (`--seed0 2024` and `2032`, 8 trials each: 13.42 s and 13.64 s). `nb_const`, 40 trials, seeds 2000-2039: see `limit/nonbin/GRID.md`
 (`final_weak` 13.53 s, `final` 14.38 s, `8hs2-patient` 15.89 s on the same seeds).
+
+## 03:22  splice  blind finding with thinner known symbols: runs every 60 break it at -12 dB and below; an opening of 10 does not
+`limit/splice/blind.py` (`out/blind.jsonl`, `blind.log`, `blind2.log`). `explore/find.py:find` untouched, given the leading 8-phase part of the stream only (its patterns are for one alphabet and symbol rate, so on `final_weak`
+it has 4.5 s to look at and on 8 phases throughout its full 8 s). Signal at a random place in 16 s of white noise, start 1-3 s, +-3 kHz. Seeds 3000-3039, 40 signals a cell, the same for every layout.
+Found, of 40 (layout = opening-spacing):
+| stream, channel, dB | 20-40 (today) | 10-40 | 20-60 | 10-60 | 20-50 | 10-50 |
+| 8 phases, white -12 | 40 | 40 | 40 | 39 | 40 | 40 |
+| 8 phases, white -15 | 23 | 31 | 1 | 2 | 7 | 9 |
+| 8 phases, disturbed -12 | 27 | 29 | 8 | 10 | 22 | 22 |
+| 8 phases, disturbed -15 | 5 | 2 | 0 | 0 | 1 | 1 |
+| 8 then 2, white -12 | 39 | 35 | 21 | 8 | | |
+| 8 then 2, white -15 | 1 | 4 | 0 | 0 | | |
+| 8 then 2, disturbed -12 | 11 | 10 | 1 | 0 | | |
+| 8 then 2, disturbed -15 | 1 | 0 | 0 | 0 | | |
+| both streams, -6, white and disturbed | 40 | 40 | 40 | 40 | | |
+Error of what is found is the same for all layouts: start 0.3 ms rms in white noise (0.4-0.6 on disturbed, about +1 ms, the middle of its two paths), frequency 0.3 Hz rms. No false finds. At -12 dB in white noise a
+signal is noticed after 2.8 s with today's layout, 4.8-5.0 s with every 60.
+Letting the finder listen for 16 s (`find.WINDOWS` with 16 added; 26 s of audio; `out/blind_long.jsonl`), 8 phases throughout: | 20-40 | 10-40 | 20-60 | 10-60 |
+| white -12 | 40 | 40 | 40 | 40 | white -15 | 40 | 40 | 23 | 25 | disturbed -12 | 40 | 39 | 37 | 35 | disturbed -15 | 23 | 21 | 1 | 4 | (one false find, 10-40).
+Verdict: every 60 is a LOSS for finding; opening 10 with every 40 is as good as today's on 8 phases throughout. The turn to 2 phases itself costs finding (27 -> 11 on disturbed -12) until the finder also knows the 2-phase runs.
+
+## 03:23  iterate  round 5: residual path error as a search state: no-go (it recovers 0-2% of the gap; a perfect one would recover 34-81%)
+Built: `limit/iterate/resid.py:search_r` = the search with an extra state for one common complex factor on the whole fitted path (levels of phase x size, stationary weights centred
+on 1, slow moves between neighbouring levels each symbol), summed over forwards and backwards; `grid()` makes the levels. With a single level it returns the ordinary search's
+result exactly (checked). Cost: 0.06-0.3 s a search with 9-36 levels against 0.01 s.
+Test, no airtime runs: `limit/iterate/residtest.py CHANNEL SNR AIRTIME 10 1000 N settings...`. `final_weak`'s weak-signal loop is run to pass N on 10 tuning signals (seeds 1000-1009); for
+those not yet read the search is repeated from that state, same priors and noise weights: (i) fitted path as today, (ii) path fitted from the true symbols, (iii) fitted path with the
+residual state, (iv) fitted path times the best common factor there could be (the true-symbols fit projected on the fitted path, moment by moment). Information per sent bit.
+| cell, airtime, pass | (i) fitted | (ii) true symbols | (iii) residual state, best setting | share of the gap | (iv) perfect common factor | share of the gap |
+| moderate -12, 9.5 s, pass 1 | 0.1868 | 0.2304 | 0.1876 | +2% | 0.2015 | +34% |
+| moderate -12, 9.5 s, pass 3 | 0.1831 | 0.2111 | 0.1834 | +1% | 0.2016 | +66% |
+| measured -12, 9.0 s, pass 1 | 0.2063 | 0.2459 | 0.2067 | +1% | 0.2270 | +52% |
+| measured -12, 9.0 s, pass 3 | 0.2235 | 0.2473 | 0.2239 | +2% | 0.2428 | +81% |
+| white -12, 7.4 s, pass 1 (control) | 0.2462 | 0.2658 | 0.2471 | +5% | 0.2593 | +67% |
+| disturbed -12, 9.5 s, pass 1 | 0.1751 | 0.2307 | 0.1763 | +2% | 0.1849 | +18% |
+| moderate -6, 4.2 s, pass 1 | 0.3747 | 0.3991 | 0.3754 | +3% | 0.3843 | +39% |
+| disturbed -6, 4.4 s, pass 1 | 0.3491 | 0.3836 | 0.3498 | +2% | 0.3537 | +13% |
+| measured 0, 2.4 s, pass 1 | 0.4685 | 0.4955 | 0.4703 | +7% | 0.4708 | +8% |
+Settings tried (phases, sizes, mean-square spread about 1, moves a second): 12 or 16 phases round the circle with spread 0.2-1 and 1-10 moves; 9 or 13 phases 8-10 degrees apart about 0
+with spread 0.12-0.25 and 0.3-3 moves (matched to the perfect factor, which departs from 1 by 0.12 in mean square and is still 0.59 alike after 0.4 s); with one size or three.
+All fall between -14% and +7% of the gap; three sizes or a wide spread lose.
+Reading: the model is not the fault on slow fading: one common factor can express 60-90% of the fit's error there and would recover a third to four fifths of the gap if it were
+known (on `disturbed`, two paths fading apart, only half and 13-18%). The search cannot find it. Known symbols are already spent in the fit; 8-phase data at this strength do not
+pin a phase to 15 degrees between known runs; and the decoder's priors at these passes hold 0.08-0.13 bit a bit. Summing over a factor that the data cannot place only spreads the
+beliefs. This is the same wall as rounds 2-4 from the other side: the path knowledge that is missing is not in the signal before the decoder has converged.
+Verdict: no-go (the bar was a third of the gap on fading). No airtime runs, no verdict trials, no factory `iterate.resid:best`. No process of this track is left running.
+## 03:22  final  the 64-valued code is now `final`; names fixed
+`final.modem:final` = 64-valued code, 8 phases throughout, bars .5 / .6 / .7. `final_turbo` (alias `final_weak`) = turbo code, 8 then 2 phases. `final_open` = the three-part stream that was called `final` from 01:57 until now.
+`same.py 4`: against `nonbin.modem:nb_const`, 4 signals each at white -12, moderate -6, disturbed 0, white +6 dB: airtimes identical in all 16 (three cells with nonbin's own bars, disturbed 0 with the new ones).
+Known runs every 60 (`final60`) now being measured on the 16 cells.
+
+
+## 03:30  iterate  round 6: are the 64-valued code's beliefs honest? Into the code: yes at first, 25-33% too much late in failing tries. Back to the search: off both ways by pass
+Snapshot of `limit/nonbin/{modem,nb}.py` (02:48) in `limit/iterate/nsnap/`; `limit/iterate/nbh.py:Nbh` is its `loop_nb` line for line plus a probe and the two scalings as settings.
+`limit/iterate/nbtable.py CHANNEL SNR AIRTIMES TRIALS 1000`: each tuning signal is tried at two airtimes about where `nb` reads; per pass, per sent unit (6 bits), in bit per bit:
+what the likelihoods going INTO the code claim and hold after the scaling (the power 0.3-1.0 that makes the checks most likely), and the power that would have held most; the same for
+the unit priors coming BACK (the code's word less the unit's own evidence, to the power 0.8 in the weak-signal loop, 1.0 in the plain loop).
+White -12 dB (6 signals x 7.3, 7.8 s; 7 tries read, 5 not), tries that do not read / tries that read:
+| pass | scale chosen | INTO: claims, holds (best power) | BACK: claims, holds (best power; used 0.8) |
+| 1 | 0.50 / 0.54 | 0.177, 0.180 (0.50) / 0.192, 0.183 (0.50) | 0.221, 0.267 (1.05) / 0.274, 0.307 (0.92) |
+| 2 | 0.98 / 0.99 | 0.193, 0.190 (0.98) / 0.200, 0.203 (0.99) | 0.293, 0.329 (0.86) / 0.387, 0.435 (0.91) |
+| 3-4 | 0.98 / 0.95 | 0.204-0.209, 0.197-0.199 (0.95) / 0.220-0.250, 0.221-0.238 | 0.340-0.365, 0.356-0.368 (0.83) / 0.585-0.701, 0.590-0.683 (0.83-1.0) |
+| 6-8 | 0.95 / 0.80 | 0.216, 0.201 (0.90) / 0.244, 0.230 (0.75) | 0.416-0.458, 0.366-0.357 (0.76-0.68) / (3 slow tries) 0.77-0.79, 0.43-0.48 (0.55) |
+| 12-16 | 0.90 | 0.255, 0.229 (0.80) | 0.67, 0.47 (0.50) |
+Moderate -12 dB (8 signals x 9.0, 9.8 s; 4 read, 12 not), tries that do not read:
+| 1 | 0.34 | 0.084, 0.091 (0.37) | 0.087, 0.128 (1.13) |
+| 2-3 | 0.82-0.88 | 0.122-0.132, 0.110-0.119 (0.74-0.84) | 0.181-0.236, 0.190-0.232 (0.87) |
+| 4-12 | 0.93-0.98 | 0.160-0.175, 0.128-0.131 (0.70-0.82) | 0.335-0.450, 0.269-0.228 (0.67-0.53) |
+White -6 dB, plain loop, back power 1.0 (8 signals x 3.05, 3.3 s; 3 read, 13 not), tries that do not read:
+| 1 | 0.63 | 0.373, 0.417 (0.76: holds 0.439) | 0.079, 0.067 |
+| 2-3 | 0.56-0.59 | 0.424-0.431, 0.435-0.439 (0.58-0.63) | 0.135-0.178, 0.090-0.099 |
+| 4-24 | 0.63-0.69 | 0.478-0.511, 0.452-0.463 (0.56-0.58) | 0.255-0.390, 0.110-0.159 (0.87 falling to 0.64) |
+(tries that read at -6 dB: into the code honest to 2%; back 0.213, 0.193 and 0.482, 0.425 at passes 1-2.)
+Reading:
+- INTO the code, the scale judge is right to under 10% for the first three passes at -12 dB (and it finds the big first-pass correction, x0.34-0.55, by itself). In tries that go on
+  failing it then settles near 0.95 where 0.75-0.8 is true (claims 25-33% too much on moderate): the judge is fooled once the code's own errors are back in the likelihoods. At -6 dB it
+  starts 11% too LOW (0.63 chosen, 0.76 best: its steps of 0.1 are coarse there) and ends 9% too high.
+- BACK to the search, weak-signal loop: the fixed power 0.8 is too small at pass 1 (best 0.9-1.1: the priors under-claim by 11-32%), right at passes 2-3 (best 0.83-0.9), and too large
+  from pass 4 on in tries that do not read (best 0.67 falling to 0.5; claims up to twice what is held).
+- BACK, plain loop (-6 dB), power 1.0: in tries that do not read the priors claim two to three times what they hold from pass 2 on (best power 0.87 falling to 0.64).
+- The path refit: the port kept the rule. In the weak-signal loop `P` is the per-symbol marginal of `spread(post, ll, ...)`, the code symbol's posterior less the unit's own
+  likelihood, so neither symbol of a pair sees its own evidence (nor its partner's); in the plain loop `P` includes the symbol's own evidence, as designed for strong signal.
+Schedules that follow the measured best powers are being tried for airtime (`nbh.py` v1-v4, `tune6.sh`).
+
+## 03:30  nonbin  round 3: other message sizes broke at build (mended); where a pass spends its time
+Broke: `nb.Code(.., base=37)` asserted 2K divisible by 35, true only for 128 bytes; 32, 64, 256 and 512 bytes all failed at construction. Mended in `nb.py`: the
+first graph has round(2K/35) checks (at least 2), each on 37 symbols or one more or fewer (`peg` takes a degree per check); the 128-byte code is bit for bit as before
+(md5 of graph, weights, generator, stream order). Sizes now: 32 bytes K 47 (141 code symbols, 94 checks, first graph 3 checks / 50 symbols), 64: K 90, 256: K 346,
+512: K 687 (2061 symbols, 1374 checks, built in 0.8 s). The tries schedule, the bars and the 40 s limit are all in shares of the message or of time and needed no change.
+Profile (`limit/nonbin/prof.py -12 6.6`, one 128-byte signal, a failed try of 40 passes): 3.46 s, of which 46 listens 1.44 s (31 ms each) and 51 ms a pass for the rest:
+decoder 24 rounds 18-34 ms, the scale judge 5 ms, the remainder the receiver's own notch and bookkeeping. With 8 decoder rounds: 33 ms a pass for the rest (2.84 s).
+So the new code's cost over the turbo receiver is (a) 24 decoder rounds a pass and (b) more passes and tries run to the end, not the search.
+Replay of recorded tries (`limit/nonbin/replay2.py`, `cost.py`; rule-off traces of round 2, about 180 receptions): at -6 and 0 dB 80-93% of the listening goes to
+failed tries that run all 24 passes (the plain loop had no standstill rule); at -12 dB 69% goes to tries the standstill rule stops. Standstill judged by NEW HIGHS (no
+new high by .02 in heard or believed within the last L passes, belief under a ceiling): plain loop L 6, ceiling .7 and weak loop L 4: no read cut short, none passed
+over, 77% of the round-2 listening (70-75% at -6 and 0 dB, 91% at -12 dB). Passing over the next try after a failure that believed under 0.3: 2 reads passed over. Loss, dropped.
+
+## 03:32  calc  round 5, on paper: constant-power shapes for a receiver that reads the signal as a whole
+`cd limit/shape && uv run --with numba --with numpy --with scipy python paper.py` (and `paper2.py`, `paper3.py`) -> `paper.log`,
+`paper3.log`, `paper.jsonl`. As a whole, bit/s through the search named, white noise, known channel, 10000-40000 symbols;
+percent against today's 8 phases (195 / 426 / 643 / 790 bit/s at -12 / -6 / 0 / +6 dB). A smaller search leaves symbols out
+of its table and counts what that misses as noise (round 2's method).
+Larger step (round 1's best at the weak end), all 8 phases:
+- step 3/16, Gaussian x3, 232/s: 1024 histories +2.1 / +3.9 / -4.4 / -12.8%. step 1/6, 250/s: exact (3072) +4.9 / +6.6 /
+  +2.7 / -5.3%, 384 histories +0.4 / +2.0 / -5.0 / -9.5%. step 5/32, 260/s: 2048 histories +2.1 / +3.7 / -0.8 / -4.1%.
+  LOSS by the rule set for this round (at or above today's at every strength): they run out of symbols a second above
+  0 dB, and a small search takes back most of what they gain below. They are also not a `KINDS` line: the receiver's
+  table is built on "a symbol names one of M phases", which holds only for a step of 1/M.
+The usual step with a longer pulse (a `KINDS` line), 8 phases:
+- Gaussian 0.3 x3 (296/s): exact 4096 histories +1.1 / +2.2 / +3.6 / +9.2%; 512 histories -0.3 / +0.6 / 0.0 / +4.1%.
+- raised cosine x3 (307/s): 4096: +1.2 / +2.4 / +3.8 / +11.2%; 512: -0.7 / +0.2 / -1.0 / +2.1%. half sine x3 (333/s): 4096:
+  +0.8 / +0.9 / +0.8 / +10.6%. raised cosine x4 (359/s): 4096: +1.7 / +2.7 / +2.3 / +10.8%; 512 in the middle: +0.2 / +0.8 /
+  -0.5 / +4.6%.
+- **Gaussian 0.25 x4 (326/s): 4096 histories +2.2 / +4.4 / +6.1 / +15.1%; 512 histories on the two symbols in the MIDDLE
+  of the pulse +1.5 / +3.4 / +5.2 / +14.3%** (the table misses -27 dB). The best found; BT 0.22-0.3 are within 2 points.
+But the code swaps SYMBOLS with the search, so the loop starts from a one-symbol-at-a-time reading. Same 512-history
+search, whole samples a symbol, as a whole | one symbol at a time in one pass, against today's (195 / 426 / 643 / 790 |
+168 / 386 / 610 / 786):
+| Gaussian x4 | as a whole | one symbol at a time |
+| BT 0.23, 24 samples (333/s) | +1.2 / +3.1 / +3.8 / +12.8% | -5.4 / -3.2 / -5.0 / +0.9% |
+| BT 0.25, 25 samples (320/s) | +1.2 / +2.8 / +3.9 / +12.4% | -4.0 / -2.1 / -2.9 / +5.0% |
+| BT 0.28, 26 samples (308/s) | +1.4 / +3.2 / +4.4 / +11.5% | -2.0 / -0.1 / +0.1 / +8.0% |
+| BT 0.30, 27 samples (296/s) | +1.1 / +2.3 / +3.4 / +8.8% | -1.3 / +0.1 / +0.4 / +7.0% |
+| BT 0.32, 28 samples (286/s) | +0.7 / +1.4 / +2.1 / +5.9% | -0.8 / +0.1 / +0.2 / +5.0% |
+| BT 0.35, 29 samples (276/s) | +0.5 / +0.8 / +1.2 / +3.1% | 0.0 / +0.6 / +0.5 / +2.9% |
+Verdict: on paper a constant-power shape of today's search size exists that is above today's at every strength as a
+whole (+1 to +3% up to -6 dB, +4 to +5% at 0 dB, +9 to +14% at +6 dB); the longer the pulse, the worse the reading the
+loop starts from. Next: the receiver.
+
+## 03:33  calc  round 5: the long pulse in the receiver with the 64-valued code, and its width
+`limit/shape/kinds.py`: the sent glide of a symbol lasts 4 symbols (Gaussian) while the receiver's table keeps histories of
+3 phases (512): the glide starts one symbol early, so the two tones in the table are the two in mid-glide. Three
+functions of `limit/final/stream.py` (area, spliced, table) get a second branch at run time for the kinds listed; nothing
+is edited. The receiver is a SNAPSHOT of `limit/nonbin/modem.py` and `nb.py` as committed (02596ad) in `limit/shape/nbmodem.py`,
+`nbcode.py`, because the track was editing its files (a run of `nonbin.modem:nb` broke mid-way at 03:27 on a typing error).
+`shape.kinds:nb` = that snapshot on today's 8 phases = `nb_const` of `limit/nonbin/GRID.md`.
+Width (`width5.py`): long random run by density / total power, then 0.62 s pieces of 300 frames by the project's
+measure (1024-sample segments) at 0 s, 2 s, 5 s:
+| today 8hs2 | 485 / 497 / 497 and 376-382 Hz | 500 / 406, 500 / 391, 500 / 391 |
+| `8g24` BT 0.23, 24 samples | 485 / 497 / 497 and 390 Hz | 500 / 406, 500 / 406, 516 / 406: over on one piece |
+| `8g27` BT 0.30, 27 samples | 485 / 497 / 499 and 383-390 Hz | 516 / 391, 500 / 391, 500 / 391: over on the opening piece |
+| `8g28` BT 0.32, 28 samples | 485 / 493 / 491 and 375-380 Hz | 500 / 391 on all three: inside, as today's |
+All constant power. First looks, tuning seeds (seed0 1000), white noise: `g24` 2.18 s at 0 dB and 1.57 s at +6 dB (4
+trials; nb 2.13-2.15 and 1.61): -2% and +3%, near the one-symbol-at-a-time figure, not the as-a-whole one. `g27` +6 dB
+1.53 s (16 trials). `g28` +6 dB 1.57 s (16 trials). Only `g28` is inside the width rule on short pieces, so it goes to
+the 16 cells.

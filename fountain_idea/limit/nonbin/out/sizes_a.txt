@@ -1,0 +1,20 @@
+size 32: nonbin.modem:nb awgn 0 dB: read 12/12, airtime 0.64 s +-0.01, 398 bit/s = 28% white, 28% ergodic, 28% path; peak/avg 0.00 dB; 1 s work/trial
+size 32: nonbin.modem:nb awgn -6 dB: read 12/12, airtime 1.02 s +-0.01, 251 bit/s = 38% white, 38% ergodic, 38% path; peak/avg 0.00 dB; 1 s work/trial
+size 32: nonbin.modem:nb awgn -12 dB: read 12/12, airtime 2.12 s +-0.04, 121 bit/s = 52% white, 52% ergodic, 52% path; peak/avg 0.00 dB; 2 s work/trial
+size 32: 8hs2-patient awgn 0 dB: read 12/12, airtime 0.63 s +-0.01, 406 bit/s = 29% white, 29% ergodic, 29% path; peak/avg 0.00 dB; 0 s work/trial
+size 32: 8hs2-patient awgn -6 dB: read 12/12, airtime 0.98 s +-0.01, 262 bit/s = 40% white, 40% ergodic, 40% path; peak/avg 0.00 dB; 1 s work/trial
+size 32: 8hs2-patient awgn -12 dB: read 12/12, airtime 2.37 s +-0.04, 108 bit/s = 47% white, 47% ergodic, 47% path; peak/avg 0.00 dB; 1 s work/trial
+size 64: nonbin.modem:nb awgn 0 dB: read 12/12, airtime 1.13 s +-0.01, 452 bit/s = 32% white, 32% ergodic, 32% path; peak/avg 0.00 dB; 3 s work/trial
+size 64: nonbin.modem:nb awgn -6 dB: read 12/12, airtime 1.81 s +-0.03, 283 bit/s = 43% white, 43% ergodic, 43% path; peak/avg 0.00 dB; 3 s work/trial
+size 64: nonbin.modem:nb awgn -12 dB: read 12/12, airtime 3.95 s +-0.08, 129 bit/s = 56% white, 56% ergodic, 56% path; peak/avg 0.00 dB; 4 s work/trial
+size 64: 8hs2-patient awgn 0 dB: read 12/12, airtime 1.13 s +-0.02, 453 bit/s = 32% white, 32% ergodic, 32% path; peak/avg 0.00 dB; 1 s work/trial
+size 64: 8hs2-patient awgn -6 dB: read 12/12, airtime 1.79 s +-0.04, 286 bit/s = 43% white, 43% ergodic, 43% path; peak/avg 0.00 dB; 2 s work/trial
+size 64: 8hs2-patient awgn -12 dB: read 12/12, airtime 4.46 s +-0.13, 115 bit/s = 50% white, 50% ergodic, 50% path; peak/avg 0.00 dB; 3 s work/trial
+size 32: During: Pass nopython_type_inference
+size 32: 8hs2-patient moderate -6 dB: read 12/12, airtime 1.30 s +-0.27, 197 bit/s = 30% white, 35% ergodic, 32% path; peak/avg 0.00 dB; 1 s work/trial
+size 256: def spread(post, ll, sym, r, mul, back):
+size 256: 
+size 256: During: Pass nopython_type_inference
+size 256: 8hs2-patient awgn 0 dB: read 12/12, airtime 4.17 s +-0.03, 491 bit/s = 35% white, 35% ergodic, 35% path; peak/avg 0.00 dB; 2 s work/trial
+size 256: 8hs2-patient awgn -6 dB: read 12/12, airtime 6.69 s +-0.07, 306 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 5 s work/trial
+size 256: 8hs2-patient awgn -12 dB: read 12/12, airtime 16.62 s +-0.17, 123 bit/s = 53% white, 53% ergodic, 53% path; peak/avg 0.00 dB; 11 s work/trial

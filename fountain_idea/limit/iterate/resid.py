@@ -9,13 +9,15 @@ for p in (HERE, os.path.join(os.path.dirname(os.path.dirname(HERE)), "explore"))
 from fsnap.stream import EDGE
 
 
-def grid(phases=12, sizes=(.6, 1., 1.5), spread=.5, move=.02):
+def grid(phases=12, sizes=(.6, 1., 1.5), spread=.5, move=.02, step=None):
     """Levels rho of the residual factor; pi: how likely each is in the long run (centred on 1, mean square distance `spread`); nbr, tw: each level's moves (itself, the
     phase either side, the size either side) and their chances per symbol: a neighbour is proposed with chance `move` and taken as far as it is no less likely."""
-    S = len(sizes); rho = np.array([s * np.exp(2j * np.pi * a / phases) for s in sizes for a in range(phases)]); pi = np.exp(-abs(rho - 1) ** 2 / spread); pi /= pi.sum(); Q = len(rho)
+    S = len(sizes); ang = 2 * np.pi * np.arange(phases) / phases if step is None else (np.arange(phases) - (phases - 1) / 2) * np.deg2rad(step)      # step (degrees): levels either side of 0 only, no wrap
+    rho = np.array([s * np.exp(1j * a) for s in sizes for a in ang]); pi = np.exp(-abs(rho - 1) ** 2 / spread); pi /= pi.sum(); Q = len(rho)
     nbr = np.zeros((Q, 5), np.int64); tw = np.zeros((Q, 5))
     for q in range(Q):
-        s, a = divmod(q, phases); cand = [s * phases + (a + 1) % phases, s * phases + (a - 1) % phases, (s + 1) * phases + a if s + 1 < S else q, (s - 1) * phases + a if s > 0 else q]
+        s, a = divmod(q, phases); up, dn = ((a + 1) % phases, (a - 1) % phases) if step is None else (min(a + 1, phases - 1), max(a - 1, 0))
+        cand = [s * phases + up, s * phases + dn, (s + 1) * phases + a if s + 1 < S else q, (s - 1) * phases + a if s > 0 else q]
         nbr[q, 0] = q
         for j, t in enumerate(cand): nbr[q, j + 1] = t; tw[q, j + 1] = 0. if t == q else move * min(1., pi[t] / pi[q])
         tw[q, 0] = 1 - tw[q, 1:].sum()

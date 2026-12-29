@@ -23,8 +23,8 @@ def field(p):
 
 
 def peg(N, M, dc, rng):
-    """Symbols are the edges of a graph on the M checks, every check of degree dc: each new edge joins a least-used check to the farthest check with room."""
-    adj = [[] for _ in range(M)]; deg = np.zeros(M, np.int64); ends = np.zeros((N, 2), np.int64)
+    """Symbols are the edges of a graph on the M checks, check m of degree dc (one number) or dc[m]: each new edge joins a least-used check to the farthest check with room."""
+    adj = [[] for _ in range(M)]; cap = np.zeros(M, np.int64) + dc; dc = int(cap.min()); deg = dc - cap; ends = np.zeros((N, 2), np.int64)      # deg counts from below zero where a check may take more
     for v in range(N):
         cand = np.flatnonzero(deg == deg.min()); a = int(rng.choice(cand)); dist = np.full(M, -1); dist[a] = 0; front = [a]
         while front:
@@ -205,9 +205,9 @@ class Code:
         self.mul, self.inv = field(p); rng = np.random.default_rng(seed); wt = self.wt = np.array([bin(a).count("1") for a in range(q)])
         self.stage = np.zeros(N, np.int64)
         if base:                                             # nested family: grow a graph with checks on `base` symbols (rate 1 - 2 / base), then split every check in two, again and again, until all are on 3;
-            M0 = 2 * K // (base - 2); N0 = M0 * base // 2; assert M0 * (base - 2) == 2 * K and 2 * N0 == M0 * base, (K, base); best = None      # each split adds one symbol (the partial sum) and one check. Unsent, the new symbols leave the coarser code.
-            for _ in range(12):
-                e = peg(N0, M0, base, rng)
+            M0 = max(2, round(2 * K / (base - 2))); N0 = K + M0; caps = 2 * N0 // M0 + (np.arange(M0) < 2 * N0 % M0); best = None      # each split adds one symbol (the partial sum) and one check. Unsent, the new symbols leave the coarser code.
+            for _ in range(12):                              # any message size: about 2K / (base - 2) checks, on base symbols each or one more or fewer, so that they hold K + M0 symbols twice
+                e = peg(N0, M0, caps, rng)
                 if e is None: continue
                 g_, c_ = girth(e, M0)
                 if best is None or (g_, -c_) > best[0]: best = (g_, -c_), e

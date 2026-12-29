@@ -1,3 +1,13 @@
+# Round 5 (residual path error as a search state): nothing to merge
+
+`limit/iterate/resid.py` holds `search_r` (the search of `limit/final/stream.py` with an extra state for one common
+complex factor on the fitted path) and `grid` (its levels and moves). It is called only by the test script
+`residtest.py`; no receiver uses it and there is no factory `iterate.resid:best`. On the go / no-go test it
+recovered 0-2% of the gap between the fitted path and the true-symbols fit on moderate and measured paths at
+-12 dB, where the bar was a third (TRIALS.md 03:23). `final_weak` stands as it is.
+
+---
+
 # Round 4 (`iterate.sure:best`): nothing to merge
 
 `iterate.sure:best` is the integrator's `final_weak`, unchanged (`limit/iterate/sure.py`: `best = make(0.)`, i.e.

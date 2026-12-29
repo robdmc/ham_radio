@@ -1,0 +1,32 @@
+today, 8 phases half sine x2, 266.67/s, 512 histories:           195    426    643    790
+8 phases, step 1/8, Gaussian 0.3 x3: 296.5 symbols/s at 500 Hz (widths 500 / 385 Hz), exact search 4096 histories
+    4096 histories, leaves out 0 old 0 new (misses -120.0 dB):    197    435    667    862   against today %  +1.1  +2.2  +3.6  +9.2   (1 s)
+     512 histories, leaves out 1 old 0 new (misses  -19.3 dB):    194    428    643    822   against today %  -0.3  +0.6  +0.0  +4.1   (0 s)
+     512 histories, leaves out 0 old 1 new (misses  -17.6 dB):    193    424    632    791   against today %  -1.1  -0.4  -1.7  +0.2   (0 s)
+8 phases, step 1/8, raised cosine x3: 307.4 symbols/s at 500 Hz (widths 500 / 389 Hz), exact search 4096 histories
+    4096 histories, leaves out 0 old 0 new (misses -120.0 dB):    197    436    667    878   against today %  +1.2  +2.4  +3.8 +11.2   (1 s)
+     512 histories, leaves out 1 old 0 new (misses  -18.1 dB):    194    426    637    807   against today %  -0.7  +0.2  -1.0  +2.1   (0 s)
+     512 histories, leaves out 0 old 1 new (misses  -16.4 dB):    192    421    622    759   against today %  -1.6  -1.1  -3.3  -4.0   (0 s)
+8 phases, step 1/8, half sine x3: 333.0 symbols/s at 500 Hz (widths 500 / 386 Hz), exact search 4096 histories
+    4096 histories, leaves out 0 old 0 new (misses -120.0 dB):    196    429    648    874   against today %  +0.8  +0.9  +0.8 +10.6   (1 s)
+     512 histories, leaves out 0 old 1 new (misses  -13.3 dB):    185    394    534    461   against today %  -5.2  -7.3 -16.9 -41.6   (0 s)
+8 phases, step 1/8, Gaussian 0.5 x3: 235.1 symbols/s at 500 Hz (widths 500 / 368 Hz), exact search 4096 histories
+    4096 histories, leaves out 0 old 0 new (misses -120.0 dB):    191    406    602    703   against today %  -2.0  -4.5  -6.5 -11.0   (1 s)
+     512 histories, leaves out 0 old 1 new (misses  -23.5 dB):    190    404    596    701   against today %  -2.6  -5.0  -7.3 -11.3   (0 s)
+8 phases, step 1/8, raised cosine x4: 359.2 symbols/s at 500 Hz (widths 500 / 388 Hz), exact search 32768 histories
+    4096 histories, leaves out 1 old 0 new (misses  -24.9 dB):    198    437    658    876   against today %  +1.7  +2.7  +2.3 +10.8   (1 s)
+    4096 histories, leaves out 0 old 1 new (misses  -23.1 dB):    197    433    648    855   against today %  +1.2  +1.7  +0.7  +8.2   (1 s)
+     512 histories, leaves out 1 old 1 new (misses  -20.9 dB):    195    429    640    827   against today %  +0.2  +0.8  -0.5  +4.6   (0 s)
+8 phases, step 1/8, Gaussian 0.25 x4: 326.2 symbols/s at 500 Hz (widths 500 / 397 Hz), exact search 32768 histories
+    4096 histories, leaves out 1 old 0 new (misses  -31.2 dB):    199    444    683    909   against today %  +2.2  +4.4  +6.1 +15.1   (1 s)
+    4096 histories, leaves out 0 old 1 new (misses  -29.1 dB):    198    442    676    903   against today %  +1.9  +3.8  +5.0 +14.2   (1 s)
+     512 histories, leaves out 1 old 1 new (misses  -27.0 dB):    198    440    676    903   against today %  +1.5  +3.4  +5.2 +14.3   (0 s)
+8 phases, step 5/32, Gaussian 0.3 x3: 259.9 symbols/s at 500 Hz (widths 500 / 394 Hz), exact search 16384 histories
+    2048 histories, leaves out 1 old 0 new (misses  -17.4 dB):    199    441    638    758   against today %  +2.1  +3.7  -0.8  -4.1   (0 s)
+    2048 histories, leaves out 0 old 1 new (misses  -15.7 dB):    196    433    616    732   against today %  +0.6  +1.7  -4.2  -7.3   (0 s)
+8 phases, step 1/6, Gaussian 0.3 x3: 249.8 symbols/s at 500 Hz (widths 500 / 398 Hz), exact search 3072 histories
+    3072 histories, leaves out 0 old 0 new (misses -120.0 dB):    204    454    661    748   against today %  +4.9  +6.6  +2.7  -5.3   (2 s)
+     384 histories, leaves out 0 old 1 new (misses  -15.2 dB):    195    434    611    715   against today %  +0.4  +2.0  -5.0  -9.5   (1 s)
+8 phases, step 3/16, Gaussian 0.3 x3: 231.7 symbols/s at 500 Hz (widths 500 / 401 Hz), exact search 8192 histories
+    1024 histories, leaves out 1 old 0 new (misses  -15.9 dB):    199    442    615    689   against today %  +2.1  +3.9  -4.4 -12.8   (0 s)
+    1024 histories, leaves out 0 old 1 new (misses  -14.2 dB):    196    433    594    675   against today %  +0.7  +1.8  -7.7 -14.6   (0 s)

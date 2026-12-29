@@ -1,0 +1,8 @@
+shape, read by 512 histories                                        as a whole        one symbol at a time     whole against today %    symbol against today %
+today: half sine x2, 30 samples (266.7/s)              195    426    643    790    168    386    610    786
+Gaussian 0.23 x4, 24 samples (333.3/s, 495 / 391 Hz), misses -25 dB   197    438    668    891    159    374    580    793    +1.2  +3.1  +3.8 +12.8    -5.4  -3.2  -5.0  +0.9
+Gaussian 0.25 x4, 25 samples (320.0/s, 490 / 390 Hz), misses -27 dB   197    437    668    888    162    378    592    825    +1.2  +2.8  +3.9 +12.4    -4.0  -2.1  -2.9  +5.0
+Gaussian 0.28 x4, 26 samples (307.7/s, 500 / 390 Hz), misses -30 dB   197    439    672    881    165    386    611    849    +1.4  +3.2  +4.4 +11.5    -2.0  -0.1  +0.1  +8.0
+Gaussian 0.3 x4, 27 samples (296.3/s, 496 / 385 Hz), misses -33 dB   197    435    665    860    166    387    612    840    +1.1  +2.3  +3.4  +8.8    -1.3  +0.1  +0.4  +7.0
+Gaussian 0.35 x4, 29 samples (275.9/s, 496 / 380 Hz), misses -38 dB   196    429    651    814    168    389    613    809    +0.5  +0.8  +1.2  +3.1    +0.0  +0.6  +0.5  +2.9
+Gaussian 0.4 x4, 30 samples (266.7/s, 513 / 384 Hz), misses -44 dB   196    429    648    792    171    393    619    790    +0.5  +0.8  +0.7  +0.3    +1.5  +1.9  +1.5  +0.6

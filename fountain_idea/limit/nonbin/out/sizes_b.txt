@@ -1,0 +1,2 @@
+size 512: nonbin.modem:nb awgn 0 dB: read 12/12, airtime 8.16 s +-0.05, 502 bit/s = 36% white, 36% ergodic, 36% path; peak/avg 0.00 dB; 14 s work/trial
+size 512: nonbin.modem:nb awgn -6 dB: read 12/12, airtime 12.87 s +-0.09, 318 bit/s = 48% white, 48% ergodic, 48% path; peak/avg 0.00 dB; 34 s work/trial

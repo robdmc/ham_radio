@@ -1,0 +1,4 @@
+final.modem:final60 awgn -12 dB: read 24/24, airtime 7.24 s +-0.06, 141 bit/s = 61% white, 61% ergodic, 61% path; peak/avg 0.00 dB; 5 s work/trial
+    6.99 6.99 6.66 6.99 6.99 7.34 6.99 7.34 7.71 7.34 7.71 7.34 7.34 7.71 6.99 7.71 7.34 6.99 6.99 7.71 7.34 6.99 6.99 7.34
+final.modem:final60 disturbed -12 dB: read 24/24, airtime 9.67 s +-0.36, 106 bit/s = 46% white, 51% ergodic, 49% path; peak/avg 0.00 dB; 7 s work/trial
+    9.83 9.36 12.55 10.84 8.49 11.95 9.83 11.95 8.92 7.34 8.49 6.99 9.83 11.95 8.92 8.09 10.84 9.36 10.84 7.34 9.36 7.34 13.18 8.49

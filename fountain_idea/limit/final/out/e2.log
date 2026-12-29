@@ -1,0 +1,4 @@
+final.modem:final60 moderate -12 dB: read 24/24, airtime 9.02 s +-0.34, 113 bit/s = 49% white, 54% ergodic, 57% path; peak/avg 0.00 dB; 6 s work/trial
+    9.83 6.99 11.95 8.92 7.71 11.95 8.09 11.95 8.49 6.66 7.34 7.34 8.49 8.92 9.83 8.49 9.36 9.36 10.84 7.34 9.36 6.66 10.84 9.83
+final.modem:final60 measured -12 dB: read 24/24, airtime 9.03 s +-0.41, 113 bit/s = 49% white, 52% ergodic, 51% path; peak/avg 0.00 dB; 9 s work/trial
+    10.32 6.99 13.84 7.71 6.34 10.32 12.55 9.83 10.32 7.71 7.71 7.34 10.32 7.34 12.55 7.34 8.49 6.99 10.84 8.49 7.34 9.83 8.09 8.09
