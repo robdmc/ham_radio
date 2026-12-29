@@ -12,10 +12,10 @@ LEAD = .25
 class Rec(Cpm):
     log = None
     def attempt(self, y, n, loops=10):                       # cpm.Cpm.attempt with notes taken; the decisions are the same
-        self.Hs = []; code = self.code; raw, P, prior, Q, state, self.heard = self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; k = code.k; ext, before = np.zeros(k), np.zeros(slot.shape)
+        self.Hs, self.Qs = [], []; code = self.code; raw, P, prior, Q, state, self.heard = self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; k = code.k; ext, before = np.zeros(k), np.zeros(slot.shape)
         count = lambda x: np.bincount(slot.ravel(), x.ravel(), 5 * k); scale, hx, hf = 1., [], []; guess = pad.Prior(self.bytes) if self.padding else None; need = lambda: guess.need() if guess else k
         if guess: before = np.r_[guess.l, np.zeros(4 * k)][slot]; some = np.flatnonzero(before.any(1)); at = np.flatnonzero(~known)[some]; prior[at] = P[at] = self.phases((before * sign)[some])
-        me = dict(n=n, passes=[], first=self.Hs[0]); self.log.append(me); truth = np.unpackbits(np.frombuffer(self.body + crc24(self.body).to_bytes(3, "big"), np.uint8))
+        me = dict(n=n, passes=[], first=self.Hs[0], firstQ=self.Qs[0]); self.log.append(me); truth = np.unpackbits(np.frombuffer(self.body + crc24(self.body).to_bytes(3, "big"), np.uint8))
         for loop in range(loops):
             if loop: Q, state = self.listen(raw - loud(raw - self.heard, self.R) if self.notch else raw, P, prior, state)
             x = np.clip(self.bits(Q[~known], prior[~known]) * sign - before, -40, 40)
@@ -37,7 +37,7 @@ class Rec(Cpm):
         real = cpm.fit_path
         def keep(*b, **c): self.H = real(*b, **c); self.Hs.append(self.H); return self.H
         cpm.fit_path = keep
-        try: return super().listen(*a, **k)
+        try: r = super().listen(*a, **k); self.Qs.append(r[0]); return r
         finally: cpm.fit_path = real
 
 def run(seed, snr, size=128, path="measured"):
@@ -63,23 +63,27 @@ out["hz"] = fr[o][keep].round(1).tolist()
 # the same message and path at several strengths
 def one(s): m, y, clean, r = run(5, s); assert r[0] == m.body; return s, m, clean, r
 runs = [one(s) for s in (0, -3, -6, -9, -12)]
-out["tries"] = {str(s): dict(at=[round(a["n"] / m.rate, 2) for a in m.log], passes=[len(a["passes"]) for a in m.log]) for s, m, _, _ in runs}
-for s, m, _, r in runs: print(s, "read at", round(r[1], 2), "s after", len(m.log), "tries")
+out["tries"] = {str(s): dict(at=[round(a["n"] / m.rate, 2) for a in m.log], passes=[len(a["passes"]) for a in m.log], sent=round(float((~m.known[:m.log[-1]["n"]]).sum() * 3 / m.code.k), 2)) for s, m, _, _ in runs}
+k = runs[0][1].code.k; out["code"] = dict(bits=k, message=k - 24, first=k + 2 * len(range(0, k, k // max(1, k // 24))), all=5 * k)       # how gmsk.Code orders the stream: the message and a few checks, the rest of the first checks, the second checks, then everything again
+for s, m, _, r in runs: print(s, "read at", round(r[1], 2), "s after", len(m.log), "tries; passes in each:", "".join(str(len(a["passes"]) % 10) for a in m.log), "sent per message bit", out["tries"][str(s)]["sent"])
 _, m, clean, r = runs[2]; a = m.log[-1]; n = a["n"]; true = m.symbols(m.body)[:n]; known = m.known[:n]
 X = table("8hs2"); s = believed(np.eye(8)[true], X, 2, 3); s = np.r_[s, np.zeros(16)]; end = int((.25 + n / m.rate + .014) * FS) - 120
 def gain(z): N = min(len(z), 3 * n); return smooth(z[:N] * s[:N].conj(), 16)
 tuning = a["passes"][-1]["tuning"]; z = m.cut(m.front(clean)[:end], n, tuning); S = np.array([moved(s, t) for t in TAPS]).T
 def fitted(H): N = min(len(H), 3 * n); return smooth(np.sum(H[:N] * S[:N], 1) * s[:N].conj(), 16)
-gt, g1, g5 = gain(z), fitted(a["first"]), fitted(a["passes"][-1]["H"]); step = 12; pick = lambda g: [[round(float(x.real), 3), round(float(x.imag), 3)] for x in g[::step]]
+gt = gain(z); est = [fitted(a["first"])] + [fitted(p["H"]) for p in a["passes"]]; g1, g5 = est[0], est[-1]; step = 12; pick = lambda g: [[round(float(x.real), 3), round(float(x.imag), 3)] for x in g[::step]]
 rng_y = m.cut(m.front(clean)[:end], n, tuning)
-out["path"] = dict(seconds=n / m.rate, dt=step / 800, true=pick(gt), first=pick(g1), last=pick(g5), runs=[[int(i), int(j)] for i, j in zip(np.flatnonzero(np.diff(np.r_[0, known.astype(int)]) == 1), np.flatnonzero(np.diff(np.r_[known.astype(int), 0]) == -1) + 1)])
-err = lambda g: np.sqrt(np.mean(abs(g - gt[:len(g)]) ** 2) / np.mean(abs(gt) ** 2)); print("path error, first look and last:", err(g1), err(g5))
+out["path"] = dict(seconds=n / m.rate, dt=step / 800, true=pick(gt), est=[pick(g) for g in est], runs=[[int(i), int(j)] for i, j in zip(np.flatnonzero(np.diff(np.r_[0, known.astype(int)]) == 1), np.flatnonzero(np.diff(np.r_[known.astype(int), 0]) == -1) + 1)])
+err = lambda g: np.sqrt(np.mean(abs(g - gt[:len(g)]) ** 2) / np.mean(abs(gt) ** 2)); out["path"]["err"] = [round(float(err(g)), 3) for g in est]; print("path error, known symbols only, then each pass:", out["path"]["err"])
+out["path"]["twist"] = [round(float(np.degrees(np.sqrt(np.mean(np.angle(g * gt[:len(g)].conj()) ** 2)))), 1) for g in est]; out["path"]["ratio"] = [round(float(np.sqrt(np.mean(abs(g) ** 2) / np.mean(abs(gt[:len(g)]) ** 2))), 3) for g in est]; print("twist error, degrees:", out["path"]["twist"], "strength, fitted over true:", out["path"]["ratio"])
 # a stretch of symbols, how sure the reader is and the decoder is after each pass
 starts = [i for i, _ in out["path"]["runs"]]; at = starts[len(starts) // 2] - 17; L = 40
+first = a["firstQ"] * np.where(known[:, None], np.eye(8)[true], 1 / 8); first = first / first.sum(1, keepdims=True)
 P = a["passes"]; print("passes", [p["wrong"] for p in P]); print("right phase is the likeliest, share of data symbols, reader:", [round(float(np.mean(p["read"][~known].argmax(1) == true[~known])), 3) for p in P], "decoder:", [round(float(np.mean(p["after"][~known].argmax(1) == true[~known])), 3) for p in P])
 out["run"] = dict(true=true[at:at + L].tolist(), known=known[at:at + L].astype(int).tolist(), wrong=[p["wrong"] for p in P], bits=m.code.k,
     read=[np.round(p["read"][at:at + L] * 100).astype(int).tolist() for p in P], after=[np.round(p["after"][at:at + L] * 100).astype(int).tolist() for p in P], right=[int(np.sum(p["read"][at:at + L].argmax(1) == true[at:at + L])) for p in P],
     held=[round(float(np.mean(p["after"][~known].argmax(1) == true[~known])), 3) for p in P], sent=int((~known).sum() * 3),
+    first=np.round(first[at:at + L] * 100).astype(int).tolist(), firstShare=round(float(np.mean(first[~known].argmax(1) == true[~known])), 3),
     share=[round(float(np.mean(p["read"][~known].argmax(1) == true[~known])), 3) for p in P])
 print("window right", out["run"]["right"], "of", L, "known in window", sum(out["run"]["known"]))
 # hard jumps, sampled fast enough to hold them; widths by both readings of the 26 dB rule
