@@ -3458,3 +3458,49 @@ Worth knowing:
 Not committed when this was written.
 
 refs: explain/modulation/index.html:pageContext, _dexplain_/modulation-c6aa/log.jsonl, 2026-12-29.62507306, 2026-12-29.81304660
+
+<!-- dnote:entry 2026-12-29.82590659
+timestamp: 2026-12-29T17:56:30-05:00
+parent_commit: "1f985f9"
+headline: "Options for a dexplain page to wake the terminal session: background wait command, session inbox by claude -p, or its raw socket; none built"
+-->
+## 2026-12-29.82590659 · Options for a dexplain page to wake the terminal session: background wait command, session inbox by claude -p, or its raw socket; none built · 1f985f9
+
+A comment made in a dexplain page can wake the terminal Claude Code session, so a page could be built slide by slide with Rob reacting in the page. Nothing was built or tested; Rob chose to try the interactive build first with the skill as it is, telling the agent in chat to read new comments. These are the options if that proves too slow.
+
+Page to session, three ways to ring the bell:
+
+| Way | Delay | Cost | Risk |
+|---|---|---|---|
+| Background wait: a new `D wait` that exits when a comment lands; the agent runs it in the background and is re-invoked when it exits | about none | none | about 20 new lines; if it is not running, comments queue as they do now |
+| Session inbox via `claude -p '...' --allowedTools "SendMessage,ListAgents"` run by the server | seconds | one model call a message | arrives marked as from another session, which the agent weighs as information, not as Rob's instruction |
+| Session inbox by writing to its Unix socket (`/status`, Peer address) | about none | none | message format undocumented |
+
+Claude recommended the background wait. Either way the bell should carry no words: it says a comment arrived and the agent reads it from log.jsonl, which only the project's own pages can write to.
+
+Session to page already works: the page polls the server, reloads when its file changes and shows replies. Missing is a chat box not tied to a right-click, for messages that point at nothing.
+
+Checked 2026-12-29 on Claude Code 2.1.358: the session has a name and lists peer sessions, so the inbox exists. Sending into it from a script was not tried. The inbox claims (2.1.224 or later, `crossSessionInbound`) come from a chat answer Rob pasted, not from the docs.
+
+refs: .claude/skills/dexplain/scripts/dexplain.py:serve (the poll and event routes), .claude/skills/dexplain/scripts/client.js, 2026-12-29.81304660
+
+<!-- dnote:entry 2026-12-29.83210185
+timestamp: 2026-12-29T18:06:50-05:00
+marker: decision
+parent_commit: "1f985f9"
+headline: "dexplain builds a page block by block: short foundation check, first step, then one step per \"next\", from a private tree the reader's reactions revise"
+supersedes: ["2026-12-29.81304660"]
+-->
+## 2026-12-29.83210185 · [decision] · dexplain builds a page block by block: short foundation check, first step, then one step per "next", from a private tree the reader's reactions revise · 1f985f9
+
+dexplain now builds a page one block at a time instead of from an approved outline. The agent reads the context for what the reader already knows, asks at most three questions in one message (often none), builds the lowest block as a single step, and on each "next" reads the page's comments, revises its tree and builds one more step. The rest of 2026-12-29.81304660 stands: records in _dexplain_/, the id line, the look, check, comments.
+
+Why: this is Rob's own way of explaining. A lecturer builds a tree of knowledge in the student's head, every concept resting on ones they know or were just given, and the foundation has to be found with almost no questioning or people get annoyed. Rejected: showing the tree, or an outline with a "rests on" column, for approval (Rob wants it to feel like a person, the tree under the hood); and a tree fixed up front (it is discovered by interacting).
+
+What the files do not say:
+- Claude's choices, not yet confirmed by use: "next" also means "read my comments"; the outline-first route is kept for a whole-page build or a reader who is not in the session.
+- When the reader lacks something a step leaned on, the fill-in step goes before that step and the reader is told to press Back.
+- The tree is kept per page in _dexplain_/<page-id>/blocks.md, for the agent only.
+- Documents only. The template and script are unchanged, so the newest step's Next button reads "Start over". Not yet tried on a real page.
+
+refs: .claude/skills/dexplain/SKILL.md ("Making a page"), .claude/skills/dexplain/references/building-blocks.md, .claude/skills/dexplain/references/page-shape.md, 2026-12-29.82590659
