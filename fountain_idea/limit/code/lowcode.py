@@ -64,7 +64,7 @@ class Code(gmsk.Code):
     damp = 1.                                                # what one encoder's half tells the other is scaled by this
 
     def __init__(self, k, n, variant="now"):
-        super().__init__(k, max(n, 5 * k)); base = self.order[:5 * k]; even = variant[-1] == "e"; variant = variant.rstrip("e"); self.sets = VARIANTS[variant]; self.tr = [trellis(p, 0o23, 4) if variant[0] == "c" else trellis(p) for p in self.sets]; rng = np.random.default_rng(k + 1)
+        super().__init__(k, max(n, 5 * k)); base = self.order[:5 * k]; variant, _, tail = variant.partition("/"); even = variant[-1] == "e"; variant = variant.rstrip("e"); self.sets = VARIANTS[variant]; self.tr = [trellis(p, 0o23, 4) if variant[0] == "c" else trellis(p) for p in self.sets]; rng = np.random.default_rng(k + 1)
         self.perms = [np.arange(k), self.perm] + [self.spread(rng, k, int(np.sqrt(k / 2))) for _ in self.sets[2:]]
         # numbering of coded bits: 0..5k-1 as in gmsk.Code, then the extra streams, third generator of each encoder first
         self.at = [[k * (1 + 2 * c + j) for j in range(2)] if c < 2 else [] for c in range(len(self.sets))]; top = 5 * k; o = [base]
@@ -81,7 +81,13 @@ class Code(gmsk.Code):
             again = np.concatenate([gold(.17)] + [pair(i) for i in range(max(map(len, self.sets)))]).reshape(-1, k).T.ravel()
         o = np.concatenate(o)
         if variant == "now" and not even: o = self.order
-        while len(o) < n: o = np.r_[o, rng.permutation(top)]
+        if tail in ("w1", "w3"):                             # after 5k: every third sent bit, the one Gray labels leave unreadable at first, repeats message bits only (w1) or message and first generators (w3); the other two repeat everything
+            m = (n - 5 * k) // 3 + 3; reps = lambda pool, m: np.concatenate([rng.permutation(pool) for _ in range(m // len(pool) + 1)])[:m]; lead = self.order[:5 * k + (-5 * k) % 3]; q = np.empty((m, 3), np.int64)
+            q[:, :2] = reps(np.arange(top), 2 * m).reshape(-1, 2); q[:, 2] = reps(np.arange(k) if tail == "w1" else np.r_[np.arange(2 * k), np.arange(3 * k, 4 * k)], m); o = np.r_[lead, q.ravel()]; pool = np.arange(top)
+        elif tail:                                             # what repeats once the first 5k bits are out: message bits only (/1), and first generators (/3); /only3: never send the second ones
+            pool = np.arange(k) if tail == "1" else np.r_[np.arange(2 * k), np.arange(3 * k, 4 * k)]; o = self.order[:3 * k if tail == "only3" else 5 * k]
+        else: pool = np.arange(top)
+        while len(o) < n: o = np.r_[o, rng.permutation(pool)]
         self.order = o[:n]
 
     def coded(self, u):
@@ -108,31 +114,57 @@ class Code(gmsk.Code):
         return r
 
 
+def make(k, n, variant):
+    """variant: a name from VARIANTS (with or without e), or split:SHARE:SLOT:VARIANT (split.py)."""
+    if not variant.startswith("split"): return Code(k, n, variant)
+    import split; _, share, slot, inner = variant.split(":"); return split.Split(k, n, float(share), int(slot), inner)
+
+
 class Cpm(cpm.Cpm):
     """rule(history) -> True to give the try up. history: one (hx, hf, scale) per pass so far, hx and hf in shares of the message. None: never (bar the loops).
-    damp: scales what the encoders' halves tell each other; back: scales what the decoder tells the search; cold: 1 starts the decoder afresh at every pass; rounds: of the turbo decoder per pass."""
-    def __init__(self, size=128, longest=40., kind="8hs2", variant="now", rule=None, loops=10, step=1.05, rounds=3, damp=1., back=1., cold=0, **kw):
-        kw.setdefault("padding", False); super().__init__(size, longest, kind=kind, **kw); self.code = Code(8 * size + 24, self.b * len(self.data), variant); self.rule, self.loops, self.step, self.rounds, self.back, self.cold = rule, int(loops), step, int(rounds), back, cold; self.code.damp = damp
+    damp: scales what the encoders' halves tell each other; back: scales what the decoder tells the search; cold: 1 starts the decoder afresh at every pass; rounds: of the turbo decoder per pass.
+    skip: after a try that heard too little, pass over the tries before the time at which what was heard, growing as time ^ skip, could be enough (0: try every step). self.effort: listens x seconds spent.
+    weakfix: the weak-signal loop of limit/iterate/fixed.py:auto, when the first soft bits claim less than this each (.33): four more path refinements, then up to 20 passes, the path refitted from outside evidence only, feedback x 0.8."""
+    def __init__(self, size=128, longest=40., kind="8hs2", variant="now", rule=None, loops=10, step=1.05, rounds=3, damp=1., back=1., cold=0, skip=0., weakfix=0., **kw):
+        kw.setdefault("padding", False); super().__init__(size, longest, kind=kind, **kw); self.code = make(8 * size + 24, self.b * len(self.data), variant); self.weakfix = weakfix; self.skip = skip; self.rule, self.loops, self.step, self.rounds, self.back, self.cold = rule, int(loops), step, int(rounds), back, cold; self.code.damp = damp
 
     def tries(self):
         t = self.first
         while t < self.seconds and not self.fixed: yield round(t * self.rate) / self.rate; t *= self.step
         yield self.seconds
 
+    def receive(self, y, since=0.):
+        y = self.front(y); wait = 0.; self.effort = 0.
+        for t in self.tries():
+            if t <= since or t < wait: continue
+            end = int((.25 + t + .014) * FS) - 120
+            if end + 120 > len(y): return None
+            r = self.attempt(y[:end], round(t * self.rate)); h = self.trace; self.effort += (2 + len(h)) * t
+            if r: return r, t
+            if self.skip and len(h) <= 3: wait = t * max(1, {1: .45, 3: .85}.get(len(h), 0) / max(h[-1][0], .02)) ** (1 / self.skip) * .999      # the bars of rules.new
+
     def attempt(self, y, n, loops=None, begun=None):
         code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; k = code.k; ext, before = None, np.zeros(slot.shape)
         count = lambda x: np.bincount(slot.ravel(), x.ravel(), code.N); scale = 1.; self.trace = tr = []
         assert not self.padding
-        for loop in range(loops or self.loops):
-            if loop: Q, state = self.listen(raw - loud(raw - self.heard, self.R) if self.notch else raw, P, prior, state)
+        most, weak, look = loops or self.loops, False, lambda: raw - loud(raw - self.heard, self.R) if self.notch else raw; loop = 0
+        def heard(scale):
             x = np.clip(self.bits(Q[~known], prior[~known]) * sign - before, -40, 40)
             if self.honest:
                 for _ in range(2): scale = float(np.clip(scale * max(self.honesty(count(x * scale)), .05) ** self.honest, .3, 1))
                 x = x * scale
+            return x, scale
+        while loop < most:
+            if loop: Q, state = self.listen(look(), P, prior, state)
+            x, scale = heard(scale)
+            if loop == 0 and known_bits(x) / x.size < self.weakfix:
+                weak, most = True, 20
+                for _ in range(4): g = Q ** .5 * prior; Q, state = self.listen(look(), g / g.sum(1, keepdims=True), prior, state)
+                x, scale = heard(scale)
             full, ext = code.soft(count(x), None if self.cold else ext, self.rounds); b = np.packbits(full[:k] < 0).tobytes(); tr.append((known_bits(x) / k, known_bits(full[:k]) / k, scale))
             if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
             if self.rule and self.rule(tr): return None
-            now = np.clip(full[slot], -30, 30); before = np.clip(self.back * (now - x), -30, 30); now = x + before if self.back != 1 else now; prior[~known] = self.phases(before * sign); P[~known] = self.phases(now * sign)
+            back = .8 if weak else self.back; now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * back; P[~known] = self.phases((before if weak else x + before if back != 1 else now) * sign); prior[~known] = self.phases(before * sign); loop += 1
         return None
 
     def receive_on(self, y, since=0., passes=3, fresh=0, most=16):

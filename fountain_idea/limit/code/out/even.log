@@ -1,0 +1,12 @@
+Es/N0 -4.0 dB: limit 0.4148 bit per use, 2526 uses
+  a perfect rate-1/5 code, repeated: 2109 uses
+  now: mean uses 2766 +- 15, efficiency 0.913
+  nowe: mean uses 2779 +- 15, efficiency 0.909
+  g11: mean uses 2766 +- 15, efficiency 0.913
+  g11e: mean uses 2779 +- 15, efficiency 0.909
+Es/N0 0.0 dB: limit 0.7215 bit per use, 1453 uses
+  a perfect rate-1/5 code, repeated: 839 uses
+  now: mean uses 1604 +- 9, efficiency 0.905
+  nowe: mean uses 1557 +- 6, efficiency 0.933
+  g11: mean uses 1604 +- 9, efficiency 0.905
+  g11e: mean uses 1557 +- 6, efficiency 0.933

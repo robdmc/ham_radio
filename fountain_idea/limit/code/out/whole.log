@@ -1,0 +1,6 @@
+awgn -12.0 today     airtime   8.62 effort    720 listen-seconds,   4.3 s of processor
+awgn -12.0 patient   airtime   8.55 effort   1083 listen-seconds,   6.4 s of processor
+awgn -12.0 ladder    airtime   8.62 effort    874 listen-seconds,   5.0 s of processor
+awgn -12.0 nimble    airtime   8.48 effort    694 listen-seconds,   4.0 s of processor
+awgn -12.0 quick     airtime   8.38 effort   1035 listen-seconds,   6.2 s of processor
+awgn -12.0 eager     airtime   8.38 effort   1642 listen-seconds,   9.9 s of processor

@@ -1,0 +1,10 @@
+RESULT turboL gray loops=20 rounds=2 quiet | SNR -15.0: 0.334 bit/data symbol (78% of whole 0.429), 24 of 24 read, symbols needed mean 3142 sd 124, 1.5 s of work a message
+RESULT turboL gray loops=30 rounds=1 quiet | SNR -15.0: 0.333 bit/data symbol (78% of whole 0.429), 24 of 24 read, symbols needed mean 3147 sd 121, 2.1 s of work a message
+RESULT turboL gray loops=20 rounds=3 quiet | SNR -15.0: 0.333 bit/data symbol (78% of whole 0.429), 24 of 24 read, symbols needed mean 3148 sd 146, 1.9 s of work a message
+RESULT turboL gray loops=10 damp=.8 quiet | SNR -15.0: 0.327 bit/data symbol (76% of whole 0.429), 24 of 24 read, symbols needed mean 3204 sd 109, 1.1 s of work a message
+RESULT turboL gray loops=10 sharp=1.4 quiet | SNR -15.0: 0.323 bit/data symbol (75% of whole 0.429), 24 of 24 read, symbols needed mean 3241 sd 112, 1.2 s of work a message
+RESULT turboL gray loops=30 rounds=1 damp=.8 quiet | SNR -15.0: 0.330 bit/data symbol (77% of whole 0.429), 24 of 24 read, symbols needed mean 3173 sd 106, 2.3 s of work a message
+RESULT turboL gray loops=30 rounds=1 quiet | SNR -12.0: 0.587 bit/data symbol (80% of whole 0.735), 24 of 24 read, symbols needed mean 1785 sd 83, 1.6 s of work a message
+RESULT turboL gray loops=10 sharp=1.4 quiet | SNR -12.0: 0.578 bit/data symbol (79% of whole 0.735), 24 of 24 read, symbols needed mean 1814 sd 71, 0.7 s of work a message
+RESULT rep gray 1:1 quiet | SNR 0.0: 1.456 bit/data symbol (60% of whole 2.416), 24 of 24 read, symbols needed mean 720 sd 29, 0.3 s of work a message
+RESULT rep gray 1:1 quiet | SNR -9.0: 0.931 bit/data symbol (81% of whole 1.149), 24 of 24 read, symbols needed mean 1125 sd 53, 0.7 s of work a message

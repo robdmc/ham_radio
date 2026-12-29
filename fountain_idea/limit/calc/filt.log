@@ -51,3 +51,6 @@
 8ph h=1/8 2hs + filter 2 sym, cut 0.65       Rs  333.3  peak/mean 0.53 dB  widths/Rs 1.500 1.187  bit/s whole    58   107   186   301   440   580   711   841   951   996  1000   16 s
 8ph h=1/8 2hs + filter 2 sym, cut 0.8        Rs  316.8  peak/mean 0.41 dB  widths/Rs 1.578 1.234  bit/s whole    59   109   189   304   440   573   698   822   917   948   950   16 s
 8ph h=1/16 2hs + filter 2 sym, cut 0.45      Rs  463.8  peak/mean 0.21 dB  widths/Rs 1.078 0.828  bit/s whole    58   102   168   255   359   476   606   753   915  1086  1253   43 s
+8ph h=1/16 2hs + filter 2 sym, cut 0.55      Rs  450.7  peak/mean 0.18 dB  widths/Rs 1.109 0.844  bit/s whole    58   102   169   255   358   473   603   748   908  1076  1236   43 s
+8ph h=1/16 2hs + filter 2 sym, cut 0.65      Rs  444.4  peak/mean 0.14 dB  widths/Rs 1.125 0.875  bit/s whole    59   103   170   257   360   476   605   751   911  1078  1234   37 s
+8ph h=1/16 2hs + filter 2 sym, cut 0.8       Rs  426.7  peak/mean 0.11 dB  widths/Rs 1.172 0.906  bit/s whole    59   103   169   255   357   471   600   744   901  1063  1205   37 s

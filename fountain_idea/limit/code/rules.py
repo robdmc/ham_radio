@@ -30,3 +30,12 @@ def steps(a, b, gain, look):
         if n == 3 and h[2][0] < a or n == 5 and h[4][0] < b: return True
         return n >= 5 and n > look and h[-1][1] < .85 and max(h[-1][0] - h[-1 - look][0], h[-1][1] - h[-1 - look][1]) < gain
     return rule
+
+
+def ladder(first, a, b, gain, look):
+    """steps, with a floor under the first look too, set below anything seen on a try that worked: it only spares hopeless early tries the next two passes."""
+    rest = steps(a, b, gain, look); return lambda h: h[0][0] < first or rest(h)
+
+
+new = ladder(.45, .85, 1., .04, 3)                           # the one recommended; numbers in limit/TRIALS.md
+weak = ladder(.4, .8, .9, .02, 4)                            # looser, for the weak-signal loop (lowcode.Cpm(weakfix=.33)), whose beliefs climb more slowly

@@ -1,0 +1,2 @@
+iterate.fixed:auto measured -12 dB: read 16/16, airtime 10.40 s +-0.59, 98 bit/s = 43% white, 45% ergodic, 44% path; peak/avg 0.00 dB; 18 s work/trial
+    11.35 7.68 13.14 8.89 7.68 10.30 15.97 9.81 10.30 9.81 9.34 8.07 11.35 9.34 14.49 8.89

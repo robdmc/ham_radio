@@ -1,0 +1,12 @@
+measured   -12 start        read 24/24 airtime  10.00 +-0.37 median   9.57 ->  102 bit/s; 5.1 s work
+measured   -12 finish       read 24/24 airtime   9.18 +-0.33 median   8.47 ->  112 bit/s; 3.6 s work
+measured   -12 tuned        read 24/24 airtime  11.13 +-0.49 median  10.30 ->   92 bit/s; 5.6 s work
+moderate   -12 start        read 24/24 airtime   9.84 +-0.40 median   9.57 ->  104 bit/s; 3.5 s work
+moderate   -12 finish       read 24/24 airtime   9.19 +-0.38 median   8.89 ->  111 bit/s; 2.3 s work
+moderate   -12 tuned        read 24/24 airtime  11.34 +-0.51 median  11.35 ->   90 bit/s; 4.7 s work
+disturbed  -12 start        read 24/24 airtime  10.09 +-0.36 median  10.05 ->  102 bit/s; 4.3 s work
+disturbed  -12 finish       read 24/24 airtime   9.26 +-0.31 median   8.89 ->  111 bit/s; 3.6 s work
+disturbed  -12 tuned        read 24/24 airtime  12.01 +-0.42 median  12.22 ->   85 bit/s; 6.7 s work
+measured    -6 start        read 24/24 airtime   4.10 +-0.18 median   3.88 ->  250 bit/s; 2.6 s work
+/Users/rob/.local/share/uv/python/cpython-3.12.9-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:255: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '

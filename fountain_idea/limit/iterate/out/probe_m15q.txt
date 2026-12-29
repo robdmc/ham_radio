@@ -1,0 +1,9 @@
+RESULT fixA_e60   thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=60 SNR -15.0: read 10 of 10, mean airtime 14.42 s (sd 1.03), 0.298 bit/data symbol, 73 bit/s; passes at the read 9.1, scale 0.76; seeds from 100; 13 s of work a signal
+RESULT fixA_e80   thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=80 SNR -15.0: read 10 of 10, mean airtime 14.01 s (sd 0.61), 0.300 bit/data symbol, 75 bit/s; passes at the read 10.2, scale 0.77; seeds from 100; 12 s of work a signal
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/cpm.py:182: RuntimeWarning: divide by zero encountered in divide
+  seen = np.array([smooth(abs(S[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)      # how wrong the path may still be
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: divide by zero encountered in divide
+  for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: invalid value encountered in divide
+  for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+RESULT fixA_e120  thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=120 SNR -15.0: read 10 of 10, mean airtime 14.06 s (sd 0.72), 0.292 bit/data symbol, 75 bit/s; passes at the read 8.6, scale 0.77; seeds from 100; 12 s of work a signal

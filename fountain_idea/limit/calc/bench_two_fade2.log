@@ -1,0 +1,4 @@
+calc.two:two_rc quiet -12 dB: read 24/24, airtime 11.75 s +-0.95, 87 bit/s = 38% white, 42% ergodic, 60% path; peak/avg 0.00 dB; 3 s work/trial
+    12.65 12.05 16.95 7.76 13.95 11.47 12.65 23.85 12.65 5.00 8.15 10.93 8.99 5.25 8.15 16.14 17.80 20.60 10.93 8.56 8.15 12.05 7.39 9.91
+calc.two:two_rc disturbed -12 dB: read 24/24, airtime 10.05 s +-0.38, 102 bit/s = 44% white, 49% ergodic, 47% path; peak/avg 0.00 dB; 3 s work/trial
+    9.91 9.44 12.65 10.93 8.15 12.05 9.44 12.65 9.44 8.15 7.39 7.04 8.99 11.47 10.93 9.44 12.65 10.93 12.05 7.39 10.40 7.04 12.65 9.91

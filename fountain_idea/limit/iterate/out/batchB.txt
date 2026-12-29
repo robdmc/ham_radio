@@ -8,3 +8,4 @@ RESULT rep gray 3:.456,10:.344,20:.116,2:.037,8:.025,1:.02 quiet | SNR -12.0: 0.
 RESULT rep gray 3:.456,10:.344,20:.116,2:.037,8:.025,1:.02 quiet | SNR -9.0: 0.429 bit/data symbol (37% of whole 1.149), 24 of 24 read, symbols needed mean 2444 sd 202, 2.7 s of work a message
 RESULT rep gray 1:1 quiet | SNR -15.0: 0.298 bit/data symbol (69% of whole 0.429), 24 of 24 read, symbols needed mean 3522 sd 222, 2.5 s of work a message
 RESULT rep gray 1:1 quiet | SNR -12.0: 0.604 bit/data symbol (82% of whole 0.735), 24 of 24 read, symbols needed mean 1736 sd 94, 1.2 s of work a message
+RESULT rep gray 1:1 quiet | SNR -9.0: 0.931 bit/data symbol (81% of whole 1.149), 24 of 24 read, symbols needed mean 1125 sd 53, 0.7 s of work a message

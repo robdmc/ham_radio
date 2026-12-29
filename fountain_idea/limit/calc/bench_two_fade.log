@@ -1,0 +1,8 @@
+calc.two:two_rc moderate -12 dB: read 24/24, airtime 9.89 s +-0.41, 104 bit/s = 45% white, 49% ergodic, 52% path; peak/avg 0.00 dB; 3 s work/trial
+    10.40 7.04 12.05 9.44 8.15 12.65 8.15 12.05 12.05 7.04 7.76 7.39 8.56 9.44 10.93 8.56 10.93 13.28 10.93 8.99 9.91 7.39 13.28 10.93
+calc.two:two_rc moderate -6 dB: read 24/24, airtime 4.85 s +-0.19, 211 bit/s = 32% white, 38% ergodic, 42% path; peak/avg 0.00 dB; 1 s work/trial
+    5.79 4.12 5.25 4.33 3.73 7.04 4.12 5.52 4.54 3.73 4.12 4.77 5.00 3.39 5.00 4.33 5.79 6.08 5.00 5.00 4.77 3.73 6.71 4.54
+calc.two:two_rc measured -12 dB: read 24/24, airtime 9.62 s +-0.49, 106 bit/s = 46% white, 49% ergodic, 48% path; peak/avg 0.00 dB; 3 s work/trial
+    10.93 7.04 12.65 8.15 7.04 10.40 16.14 10.40 10.40 7.76 8.15 7.39 10.93 7.04 13.95 7.76 8.15 8.56 13.28 8.15 9.91 9.91 8.15 8.56
+calc.two:two_rc measured -6 dB: read 24/24, airtime 4.58 s +-0.23, 224 bit/s = 34% white, 38% ergodic, 40% path; peak/avg 0.00 dB; 1 s work/trial
+    3.56 3.56 5.25 4.33 3.39 5.79 7.04 3.56 7.76 3.56 4.33 3.56 3.92 4.12 5.52 3.92 3.92 3.56 5.52 4.77 4.54 5.25 4.33 4.77

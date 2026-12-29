@@ -1,0 +1,4 @@
+RESULT freeW      thrifty=0,wscale=.72                     SNR -12.0: read 10 of 10, mean airtime 8.61 s (sd 0.42), 0.523 bit/data symbol, 122 bit/s; passes at the read 6.9, scale 0.88; 4 s of work a signal
+RESULT fixBW      thrifty=0,pfit=0,wscale=.72              SNR -12.0: read 10 of 10, mean airtime 8.56 s (sd 0.37), 0.525 bit/data symbol, 122 bit/s; passes at the read 7.1, scale 1.00; 5 s of work a signal
+RESULT fixCW      thrifty=0,pfit=0,nheard=1,wscale=.72     SNR -12.0: read 10 of 10, mean airtime 8.44 s (sd 0.47), 0.533 bit/data symbol, 124 bit/s; passes at the read 7.6, scale 0.95; 4 s of work a signal
+RESULT genieW     thrifty=0,genie=1,wscale=.72             SNR -12.0: read 10 of 10, mean airtime 7.62 s (sd 0.37), 0.591 bit/data symbol, 138 bit/s; passes at the read 5.9, scale 0.96; 3 s of work a signal

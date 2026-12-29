@@ -1,0 +1,9 @@
+awgn        -6 sharp1         read 20/20 airtime   3.27 +-0.02 ->  313 bit/s; 1.4 s work
+awgn        -6 sharp.72       read 20/20 airtime   3.28 +-0.02 ->  312 bit/s; 1.4 s work
+awgn        -6 fine+sharp.72  read 20/20 airtime   3.21 +-0.02 ->  319 bit/s; 5.6 s work
+awgn        -6 loops1+sharp.72 read 20/20 airtime   4.13 +-0.03 ->  248 bit/s; 0.8 s work
+awgn        -6 long+sharp.72  read 20/20 airtime  12.35 +-0.06 ->  332 bit/s; 5.7 s work
+moderate    -6 sharp1         read 20/20 airtime   4.16 +-0.19 ->  246 bit/s; 2.0 s work
+moderate    -6 sharp.72       read 20/20 airtime   4.14 +-0.19 ->  247 bit/s; 1.9 s work
+moderate    -6 fine+sharp.72  read 20/20 airtime   4.07 +-0.19 ->  251 bit/s; 7.2 s work
+moderate    -6 loops1+sharp.72 read 20/20 airtime   5.27 +-0.26 ->  194 bit/s; 1.0 s work

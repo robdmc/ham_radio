@@ -1,0 +1,2 @@
+RESULT fixB       thrifty=0,pfit=0                         SNR -15.0: read 10 of 10, mean airtime 15.16 s (sd 0.78), 0.297 bit/data symbol, 69 bit/s; passes at the read 6.6, scale 0.81; 7 s of work a signal
+RESULT fixA       thrifty=0,pfit=0,damp=.8,loops=20,pre=6  SNR -15.0: read 10 of 10, mean airtime 14.78 s (sd 0.47), 0.304 bit/data symbol, 71 bit/s; passes at the read 9.6, scale 0.78; 12 s of work a signal

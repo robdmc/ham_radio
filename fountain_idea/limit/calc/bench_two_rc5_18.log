@@ -1,0 +1,6 @@
+calc.two:two_rc5_18 awgn -12 dB: read 16/16, airtime 8.25 s +-0.19, 124 bit/s = 54% white, 54% ergodic, 54% path; peak/avg 0.00 dB; 3 s work/trial
+    8.09 7.34 7.34 10.33 7.34 8.09 7.70 8.92 8.49 8.92 7.70 8.09 8.92 8.49 8.09 8.09
+calc.two:two_rc5_18 awgn -9 dB: read 16/16, airtime 4.92 s +-0.09, 208 bit/s = 51% white, 51% ergodic, 51% path; peak/avg 0.00 dB; 2 s work/trial
+    4.97 4.73 4.73 6.04 4.73 4.73 4.50 5.22 5.22 4.50 5.22 4.97 4.73 4.73 4.73 4.97
+calc.two:two_rc5_18 awgn -6 dB: read 16/16, airtime 3.59 s +-0.04, 285 bit/s = 43% white, 43% ergodic, 43% path; peak/avg 0.00 dB; 1 s work/trial
+    3.53 3.89 3.36 3.71 3.36 3.53 3.36 3.71 3.53 3.53 3.71 3.53 3.89 3.71 3.53 3.53

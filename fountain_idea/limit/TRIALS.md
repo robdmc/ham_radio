@@ -110,3 +110,373 @@ reach on the model, and close to the model's ONE-pass turbo. Verdict: the loss i
 knowledge, the 3-samples-a-symbol front end, the scaling, the give-up rule). Probing that next with the receiver's own code (`probe.py`).
 Other labels with the looped turbo code at -15 dB (24 messages): counting order 0.251, "msp" 0.232: both lose to Gray (0.330). A steeper curve that starts
 lower does not help a code that needs 0.09 a bit before it returns anything. Loss.
+
+## 22:45  iterate  step-named signal + unequal repetition on the model: +7% at -15 dB over the looped turbo code, a tie at -12, a loss at -9
+Bits name the phase STEP, so the signal is a recursive inner code (a bit is certain once all others are known); outer code = each message bit just repeated, some
+bits more often than others, shares fitted to the search's curve by linear programming (`limit/iterate/fit.py -15,-12,-9`); decoder = search <-> sum of a bit's other
+copies, up to 150 rounds. The fit promises 0.404 / 0.66 / 1.0 bit a symbol at -15 / -12 / -9 dB (94 / 90 / 87% of whole) for endless length.
+`limit/iterate/sim.py SNR 24 5 rep gray|natural d:share,...` (`batchB.sh`), 1048 bits, 24 messages a point, seed 5 (fresh), bit/data symbol:
+| SNR | turbo looped | repetition, shares fitted at that SNR | plain equal repetition | the -15 dB shares heard at this SNR |
+| -15 | 0.330 | 0.353 (Gray steps), 0.347 (counting) | 0.298 | 0.353 |
+| -12 | 0.580 | 0.564 (Gray), 0.585 (counting) | 0.604 | 0.413 |
+| -9 | 0.966 | 0.938 (Gray), 0.926 (counting) | (see later entry) | 0.429 |
+Verdict: a small win at -15 dB only (82% of whole against 77%), at 2-3 times the decoder work, and the airtime scatters more (sd 207 symbols against 124).
+One fixed set of weights does not serve all strengths: the -15 dB weights lose 30-55% at -12 / -9 dB because the lightly repeated bits arrive too late. An endless
+stream would have to send every bit about three times first and only then favour the heavy ones. Not worth carrying to the receiver on this evidence.
+
+## 22:47  iterate  looped turbo code on the model: schedule, damping, an over-claiming search (all within 2%)
+`batchC.sh`, -15 dB, 24 messages: 10 x 3 rounds (as built) 0.330; 20 x 2: 0.334; 30 x 1: 0.333; 20 x 3: 0.333; feedback scaled by 0.8: 0.327; search given likelihoods
+raised to the power 1.4 and its soft bits scaled back by 1/1.4 (what the receiver's 3-samples-a-symbol front end plus `honest` amounts to): 0.323.
+Verdict: with the path known the loop is saturated at about 0.33; none of these matters. Inconclusive as improvements, useful as a floor under the next entry.
+
+## 22:50  iterate  the real receiver's loop: it is the path fit that stops it (genie test), not the code
+`limit/iterate/probe.py -12 5.5 10 built free:thrifty=0 genie:thrifty=0,genie=1 genie_nohonest:thrifty=0,genie=1,honest=0`: the receiver's own code (subclass of
+`explore/cpm.py:Cpm`, nothing outside limit/ changed), white noise, steady channel, 128 bytes, 10 signals, the same noise for every variant. "genie" = the path
+fit, noise estimate and echo removal are given the TRUE symbols; the search and the decoder are not.
+| -12 dB | airtime | bit/data symbol |
+| as built | 9.04 s | 0.498 |
+| give-up rule off | 8.94 s | 0.503 |
+| true-symbol path | 7.73 s | 0.582 (the model's looped figure is 0.580) |
+| true-symbol path, `honest` off | 8.36 s | 0.538 |
+So with the path known the receiver equals the model, and the whole 14% lies in the path fit. `honest` settles at 0.72 even then: the front end filters to
++-285 Hz and keeps 3 samples a symbol, so neighbouring noise samples are alike and likelihoods come out about 1.4 x too sharp; the scaling is needed and works.
+Pass by pass at 7.8 s heard (`limit/iterate/trace.py -12 7.8 10`), true information per sent bit (measured against the sent bits), code rate 0.192 a sent bit:
+| pass | 0 | 1 | 2 | 3 | 5 | 7 | 9 | read |
+| as built, search -> decoder | 0.136 | 0.153 | 0.159 | 0.162 | 0.165 | 0.166 | 0.162 | 0 of 10 |
+| as built, decoder -> search (claimed) | 0.019 (0.088) | 0.055 (0.094) | 0.062 (0.118) | 0.064 (0.145) | 0.056 (0.206) | -0.004 (0.275) | -0.034 (0.297) | |
+| true-symbol path, search -> decoder | 0.188 | 0.203 | 0.217 | 0.228 | 0.229 | 0.232 | 0.232 | 7 of 10 |
+| true-symbol path, decoder -> search (claimed) | 0.155 (0.175) | 0.281 (0.288) | 0.512 (0.508) | 0.668 (0.681) | 0.677 (0.690) | 0.744 (0.749) | 0.745 (0.743) | |
+Reading: the first soft bits hold 28% less than with the true path (0.136 against 0.188, which is the model's one-pass 0.184). The code is then fed 71% of its rate,
+returns a few hundredths of a bit while claiming several times that, the over-claimed beliefs go back into the path and noise refit (beliefs that include the
+symbol's own sample), and by pass 7 the feedback is worse than none. With the true path every claim equals the truth and the loop climbs.
+Telling the fit the path is nearly steady (`stiff=.2`, `.02`: fading rates x 0.2, x 0.02) lifts the first pass to 0.159 / 0.167, but the loop still stalls (1 and 0 of 10).
+Verdict: this is why today's loop gains nothing. Next: loop fixes in the copy.
+
+## 22:34  calc  constant-power family swept: 346 shapes, each at exactly 500 Hz
+`limit/calc/sweep.py`, `sweep2.py`, `sweep3.py` -> `cpm_sweep.jsonl` (2500-6000 symbols each, data seed 0; screening only).
+2, 4, 8, 16 phases; index from half to three times the usual 1/phases; rectangular, half-sine, raised-cosine and Gaussian
+pulses 1 to 7 symbols long; symbol rate set so the wider of the two 26 dB readings is 500 Hz (the density reading always
+binds for these). What the screening showed, confirmed or corrected by the long fresh-seed runs of the next entry:
+- 1-symbol pulses lose everywhere (skirts force 110-250 symbols/s).
+- Longer smoother pulses at the usual index raise the symbol rate inside 500 Hz (8 phases: 269/s with half sine x2,
+  363/s with raised cosine x4, 410/s x5; 4 phases 273 -> 470/s x6; 2 phases 400 -> 542/s x6) and win from +3 dB up.
+- A larger index (1.5x) with a 3-4 symbol Gaussian pulse fills the 500 Hz more evenly and wins by 4-8% at -15 .. -9 dB.
+- A smaller index (half) with 8 or 16 phases at 450-530 symbols/s is the best constant-power shape at +6 dB and above
+  (1280 bit/s at +12 dB) and loses 5-10% below -3 dB.
+Lesson (a loss for the method): picking the best of 346 noisy screening figures flatters the winner by 3-5% at weak signal;
+the 6-symbol 4-phase shape read 65 / 120 / 207 at -18 / -15 / -12 dB in screening and 62 / 114 / 197 on fresh data.
+
+## 22:35  calc  constant power through a short filter: small ripple, faster symbols
+`limit/calc/filt.py`, `filt2.py` -> `filt.jsonl` (73 shapes). Hamming-windowed low-pass of 1, 2 or 3 symbols after the
+constant-power signal; peak set back to 1 (ripple paid in full); the filter's memory carried exactly in the forward sum.
+Today's shape at 359 symbols/s through a 2-symbol filter (cut-off 0.45 symbol rates): peak over mean 0.80 dB, widths
+500 / 399 Hz. Fresh seeds, 8000 symbols: 52 / 98 / 173 / 284 / 425 / 574 / 715 / 855 / 987 / 1063 / 1078 bit/s at -18 .. +12 dB
+against today's 62 / 114 / 195 / 304 / 425 / 537 / 643 / 738 / 791 / 800 / 800. Verdict: WIN from -3 dB up (+7% at -3, +11% at 0,
++16% at +3, +25% at +6), LOSS below -6 dB (-14% at -15: the ripple is lost power and the faster symbols buy nothing there).
+A 1-symbol filter does almost nothing (0.3 dB ripple, 302 symbols/s); a 3-symbol filter goes further at +3 dB and above
+but costs 1.4-1.9 dB of peak.
+## 22:33  code  real parity instead of repeats below rate 1/5, in the real receiver (no gain at -15 dB, loss at -18 dB)
+Variant `g11` of `limit/code/lowcode.py` (five generators per encoder, rate 1/11, first 5k sent bits unchanged), paired seeds, no give-up rule.
+-15 dB (12 pairs, 2.5% steps, seeds 1000-1011, now15/g15.jsonl): 14.97 against 15.17 s with 16 passes (-1.3% +-1.6; 6 shorter, 4 longer), 15.68 against 15.78 with 10 (-0.6% +-1.7; 6, 5).
+-18 dB (10 pairs, 5% steps, seeds 2000-2009, x18.jsonl): 33.09 against 31.56 s with 16 passes (+4.9% +-2.3; 2 shorter, 6 longer), 34.25 against 32.16 with 10 (+6.5%; 1, 8).
+The codes alone gain 5-6% (bpsk.py), but the receiver loops, and repeats give the loop help from the first pass where new parity gives none until the code is nearly
+solved. Below -15 dB repeats are the better partner. Strong signals are unchanged by construction (bits past 5k are only reached below about -11 dB).
+
+## 22:33  code  where the three bits of a symbol get their information (perbit.py, known channel)
+Alone, Gray labels: 0.147 / 0.151 / 0.015 bit at -15 dB of 0.429 in all; 0.394 / 0.402 / 0.119 of 1.149 at -9; 0.819 / 0.823 / 0.646 of 2.416 at 0 dB. The third bit is almost
+unreadable until the other two are known, and then carries about 30% of everything, at every strength from -15 to 0 dB. So: a separate small code (30% of the message)
+on the third bit, read after the rest (`split.py`). Being measured.
+
+## 22:36  code  a separate small code on the third bit of each symbol (loss; stopped early)
+`split:.3:2:g11` (split.py), no give-up rule, 16 passes: -15 dB 5% steps, first 5 seeds: 17.35 s against 15.6 s for today's code (4 of 5 longer); -12 dB, first signal 10.03 against 8.23.
+Stopped there: 5 pairs, but far off. Reason: it needs the first two bits read in one pass, and at the first look the receiver has only about two thirds of the information a
+known path would give (0.138 per distinct bit at 15 s, calib.py, which is 0.07 per sent bit against 0.104). Today's code climbs out by looping; a split code cannot. Worth another look only if the path is known better.
+
+## 22:36  code  parity in an evenly spread order (`nowe`), middle and strong signals (30 pairs each, 1.25% steps, seeds 2000-2029)
+0 dB: 2.07 against 2.10 s, -1.1% +-0.5 (16 shorter, 7 longer). -3 dB: 2.57 against 2.55 s, +0.9% +-0.7 (9 shorter, 15 longer). Nothing to gain overall; the random order stays.
+
+(Correction to the split-code entry just above: before stopping it had 6 signals at -15 dB, mean 17.7 s against 15.9 for today's code on the same seeds and 5% steps, and 4 at -12 dB: 10.0, 9.5, 11.6, 8.9 s against 8.1 on average.)
+
+
+## 22:41  calc  serious candidates on fresh seeds; today's signal reproduced; best-of-many flattery removed
+`cd limit/calc && uv run --with numba --with numpy --with scipy python final.py <names>` -> `final.jsonl`, `final.log`,
+`final2.log` (data and noise seed 11; 100000 symbols for small searches, 30000 or 8000 for large; standard errors in the log).
+Today's 8hs2 at 266.67 symbols/s, 100000 symbols: as a whole 62.2 / 113.5 / 194.5 / 304.2 / 425.1 / 537.3 / 642.8 / 738.2 /
+791.0 / 799.8 / 800.0 bit/s at -18 .. +12 dB (standard error 0.2-0.8); one bit at a time 45 / 83 / 146 / 242 / 366 / 492 /
+608 / 716 / 787 / 800 / 800. CONTEXT's 114 / 196 / 306 / 427 / 539 at -15 .. -3 dB reproduced to 1%.
+As a whole, against today (same order, -18 .. +12 dB):
+- 2 phases, half sine x2, 400/s: 62 / 112 / 188 / 281 / 360 / 395 / 400 ...; one bit at a time THE SAME (62 / 112 / 188 / 281).
+- 2 phases, raised cosine x3, 415/s: 62 / 113 / 190 / 286 / 370 / 409 / 415; bits the same to 1%.
+- 4 phases, Gaussian x3, 310/s: 63 / 115 / 198 / 311 / 433 / 534 / 599 / 620; bits 54 / 97 / 169 / 274 / 399 / 512.
+- 8 phases, raised cosine x4, 363/s: 62 / 114 / 196 / 308 / 431 / 547 / 658 / 775 / 898 / 1013 / 1078; bits 39 / 72 / 126 / 207 /
+  310 / 415 (worse than today's).
+- 4 phases, step 3/8, Gaussian x3, 244/s: 64 / 118 / 207 / 328 / 440 / 482 / 488; bits 5 / 18 / 53 / 143 (useless one pass).
+- 8 phases, step 3/16, Gaussian x3, 232/s: 63 / 117 / 204 / 325 / 456 / 565 / 646 / 689.
+- 16 phases, today's pulse and rate: 62 / 114 / 195 / 305 / 427 / 540 / 650 / 764 / 881 / 991 / 1055.
+- 8 phases, half step, half sine x3, 533/s: 60 / 106 / 177 / 272 / 380 / 497 / 625 / 769 / 928 / 1100 / 1280.
+Verdicts: as a whole, every constant-power shape carries the same below -9 dB to within 6% (WIN of 4-8% for the larger
+step, only for a receiver that reads the whole); one bit at a time, 2 phases WIN by 35 / 29 / 18% at -15 / -12 / -9 dB;
+longer pulses at the usual step are a LOSS for a one-pass binary reading.
+
+## 22:42  calc  width caught on the line: 2 phases with today's pulse at 400 symbols/s
+`uv run ... python width_check.py` and `width_check2.py` (the project's own generator, explore/cpm.py:wave, at 8 kHz).
+2 phases, half sine x2, 20 samples a symbol: a skirt lobe at +-320 Hz sits at -26.1 dB against the mean density inside
+(segment 1024 or 2048: width 500 Hz), -25.9 dB at segment 4096 (504 Hz in one run of 600000 symbols, 692 Hz in another of
+300000). By total power 438-441 Hz. Verdict: it does NOT safely meet the rule; inconclusive by a tenth of a dB.
+2 phases, raised cosine x3, 20 samples a symbol (400 symbols/s): 469-481 Hz by density, 403-406 Hz by total power, lobe
+at -28.3 dB: safely inside. Use that one. (Also: 4 phases with today's pulse at 28 samples is 520 Hz; today's 8 phases
+at 22 samples unfiltered is 676 Hz.)
+
+## 22:43  bench  shared benchmark and the baseline of today's modem on HF channels
+`limit/bench.py`, described in `limit/BASELINE.md`. 40 trials a cell, 128 bytes, seeds 2000-2039, constant power (peak/average 0 dB).
+`uv run --with numba --with numpy --with scipy python limit/bench.py --modem 8hs2 --channel awgn,measured,quiet,moderate,disturbed --snr=-12,-6,0 --trials 40 --seed0 2000 --jobs 3`
+| channel | SNR dB | read | airtime s (mean +- s.e.) | median s | bit/s | % white | % ergodic | % path |
+|---|---|---|---|---|---|---|---|---|
+| awgn | -15 | 40/40 | 17.65 +-0.66 | 16.77 | 58 | 46 | 46 | 46 |
+| awgn | -12 | 40/40 | 8.86 +-0.11 | 8.89 | 116 | 50 | 50 | 50 |
+| awgn | -9 | 40/40 | 5.14 +-0.03 | 5.20 | 199 | 49 | 49 | 49 |
+| awgn | -6 | 40/40 | 3.42 +-0.02 | 3.35 | 300 | 45 | 45 | 45 |
+| awgn | -3 | 40/40 | 2.60 +-0.02 | 2.63 | 394 | 39 | 39 | 39 |
+| awgn | 0 | 40/40 | 2.13 +-0.01 | 2.16 | 481 | 34 | 34 | 34 |
+| measured | -12 | 39/40 | 12.10 +-0.86 | 10.30 | 85 | 37 | 39 | 37 |
+| measured | -6 | 40/40 | 4.46 +-0.24 | 3.98 | 230 | 35 | 39 | 38 |
+| measured | 0 | 40/40 | 2.64 +-0.14 | 2.32 | 387 | 28 | 31 | 32 |
+| quiet | -12 | 39/40 | 13.30 +-1.42 | 10.81 | 77 | 33 | 37 | 48 |
+| quiet | -6 | 40/40 | 5.04 +-0.46 | 3.88 | 203 | 31 | 36 | 48 |
+| quiet | 0 | 40/40 | 2.67 +-0.17 | 2.27 | 383 | 27 | 33 | 40 |
+| moderate | -12 | 40/40 | 11.50 +-0.52 | 10.81 | 89 | 38 | 42 | 44 |
+| moderate | -6 | 40/40 | 4.48 +-0.17 | 4.18 | 228 | 34 | 41 | 44 |
+| moderate | 0 | 40/40 | 2.53 +-0.08 | 2.44 | 405 | 29 | 35 | 39 |
+| disturbed | -12 | 40/40 | 13.77 +-0.70 | 13.14 | 74 | 32 | 35 | 36 |
+| disturbed | -6 | 40/40 | 4.71 +-0.13 | 4.60 | 217 | 33 | 39 | 38 |
+| disturbed | 0 | 40/40 | 2.53 +-0.05 | 2.50 | 404 | 29 | 35 | 36 |
+
+An unread trial counts as 40 s. No wrong answers. "Ergodic" is the Shannon figure averaged over the fading; "path" is the limit's airtime on the very paths drawn over the airtime taken.
+A first run of 8 trials a cell (seeds 1000-1007) was too noisy on fading: moderate -12 dB read 68 bit/s against 89 with 40.
+Verdict: baseline. White noise agrees with CONTEXT.md (17.56 s reproduced exactly with its runner).
+
+## 22:43  bench  give-up rule off, on all channels: never later, 10-12% less airtime in the weak cells it hurts
+Same seeds, `--modem 8hs2-patient`, 40 trials. Mean airtime, rule on -> off: awgn -15 dB 17.65 -> 15.89 s (saves 1.76 +-0.60), awgn -12 8.86 -> 8.62;
+at -12 dB quiet 13.30 -> 11.73 (1.57 +-0.66), disturbed 13.77 -> 12.10 (1.67 +-0.50), moderate 11.50 -> 11.13, measured 12.10 -> 11.91; about 1% at -6 dB.
+No trial got later. Most of the gain is a few trials that otherwise run on to 20-40 s. Compute 1.3-1.9 times. Verdict: win for airtime; compare new receivers
+that have no such rule against `8hs2-patient`, or the rule's loss will look like their gain.
+
+## 22:43  bench  echo reach doubled to +-5 ms: small, mixed; not the cause of the worst real path
+`--modem bench_checks.reach:wide` (nine path copies instead of five, the outer four subtracted using the decoder's beliefs), seeds 2000-2039. Airtime saved:
+measured -12/-6/0 dB 0.22 +-0.12, 0.10 +-0.06, 0.08 +-0.05 s (2-3%); disturbed 0.37 +-0.62, -0.13 +-0.07, -0.02 +-0.02 s (+3, -3, -1%).
+Guess tested: 20% of the power on the worst path (seed 2037, 24 dB uneven) falls outside today's reach. It did not help there: 10.30 -> 11.35 s at -6 dB,
+5.46 -> 5.46 at 0 dB, unread at -12 both ways. Verdict: inconclusive on `measured`, no gain on `disturbed`. What holds back the uneven paths is still open.
+
+## 22:44  iterate  loop fixes in a copy of the receiver: refit the path without a symbol's own evidence (+4 to +9% at -15 / -12 dB, harmful above -9 dB)
+`limit/iterate/probe.py SNR SINCE 10 name:key=value,...` (subclass of the receiver; 10 signals a point, the same noise for every variant; white noise, steady
+channel, 128 bytes; airtime in seconds, all with the give-up rule off unless "built"). pfit=0: after each decoder pass the path and noise are refitted from what
+the decoder says of each symbol from elsewhere (`before`), not from its full belief, which contains the symbol's own sample and so agrees with the noise in it.
+| variant | -15 dB | -12 dB | -9 dB | -6 dB | 0 dB |
+| as built (give-up rule on) | 17.56 | 9.04 | 5.23 | 3.49 | 2.10 |
+| give-up rule off | 15.83 | 8.94 | 5.18 | 3.42 | 2.10 |
+| + pfit=0 ("fixB") | 15.16 | 8.36 | 5.08 | 3.72 | 2.37 |
+| + pfit=0, feedback x 0.8, 20 passes, 6 path refinements before the first decode ("fixA") | 14.78 | 8.20 | (not run) | (not run) | (not run) |
+| path fitted from the true symbols (genie, the ceiling for any path fix) | 12.97 | 7.73 | 4.70 | 3.26 | 2.04 |
+In bit/data symbol at -15 / -12 dB: built 0.256 / 0.498, rule off 0.284 / 0.503, fixA 0.304 / 0.548, genie 0.347 / 0.582 (model, looped: 0.330 / 0.580).
+Trace at -12 dB, 7.8 s (`trace.py -12 7.8 10 genie=0 pfit=0 pre=6 damp=.8`): the soft bits are now honest from pass 1 (claimed 0.167-0.197 against true 0.170-0.192),
+the feedback is honest and rising through pass 5 (true 0.056 -> 0.189), where as built it peaked at 0.064 and went negative. It then hovers at the code's edge
+(search gives 0.199 a bit, the true-path loop gets 0.229) and the decoder starts to over-claim again.
+Why it hurts at strong signal: there a symbol's own soft bits are most of what is known about it, so leaving them out starves the refit; and the noise formula
+for "beliefs drawn from this signal" then over-states the noise (scale pinned at 0.99-1.0). Variants at -12 / 0 dB: pfit=0 with the other noise formula (`nheard=1`)
+8.61 / 2.24; search weights x 0.72 to undo the front end's over-sharp likelihoods (`wscale=.72`), nothing else: 8.61 at -12, 3.39 at -6 (rule off: 8.94, 3.42);
+both together 8.44 at -12. None beats plain pfit=0 at -12 dB, whose over-stated noise happens to cancel the front end's sharpness inside the search.
+Verdict: win at the weak end only; must be switched by signal strength (pfit=0 when the first soft bits claim under about 0.25 bit each). It closes a third to a
+half of the gap to the true-path ceiling; the rest needs better path knowledge before the first decode.
+
+## 22:47  calc  2 phases at 400 symbols/s in the receiver as built: +13% at -15 dB, holds on fading
+`limit/calc/two.py` adds kinds to `explore/cpm.py` at run time (nothing outside `limit/` touched) and runs them on the
+shared bench: `uv run --with numba --with numpy --with scipy python limit/bench.py --modem calc.two:two_rc --channel awgn
+--snr=-15,-12,-9,-6 --trials 16 --seed0 2000 --jobs 2 --out limit/calc/bench_two.jsonl` (and `--channel moderate,measured
+--snr=-12,-6 --trials 24`). `two_rc` = 2 phases, raised cosine over 3 symbols, 20 samples a symbol (400 symbols/s;
+469-481 Hz by density, 403-406 Hz by total power), give-up rule off, known runs 0 1 1 0 1 (the default run has values up
+to 3 and crashes a 2-phase modem). Airtime against `8hs2-patient` on the SAME trials (seed0 2000; baseline.jsonl):
+- white noise: -15 dB 13.94 s against 15.76 (+13.0% rate, paired s.e. 2.8); -12 dB 7.59 against 8.46 (+11.5%, 2.7);
+  -9 dB 4.93 against 5.06 for `8hs2` (+2.6%, 1.6); -6 dB 3.67 against 3.40 for `8hs2` (-7.5%, 1.0). 16 trials, all read.
+- moderate fading: -12 dB 9.89 against 11.23 (+13.6%, 2.5); -6 dB 4.85 against 4.58 (-5.6%, 2.3). 24 trials, all read.
+- measured paths: -12 dB 9.62 against 11.11 (+15.5%, 2.6); -6 dB 4.58 against 4.39 (-3.9%, 2.6). 24 trials, all read.
+`two` = the same with today's half-sine pulse: 13.44 / 7.40 / 4.86 s at -15 / -12 / -9 dB (+17 / +14 / +4%), but that shape
+sits on the 26 dB line (entry 22:42), so it is not the one to use.
+Verdict: WIN below about -8 dB, with no receiver change and a search 32 times smaller; LOSS above. The calculation said
++35 / +29 / +18% for a one-pass binary reading and -1 / -2 / -6% as a whole at -15 / -12 / -9 dB; the receiver lands between,
+which says its loop already recovers part, not all, of what one pass misses on 8 phases. Next: splice 8 phases (early)
+and 2 phases (late) in one stream; try raised cosine x5 at 500 symbols/s, which on paper holds 3 dB further up.
+## 22:46  code  a give-up rule that keeps the airtime (win), checked on signals it was not tuned on
+`rules.new` in `limit/code/rules.py`: stop if the first pass hears under 0.45 of the message, the third under 0.85, the fifth under 1.0, or (from pass 5) nothing rose by 0.04 in 3 passes and the message is not nearly there.
+Tuned on 1000-1011 (-12, -15 dB) and 7000-7013 (moderate fading -6, -12 dB). Checked by `check_rule.py` on benchmark seeds 7000-7011, 12 signals each, against today's rule (5% steps, 10 passes);
+airtime, shorter/longer, work (listens x seconds, tries from 60% of the way on):
+| | white -15 dB (16.07 s) | white -12 dB (8.68 s) | measured paths -9 dB (6.43 s) |
+| rule off | -4.6% 7/0 x1.53 | -1.6% 4/0 x1.55 | -0.5% 2/0 x1.42 |
+| new rule | -4.1% 7/0 x1.26 | -1.4% 3/0 x1.19 | -0.1% 2/1 x1.13 |
+| new, 16 passes | -4.9% 10/0 x1.31 | -1.8% 5/0 x1.22 | -1.1% 4/1 x1.14 |
+| new, 2.5% steps | -5.3% 12/0 x2.34 | -2.6% 12/0 x2.24 | -1.5% 11/0 x2.14 |
+| new, both | -6.1% 12/0 x2.45 | -3.4% 12/0 x2.26 | -3.2% 12/0 x2.11 |
+| rule off, both | -7.0% 12/0 x3.68 | -5.4% 12/0 x3.75 | -3.8% 12/0 x3.36 |
+The cost of today's rule is a floor here (tries end 13% after the first read); the benchmark's 40 trials say 17.65 against 15.89 s at -15 dB. End-to-end benchmark runs of the new rule follow.
+
+
+## 22:50  budget  what the 8hs2 signal carries on the bench's own fading paths, path known, ideal code (no receiver)
+`cd limit/budget && uv run --with numba --with numpy --with scipy python ideal.py 40` -> `ideal.jsonl`, `ideal.log`. 40 paths a cell (seeds 2000-2039). Forward recursion over the
+receiver's 64 states, each path as five copies 1.25 ms apart fitted to the noiseless signal (they miss 0.03% of its power on two-path channels, 1.3% on `measured`, 10% on the worst path),
+noise white at 800 Hz, random symbols. Bit/s over a long stretch; "one message" = 1024 / mean airtime to gather 1024 bits.
+| channel | dB | ergodic Shannon | signal, long run | known symbols paid | one bit at a time, one pass | paid, one message |
+| awgn | -12 / -6 / 0 | 232 / 663 / 1404 | 194 / 423 / 640 | 170 / 370 / 558 | 129 / 321 / 528 | 167 / 358 / 534 |
+| measured | -12 / -6 / 0 | 217 / 593 / 1241 | 167 / 361 / 569 | 146 / 316 / 497 | 113 / 273 / 467 | 144 / 314 / 485 |
+| moderate | -12 / -6 / 0 | 210 / 561 / 1171 | 166 / 348 / 558 | 145 / 305 / 487 | 114 / 262 / 454 | 138 / 292 / 463 |
+| disturbed | -12 / -6 / 0 | 210 / 561 / 1171 | 167 / 353 / 570 | 146 / 309 / 498 | 112 / 262 / 463 | 141 / 302 / 478 |
+Checks: white noise reproduces CONTEXT.md (196 / 427, 171 / 373, 129 / 322) to 1%; two-path reproduces the project's flat-fade ceiling (344 / 550 at -6 / 0 dB) to 1-4%.
+Verdict: echoes cost the signal nothing beyond flat fading. The alphabet keeps 79% of ergodic at -12 dB, 62% at -6 dB, 48% at 0 dB.
+
+## 22:51  iterate  known symbols with the fixed loop: more of them lose, fewer of them win (steady channel only)
+`probe.py -12 5.5 10 fixA_e20:thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=20 ...` (runs of 5 known symbols every N symbols; as built N = 40, 12.7% known).
+Airtime, bit per DATA symbol, bit/s, 10 signals a point (seeds 100-109, the ones the fix was tuned on):
+| -12 dB | every 20 (25%) | every 28 (18%) | every 40 (12.7%) | every 60 (8.5%) |
+| fixed loop (fixA) | 9.31 s, 0.565, 113 | 8.61 s, 0.557, 122 | 8.20 s, 0.548, 128 | 7.79 s, 0.551, 135 |
+| as-built loop, give-up rule off | 9.73 s, 0.541, 108 | | 8.94 s, 0.503, 117 | (running) |
+| -15 dB, fixed loop | 16.70 s, 0.315, 63 | 15.09 s, 0.318, 69 | 14.78 s, 0.304, 71 | (running) |
+Reading: with the as-built loop the rate per data symbol leans on the known symbols (0.503 -> 0.541 when they double); with the fixed loop it barely moves
+(0.548 -> 0.565), so the airtime they cost is no longer repaid and thinning them wins: every 60 reads in 7.79 s at -12 dB, which is the true-path ceiling
+of the 12.7% layout (7.73 s). Verdict: win on this channel, 10 signals, tuned seeds; needs the fading benchmark before anyone believes it there.
+
+## 22:53  calc  2 phases: all four fading channels at -12 dB, and the 5-symbol pulse
+Same bench, same seeds (seed0 2000), `calc.two:two_rc` against `8hs2-patient` on the same 24 trials at -12 dB:
+quiet 11.75 s against 12.70 (+8.1% rate, paired s.e. 1.7); moderate +13.6% (2.5); disturbed 10.05 against 12.01 (+19.6%,
+3.0); measured paths +15.5% (2.6). Against `8hs2` as shipped (give-up rule on): +25 / +19 / +39 / +18%. All read.
+`calc.two:two_rc5` (raised cosine x5, 16 samples, 500 symbols/s, 64 histories; 500-508 Hz wide: over the line at fine
+resolution), white noise, 16 trials: 15.53 / 7.85 / 4.55 / 3.31 s at -15 / -12 / -9 / -6 dB = +1% / +8% / +11% / +3% against
+8 phases. `calc.two:two_rc5_18` (the same at 18 samples, 444 symbols/s, 445-452 Hz): 8.25 / 4.92 / 3.59 s at -12 / -9 / -6 dB
+= +3% / +3% / -5%.
+Verdict: 2 phases (3-symbol pulse, 400 symbols/s) WIN at -12 dB on every channel tried. The 5-symbol pulse is a LOSS
+once made to fit the width: its gain at -9 and -6 dB came from the 500 symbols/s, which is over the line. Inside the
+rule the 2-phase gain stops at about -8 dB.
+Write-up of the whole track: `limit/calc/RESULTS.md`.
+
+## 22:58  iterate  thinner known runs, both loops, steady channel (10 signals a point, tuned seeds 100-109)
+`probe.py -12 5.0 10 fixA_e80:...,every=80 fixA_e120:...,every=120 fixA_e160:...,every=160 free_e60:thrifty=0,every=60 free_e80:thrifty=0,every=80`; same at -15 dB.
+| known run of 5 every | 40 | 60 | 80 | 120 | 160 |
+| -12 dB, fixed loop (fixA): airtime, bit/s | 8.20 s, 128 | 7.79 s, 135 | 7.91 s, 132 | 7.60 s, 138 | 7.81 s, 134 (9 of 10 read, numeric warnings in the fit) |
+| -12 dB, as-built loop, give-up rule off | 8.94 s, 117 | 8.15 s, 129 | 8.35 s, 126 | | |
+| -15 dB, fixed loop (fixA) | 14.78 s, 71 | 14.42 s, 73 | 14.01 s, 75 | 14.06 s, 75 | |
+(as built, give-up rule on, every 40: 9.04 s / 116 bit/s at -12 dB, 17.56 s / 60 bit/s at -15 dB.)
+Verdict: on a steady channel 12.7% known symbols is too many for either loop; every 80 (6.4%) is about the flat optimum, every 160 starts to break.
+Fixed loop + every 80 against as built: +14% at -12 dB, +25% at -15 dB (bit/s). Being checked on fresh seeds and on fading with the shared benchmark
+(`limit/iterate/fixed.py`: `auto`, `auto80`).
+
+## 23:02  splice  one stream, two alphabets: built and checked against both parents
+`limit/splice/cpms.py` (made from `explore/cpm.py` by `build.py`), factories in `splice/modems.py`. The stream starts as 8hs2 and at the known run nearest T turns to 2 phases at 400 symbols/s,
+phase running on, coded bits continuing in the same order; one path fit and one noise track over both parts, one search per part.
+Checks: unspliced 8 phases gives `8hs2-patient`'s airtimes trial for trial (awgn 4, disturbed 4, -12 dB), 2 phases throughout gives `calc.two:two_rc`'s (same cells);
+the receiver's tables rebuild the sent samples to 1 part in 10000 across the join; power is constant through it. First look at T = 3.5 s, -12 dB, 4 trials:
+awgn 7.68 s (8 phases 8.48, 2 phases 7.41), disturbed 11.94 (13.04, 10.73). Verdict: works; next, choose T.
+
+## 23:04  iterate  the recipe, and two cautions on the numbers above
+Recipe ("auto", `limit/iterate/fixed.py` + `probe.py:Probe.attempt`; nothing in explore/ or native/ was changed). In `explore/cpm.py:attempt`:
+1. After the first soft bits `x` of a try are scaled (`honest`), take `claim = known_bits(x) / x.size`. If `claim >= 0.33` run the loop exactly as built.
+2. Otherwise (weak signal): (a) before the first decode do 4 more path refinements, each `g = Q ** .5 * prior; Q, state = listen(z, g / g.sum(1, keepdims=True), prior, state)`,
+   then recompute `x`; (b) allow 20 passes instead of 10; (c) at the end of each pass use
+   `before = np.clip(now - x, -30, 30) * .8; prior[~known] = phases(before * sign); P[~known] = phases(before * sign)`
+   in place of `P[~known] = phases(now * sign)`: the path and noise refit see only what the decoder says of a symbol from elsewhere.
+3. Give-up rule off in all my runs (its thresholds were tuned for the as-built loop and it costs 2-10% by itself).
+The measured claim at pass 0 is 0.06-0.11 at -15 dB, 0.14-0.27 at -12, 0.26-0.30 at -9, 0.39-0.45 at -6, 0.60 at -3, so the switch falls between -9 and -6 dB.
+Cost: 12-14 s of work per signal at -15 dB against 4 s as built and 9 s with the give-up rule off; nothing at strong signal.
+Caution 1: the "true-symbol path" ceiling is a little kind at -15 dB (0.347 bit/data symbol against the model's 0.330): a path fitted to the noisy signal along the
+true symbols leans toward the truth. Take the model's looped figures (0.330 / 0.580 / 0.966) as the ceiling for this code.
+Caution 2: every variant above was compared on the same 10 signals (seeds 100-109), which are therefore tuning seeds. Fresh numbers: shared benchmark, seeds 2000-2019,
+running now (`limit/iterate/benchrun.sh auto 20`, `... auto80 20`).
+Not built on the model: codes over 8-valued symbols, multi-level coding in stages. With the looped turbo code at 77-84% of the whole-signal figure on the model
+and the receiver at 60-70%, the receiver's path loop was the larger and cheaper prize; I spent the time there.
+## 23:03  code  hopeless tries passed over: same or less work than today, better airtime (win)
+`lowcode.Cpm(rule=rules.new, loops=16, skip=4.)` (`codemodems:nimble`): after a try that heard too little, wait until what was heard, growing as time^4, could be enough. Whole receptions from the first possible try,
+white noise -12 dB, 6 signals (`whole.py awgn -12 7000:7006 ...`), airtime and listens x seconds: today 8.62 s, 720; rule off 8.55, 1083; new rule 8.62, 874; new rule + skip + 16 passes 8.48, 694;
+the same with 2.5% steps 8.38, 1035. Work is the solid number here, airtime is from 6 signals; 40-trial benchmark runs follow. Skipping harder (time^2) loses 1-4% airtime (`skip.py`).
+
+## 23:03  code  repeating other bits below rate 1/5 (no gain), -15 dB, benchmark seeds 7000-7011, no rule, 2.5% steps, 10 passes, loop as built
+Today 15.12 s. Repeating message bits only (`now/1`): 15.23 (+0.7% +-2.3; 7 shorter, 5 longer). Message bits only, but just on the weak third bit of each symbol (`now/w1`): 15.56 (+2.9% +-1.5; 3, 8). Loss or nothing.
+
+## 23:03  code  scaling and decoder rounds at -6 dB (20 pairs, seeds 7000-7019, 2.5% steps, no rule, loop as built)
+Today (honest .5, 3 rounds) 3.38 s. honest=0: +1.1% +-0.4 (1 shorter, 8 longer). honest=1: 0.0% (1, 1). One decoder round per pass: +1.2% +-0.4 (19 pairs; 1, 9). The scaling as set is right.
+
+
+## 23:15  iterate  fresh seeds, shared benchmark, white noise: the fixed loop is +7% / +5% at -15 / -12 dB over "patient"; with known runs every 80, +6 to +26% over as built
+`limit/iterate/benchrun.sh auto 20` and `... auto80 20` (= `limit/bench.py --modem iterate.fixed:auto --channel awgn --snr=S --since T --trials 20 --seed0 2000 --jobs 1`),
+paired seed by seed with `limit/bench_runs/baseline.jsonl` by `limit/iterate/pair.py` (ddata environment). 20 signals a cell, seeds 2000-2019, never used for tuning.
+Mean airtime in seconds (gain in bit/s over as built):
+| receiver | -15 dB | -12 dB | -9 dB | -6 dB | 0 dB |
+| 8hs2 as built | 17.84 | 8.65 | 5.09 | 3.43 | 2.14 |
+| 8hs2-patient (give-up rule off) | 15.84 | 8.53 | - | - | - |
+| auto: fixed loop at weak signal, as built above the switch | 14.80 (+20%) | 8.14 (+6%) | 5.04 (+1%) | 3.41 (+0.5%) | 2.14 (0%) |
+| auto80: the same, known runs every 80 symbols (6.4% known) | 14.11 (+26%) | 7.73 (+12%) | 4.80 (+6%) | 3.20 (+7%) | 2.02 (+6%) |
+Paired standard error of the difference to patient: 0.14 s at -15 dB (difference 1.04 s), 0.06 s at -12 dB (0.39 s). All 200 trials read, none wrong.
+Percent of Shannon (500 Hz): auto80 58 / 57 / 53 / 48 / 36 at -15 / -12 / -9 / -6 / 0 dB against 46 / 50 / 49 / 45 / 34 as built.
+Work per signal: 11-13 s at -15 dB against 4.2 s as built and 7.2 s patient; 8-9 s at -12 dB against 2.6 and 4.0; no more than patient from -6 dB up.
+Verdict: win on white noise at every strength, nothing lost at strong signal. The loop fix by itself is smaller on fresh seeds at -12 dB (+5%) than on the tuned
+ones (+9%); the thinner known runs add 5-6% everywhere. Fading paths running now (`benchfade.sh`).
+## 23:14  code  scaling of the soft bits at -9 and -3 dB (nothing to gain, but it must stay), no rule, loop as built, 2.5% steps
+-9 dB, 16 pairs: honest=0 +5.5% +-0.8 (0 shorter, 14 longer); honest=1 +0.9% +-0.6 (2, 7); today .5: 5.04 s. -3 dB, 20 pairs: honest=0 +0.6% +-0.4 (2, 7); honest=1 -0.5% +-0.2 (4, 0); today 2.61 s.
+
+## 23:14  code  the weak-signal loop of limit/iterate (auto) with other codes, -15 dB, seeds 7000-7011, no rule, 2.5% steps
+(ported as `lowcode.Cpm(weakfix=.33)`; same airtime as iterate's on 4 of 4 signals checked.) Loop as built 15.12 s; weakfix 14.49 (-4.2% +-0.9; 11 shorter, 0 longer); weakfix + g11 14.35 (-5.1% +-1.0; 11, 1).
+g11 against repeats under weakfix: -0.9% +-1.4 (6 shorter, 2 longer), so not shown to help. Split code under weakfix: 3 pairs, all longer (17.7 against 14.1 s), stopped: loss.
+Give-up rules under weakfix, replayed: today's rule +2.4 to 3.8%, `rules.new` +1.3%, the looser `rules.weak` +0.8% (tuned on these).
+
+
+## 23:17  budget  the real receiver handed the true path, on the bench's fading channels (give-up rule off)
+`limit/budget/run.py` (receiver patched at runtime in `common.py`; bench's messages, paths, noise), table by `pair.py`. 24 paired trials a cell, seeds 2000-2023, all read by the patched receivers.
+"true path" = five copies fitted to the NOISELESS signal, plus the true noise level; "true symbols" = the iterate track's genie, a fit to the noisy signal. Bit/s = 1024 / mean airtime.
+| channel | dB | ideal code, path known, known symbols paid | true symbols | true path | give-up off | as shipped | true path over give-up off, airtime |
+| awgn | -12 / -6 / 0 | 168 / 357 / 533 | 136 / 318 / 496 | 130 / 312 / 488 | 118 / 300 / 480 | 117 / 298 / 480 | -8.7+-1.0 / -3.8+-0.7 / -1.8+-0.5% |
+| measured | -12 / -6 / 0 | 153 / 303 / 467 | 121 / 265 / 417 | 113 / 256 / 412 | 92 / 233 / 385 | 90 / 231 / 384 | -18.3+-3.0 / -9.0+-2.6 / -6.6+-2.0% |
+| moderate | -12 / -6 / 0 | 138 / 290 / 451 | 118 / 252 / 423 | 112 / 242 / 410 | 91 / 224 / 392 | 87 / 222 / 391 | -18.4+-2.1 / -7.7+-2.5 / -4.2+-1.0% |
+| disturbed | -12 / -6 / 0 | 145 / 305 / 478 | 117 / 269 / 442 | 111 / 261 / 430 | 85 / 224 / 406 | 73 / 222 / 403 | -23.3+-1.8 / -14.3+-2.5 / -5.7+-1.1% |
+Finding: the true-symbol fit BEATS the true path in every cell (2-6%): fitting to the noisy signal with the right answer absorbs noise in the right answer's favour. It is not a fair ceiling; use the true path.
+True path only for the looks before the first decode, or only after it (-12 dB): measured 10.0+-1.9% / 17.3+-2.5%, moderate 12.4+-1.9% / 18.2+-2.1% of airtime saved. The refits inside the loop matter most.
+Tuning and timing taken from the noiseless signal: no gain (-0.2+-0.3%, -1.0+-2.2%).
+
+## 23:18  budget  how wrong the fitted path is (err.py, 24 trials a cell, at the airtime where the true-path receiver reads)
+Error of (fitted - true path) x true signal, as a multiple of the noise in the same samples; first look (known symbols), after the two refinements before the first decode, last look of the loop:
+| channel | -12 dB | -6 dB | 0 dB |
+| awgn | 0.07 / 0.40 / 0.12 | 0.09 / 0.17 / 0.03 | 0.15 / 0.08 / 0.02 |
+| measured | 0.08 / 0.45 / 0.19 | 0.13 / 0.29 / 0.12 | 0.29 / 0.23 / 0.11 |
+| moderate | 0.08 / 0.44 / 0.21 | 0.10 / 0.26 / 0.10 | 0.17 / 0.16 / 0.04 |
+| disturbed | 0.08 / 0.47 / 0.27 | 0.15 / 0.31 / 0.17 | 0.37 / 0.27 / 0.11 |
+Signal itself is about 0.35 / 1.4 / 5.7 on this scale. With the true symbols the same fit errs by only 0.005-0.04, of which following the fade is 0.000-0.013: the smoothness of the fit and its five copies are not the problem.
+Known symbols alone, right weights: lag 0.005-0.077 (largest on disturbed), noise 0.03-0.11, the unknown symbols 0.001-0.036. Strong and weak halves of the signal err alike.
+True information per sent bit at the first decode, built / true path: -12 dB measured 0.121 / 0.165, moderate 0.122 / 0.168, disturbed 0.106 / 0.166; -6 dB 0.345 / 0.400, 0.346 / 0.389, 0.321 / 0.399; 0 dB 0.613 / 0.673, 0.620 / 0.658, 0.581 / 0.678.
+Verdict: at weak signal the refinement from half-trusted guesses makes the path about five times worse than the known symbols alone left it. Next: test refinements that do not count a guess's own noise as signal.
+
+## 23:22  splice  when to turn from 8 phases to 2: the whole curve (tuning seeds 5000-5015, 16 trials a cell, paired)
+`limit/splice/tune.sh` -> `splice/out/tune.jsonl`, `tune.log`. Change in rate against 8 phases throughout with the give-up rule off (standard error 1-2.5 points in white noise and at -12 dB, up to 3.6 at -6 dB fading).
+Trials that end before T are the 8-phase trials, copied. Tries started at 0.65 of the 8-phase airtime (saves time; no trial can read as early as that).
+| cell | T = 2.5 s | 3.5 s | 5 s | 7 s | 2 phases throughout |
+| awgn -15 | +8.8 | +7.2 | +2.7 | +5.0 | +12.5 |
+| awgn -12 | +9.9 | +7.9 | +4.6 | +2.0 | +12.1 |
+| awgn -9 | +1.6 | +1.0 | +0.3 | 0 | +2.4 |
+| awgn -6 | -2.4 | 0 | 0 | 0 | -9.1 |
+| awgn -3 | -1.2 | 0 | 0 | 0 | -22.1 |
+| measured -12 | +8.8 | +7.2 | +5.0 | +3.4 | +12.5 |
+| moderate -12 | +4.8 | +4.2 | +3.6 | +4.0 | +10.9 |
+| disturbed -12 | +6.7 | +4.7 | +1.6 | +3.4 | +10.8 |
+| measured -6 | -3.5 | -2.7 | -0.4 | 0 | -1.2 |
+| disturbed -6 | -4.1 | -3.5 | -0.4 | 0 | -0.8 |
+Verdict: a win, about 60% of the 2-phase gain at the weak end; T = 3.5 s chosen (nothing lost in white noise at -6 dB and up). It is a trade: at -6 dB on fading paths
+it is about 3% behind both parents. Next: fresh seeds, and whether the join itself costs anything (same alphabet either side of a join).
+
+## 23:23  budget  correction, and where the fitted path really loses: the first look's weights
+Correction to the 23:18 entry: its verdict was wrong. The jump in path error during the two refinements is mostly error aligned with the noise; it costs only 2-10% of the information. `fix.py look`
+(8 trials a cell): information per sent bit after the first look and after six refinements, -12 dB moderate 0.116 -> 0.116, disturbed 0.105 -> 0.094; 0 dB 0.582 -> 0.611, 0.538 -> 0.571.
+So the refinements hurt a little at -12 dB, help at 0 dB, and most of the loss is there from the first look.
+`first.py` (24 trials a cell): information per sent bit at the first look by what the search is given (in brackets: path error over signal):
+| channel | dB | as built | as built, true noise level | same known symbols, right weights | 4 x the known symbols | true path |
+| awgn | -12 / -6 / 0 | .139 (.20) / .402 / .705 | .143 / .404 / .707 | .169 (.07) / .437 / .736 | .182 / .455 / .754 | .182 / .455 / .757 |
+| measured | -12 / -6 / 0 | .118 (.23) / .329 / .581 | .121 / .331 / .580 | .141 (.13) / .354 / .612 | .165 / .396 / .662 | .165 / .400 / .672 |
+| moderate | -12 / -6 / 0 | .122 (.22) / .333 / .595 | .126 / .337 / .599 | .148 (.10) / .359 / .622 | .168 / .389 / .656 | .168 / .389 / .659 |
+| disturbed | -12 / -6 / 0 | .116 (.24) / .319 / .547 | .119 / .322 / .550 | .130 (.18) / .341 / .609 | .162 / .392 / .668 | .166 / .400 / .679 |
+"Right weights" = true noise level and true average power of each of the five copies, nothing else. The receiver starts from noise = signal = half of what arrives, power spread evenly over five copies,
+fits once, and never refits on the known symbols with what it learned. That costs 12-21% of the information at -12 dB, 7-8% at -6, 4-11% at 0. The noise level handed to the SEARCH matters little (2-3%).
+Learning the weights in the receiver (`fix2.py look`, 10 trials): repeating the known-symbols-only fit three times (kno3) lifts the first look at -12 dB from 0.143 / 0.118 / 0.124 / 0.111 to 0.166 / 0.138 / 0.142 / 0.113
+(awgn / measured / moderate / disturbed), and at 0 dB from 0.708 / 0.600 / 0.623 / 0.567 to 0.730 / 0.625 / 0.637 / 0.599; at -12 dB the two built-in refinements then only take away (0.142 -> 0.128 on moderate).
+A likelihood search for the powers (mle) is no better than kno3. Next: airtime.

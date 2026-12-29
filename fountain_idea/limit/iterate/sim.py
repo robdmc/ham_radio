@@ -40,17 +40,19 @@ class Rep:
 
 
 class Turbo:
-    def __init__(self, label, nmax, loops):
+    def __init__(self, label, nmax, loops, rounds=None, damp=1., sharp=1.):
         import gmsk
         self.bm, self.place = m.bitmap(label); self.diff = False; self.code = gmsk.Code(K, 3 * nmax); self.flip = np.random.default_rng(3).integers(0, 2, 3 * nmax); self.loops = loops
+        self.rounds = rounds or (12 if loops == 1 else 3); self.damp, self.sharp = damp, sharp      # damp: what is fed back is scaled; sharp: the search is given likelihoods raised to this power (a front end that claims too much), its soft bits scaled back by 1 / sharp
     def bits(self, u, n): return (self.code.send(u)[:3 * n] ^ self.flip[:3 * n]).reshape(n, 3)
     def decode(self, E, v0, n, u):
         code = self.code; slot, sign = code.order[:3 * n], 1. - 2 * self.flip[:3 * n]; la = np.zeros((n + 1, 3)); state = np.zeros(K)
+        if self.sharp != 1.: E = E ** self.sharp
         for loop in range(self.loops):
-            ext, _ = m.bcjr(E, np.vstack([np.full((1, 8), .125), m.to_syms(la[1:], self.bm)]), False, v0); x = np.clip(m.to_bits(ext, la, self.bm)[1:].ravel() * sign, -40, 40); c = np.bincount(slot, x, 5 * K)
-            full, state = code.soft(c, state, 12 if self.loops == 1 else 3)
+            ext, _ = m.bcjr(E, np.vstack([np.full((1, 8), .125), m.to_syms(la[1:], self.bm)]), False, v0); x = np.clip(m.to_bits(ext, la, self.bm)[1:].ravel() * sign, -40, 40) / self.sharp; c = np.bincount(slot, x, 5 * K)
+            full, state = code.soft(c, state, self.rounds)
             if np.array_equal(full[:K] < 0, u == 1): return loop + 1
-            la[1:] = (np.clip(np.clip(full[slot], -30, 30) - x, -30, 30) * sign).reshape(n, 3)
+            la[1:] = (np.clip(np.clip(full[slot], -30, 30) - x, -30, 30) * sign * self.damp).reshape(n, 3)
         return 0
 
 
@@ -74,6 +76,6 @@ def run(design, snr, trials, seed, verbose=True):
 if __name__ == "__main__":
     snr, trials, seed, kind, label = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]; opt = dict(a.split("=") for a in sys.argv[6:] if "=" in a); nmax = grid(snr)[-1]
     if kind == "rep": shares = [(float(a.split(":")[0]), float(a.split(":")[1])) for a in sys.argv[6].split(",")]; d = Rep(label, shares, nmax, int(opt.get("iters", 150)))
-    else: d = Turbo(label, nmax, 1 if kind == "turbo1" else 10)
+    else: d = Turbo(label, nmax, 1 if kind == "turbo1" else int(opt.get("loops", 10)), int(opt["rounds"]) if "rounds" in opt else None, float(opt.get("damp", 1)), float(opt.get("sharp", 1)))
     r, need, sec = run(d, snr, trials, seed, "quiet" not in sys.argv)
     print(f"RESULT {' '.join(sys.argv[4:])} | SNR {snr}: {r:.3f} bit/data symbol ({100 * r / WHOLE[snr]:.0f}% of whole {WHOLE[snr]}), {np.sum(~np.isnan(need))} of {trials} read, symbols needed mean {np.nanmean(need):.0f} sd {np.nanstd(need):.0f}, {sec / trials:.1f} s of work a message", flush=True)

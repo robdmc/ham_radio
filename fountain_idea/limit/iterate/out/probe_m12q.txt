@@ -1,0 +1,15 @@
+RESULT fixA_e80   thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=80 SNR -12.0: read 10 of 10, mean airtime 7.91 s (sd 0.30), 0.531 bit/data symbol, 132 bit/s; passes at the read 8.0, scale 0.85; seeds from 100; 9 s of work a signal
+RESULT fixA_e120  thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=120 SNR -12.0: read 10 of 10, mean airtime 7.60 s (sd 0.45), 0.541 bit/data symbol, 138 bit/s; passes at the read 8.0, scale 0.87; seeds from 100; 7 s of work a signal
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/cpm.py:182: RuntimeWarning: divide by zero encountered in divide
+  seen = np.array([smooth(abs(S[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)      # how wrong the path may still be
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: divide by zero encountered in divide
+  for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: invalid value encountered in divide
+  for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/cpm.py:182: RuntimeWarning: overflow encountered in divide
+  seen = np.array([smooth(abs(S[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)      # how wrong the path may still be
+/Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: overflow encountered in divide
+  for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+RESULT fixA_e160  thrifty=0,pfit=0,damp=.8,loops=20,pre=6,every=160 SNR -12.0: read 9 of 10, mean airtime 7.81 s (sd 0.75), 0.520 bit/data symbol, 134 bit/s; passes at the read 6.8, scale 0.89; seeds from 100; 16 s of work a signal
+RESULT free_e60   thrifty=0,every=60                       SNR -12.0: read 10 of 10, mean airtime 8.15 s (sd 0.58), 0.527 bit/data symbol, 129 bit/s; passes at the read 7.7, scale 0.66; seeds from 100; 4 s of work a signal
+RESULT free_e80   thrifty=0,every=80                       SNR -12.0: read 10 of 10, mean airtime 8.35 s (sd 0.28), 0.503 bit/data symbol, 126 bit/s; passes at the read 7.8, scale 0.65; seeds from 100; 5 s of work a signal

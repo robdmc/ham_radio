@@ -10,3 +10,7 @@ Es/N0 -3.0 dB: limit 0.4867 bit per use, 2153 uses
   a perfect rate-1/5 code, repeated: 1675 uses
   now: mean uses 2384 +- 14, efficiency 0.903
   c5: mean uses 2364 +- 12, efficiency 0.911
+Es/N0 3.0 dB: limit 0.9124 bit per use, 1149 uses
+  a perfect rate-1/5 code, repeated: 421 uses
+  now: mean uses 1216 +- 11, efficiency 0.944
+  c5: mean uses 1210 +- 12, efficiency 0.949

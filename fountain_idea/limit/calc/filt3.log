@@ -1,0 +1,9 @@
+4ph h=3/8 3gauss + filter 2 sym, cut 0.3     Rs  333.3  peak/mean 1.67 dB  widths/Rs 1.500 1.234  bit/s whole    44    84   152   261   412   573   651   666   666   667   667   9 s
+4ph h=3/8 3gauss + filter 2 sym, cut 0.45    Rs  316.8  peak/mean 1.41 dB  widths/Rs 1.578 1.297  bit/s whole    47    88   160   272   423   567   624   633   633   633   634   9 s
+4ph h=1/3 2hs + filter 2 sym, cut 0.3        Rs  340.4  peak/mean 1.51 dB  widths/Rs 1.469 1.203  bit/s whole    46    86   157   267   417   573   662   680   681   681   681   3 s
+4ph h=1/3 2hs + filter 2 sym, cut 0.45       Rs  323.2  peak/mean 1.27 dB  widths/Rs 1.547 1.265  bit/s whole    48    91   164   277   425   567   635   646   646   646   646   3 s
+4ph h=1/4 3gauss + filter 2 sym, cut 0.3     Rs  399.9  peak/mean 0.83 dB  widths/Rs 1.250 1.000  bit/s whole    52    98   174   287   431   578   699   774   797   800   800   4 s
+4ph h=1/4 3gauss + filter 2 sym, cut 0.45    Rs  385.5  peak/mean 0.68 dB  widths/Rs 1.297 1.047  bit/s whole    54   101   178   293   434   575   687   752   770   771   771   4 s
+2ph h=1/2 3rc + filter 2 sym, cut 0.3        Rs  463.6  peak/mean 0.62 dB  widths/Rs 1.078 0.890  bit/s whole    55   101   177   280   386   448   462   463   464   464   464   0 s
+2ph h=1/2 3rc + filter 2 sym, cut 0.45       Rs  457.0  peak/mean 0.51 dB  widths/Rs 1.094 0.907  bit/s whole    56   103   180   283   386   444   456   457   457   457   457   0 s
+8ph h=1/6 2hs + filter 2 sym, cut 0.3        Rs  333.3  peak/mean 1.59 dB  widths/Rs 1.500 1.219  bit/s whole    46    87   157   266   416   589   750   883   970   998  1000   52 s

@@ -1,0 +1,5 @@
+RESULT built                                               SNR -6.0: read 10 of 10, mean airtime 3.49 s (sd 0.13), 1.290 bit/data symbol, 300 bit/s; passes at the read 4.7, scale 0.73; 1 s of work a signal
+RESULT free       thrifty=0                                SNR -6.0: read 10 of 10, mean airtime 3.42 s (sd 0.15), 1.315 bit/data symbol, 306 bit/s; passes at the read 6.2, scale 0.72; 2 s of work a signal
+RESULT genie      thrifty=0,genie=1                        SNR -6.0: read 10 of 10, mean airtime 3.26 s (sd 0.16), 1.380 bit/data symbol, 322 bit/s; passes at the read 4.5, scale 0.73; 2 s of work a signal
+RESULT fixB       thrifty=0,pfit=0                         SNR -6.0: read 10 of 10, mean airtime 3.72 s (sd 0.10), 1.211 bit/data symbol, 282 bit/s; passes at the read 3.6, scale 0.99; 3 s of work a signal
+RESULT freeW      thrifty=0,wscale=.72                     SNR -6.0: read 10 of 10, mean airtime 3.39 s (sd 0.20), 1.327 bit/data symbol, 309 bit/s; passes at the read 6.6, scale 0.93; 3 s of work a signal
