@@ -35,6 +35,7 @@ function capture(el, x, y, selected) {
 }
 const place = c => { const x = c.context; return Number.isFinite(x.describe?.order) ? x.describe.order : x.state === undefined ? x.scroll.y + x.click.y : 0; };      // where a comment comes in the page: what the page says, or how far down a plain page
 const where = c => c.describe?.label || [c.regions?.[0], c.element.text && `“${squeeze(c.element.text, 60)}”`].filter(Boolean).join(': ') || `<${c.element.tag}>`;
+const gone = c => { const s = c.state?.step, all = window.pageContext?.steps; return typeof s === 'string' && Array.isArray(all) && !all.includes(s) ? s : ''; };      // the step a comment was made on, if the page no longer has it
 const find = selector => { try { return document.querySelector(selector); } catch { return null; } };
 function restore(c, hold) {          // returns what went wrong, if anything
   let wrong = '';
@@ -116,6 +117,7 @@ root.append(tab, drawer);
 let comments = [], stamp = '', showResolved = false, chosen = null, offline = false; const drafts = {}, trouble = {};
 function toggle(on = drawer.hidden) { drawer.hidden = !on; tab.hidden = on; if (!on) { hideMark(); drawer.classList.remove('left'); } draw(); }
 function visit(c) {
+  if (gone(c.context)) { chosen = c.id; trouble[c.id] = ''; hideMark(); draw(); return; }      // nowhere to go back to: a mark on some other step would be a lie
   chosen = c.id; const wrong = restore(c.context, true); trouble[c.id] = wrong; draw();
   requestAnimationFrame(() => requestAnimationFrame(() => {   // after the page has drawn itself again
     let [x, y] = spot(c.context); if (y < 0 || y > innerHeight) { find(c.context.selector)?.scrollIntoView({ block:'center', behavior:'instant' }); [x, y] = spot(c.context); }
@@ -129,7 +131,7 @@ function item(c) {
   words.dexplainSave = reply;
   return make('div', { className:`item${c.id === chosen ? ' on' : ''}${shut ? ' done' : ''}`, tabIndex:0, 'data-id':c.id, onclick:e => { if (!e.target.closest('button, textarea') && !String(root.getSelection?.() || '')) visit(c); } },
     make('div', { className:'row' }, make('span', { className:'chip ' + c.status, textContent:c.status }), make('span', { className:'soft', textContent:c.kind }), make('span', { className:'gap' }), make('span', { className:'soft', textContent:new Date(c.time).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) })),
-    make('div', { className:'words', textContent:c.text }), make('div', { className:'soft', textContent:where(c.context) }), c.version !== VERSION && make('div', { className:'soft', textContent:'The page has changed since this comment.' }),
+    make('div', { className:'words', textContent:c.text }), make('div', { className:'soft', textContent:where(c.context) }), c.version !== VERSION && make('div', { className:'soft', textContent:gone(c.context) ? `The step “${gone(c.context)}” is no longer in the page.` : 'The page has changed since this comment.' }),
     ...c.replies.map(r => make('div', { className:'said ' + r.author }, make('div', { className:'soft', textContent:r.author === 'agent' ? 'Agent' : 'You' }), make('div', { className:'words', textContent:r.text }))),
     trouble[c.id] && make('div', { className:'bad', textContent:trouble[c.id] }), c.id === chosen && words,
     make('div', { className:'row' }, c.id === chosen && make('button', { type:'button', className:'main', textContent:'Reply', onclick:reply }), make('span', { className:'gap' }), make('button', { type:'button', textContent:shut ? 'Reopen' : 'Resolve', onclick:() => act(c.id, { type:'status', comment:c.id, status:shut ? 'open' : 'resolved' }) })));

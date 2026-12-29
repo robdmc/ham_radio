@@ -1,10 +1,10 @@
 # The shape of an explanation page
 
-Read this before writing a step. Which steps a page has, and in what order, comes from `references/building-blocks.md`; this file is about what each one looks like. It describes the pages this skill was drawn from, why each feature is there, and how to get the same look. `assets/template.html` is this shape in working form: start from a copy of it.
+Read this before writing a step. It is about how a page looks and behaves: the pages this skill was drawn from, why each feature is there, and how to get the same look. It says nothing about how to explain a subject; that is your judgment. `assets/template.html` is this shape in working form: start from a copy of it.
 
 ## What the page is
 
-One HTML file that explains one thing by stepping through it. The reader presses Next; each step shows one idea, in a picture that moves, with one sentence above it and a few below. Nothing scrolls. Stepping is the point: the reader (or a presenter with a clicker) sets the pace, each step asks for only one new thing to be understood, and a comment can say exactly which moment it is about.
+One HTML file that explains one thing by stepping through it. The reader presses Next; each step is a picture that moves, with one sentence above it and a few below. Nothing scrolls. Stepping is the point: the reader (or a presenter with a clicker) sets the pace, and a comment can say exactly which moment it is about.
 
 - **One file, nothing fetched.** Styles, script and data are all inside it. It opens from disk with no internet, and it can be mailed or dropped in any folder.
 - **One window, no scrolling.** Everything fits 1366 x 768 at every step. A clicker cannot scroll, and a picture half off the screen explains nothing. The stylesheet does this by making the picture as wide as the window's height allows (the `.main` rule); if you add rows of page furniture, raise the 262 in that rule to match.
@@ -14,22 +14,19 @@ One HTML file that explains one thing by stepping through it. The reader presses
 
 | Part | What it is | Example from the modem walkthrough |
 |---|---|---|
-| Headline | A full sentence that states the step's one claim, not a topic label | "Three bits pick one of eight phases." not "Bit mapping" |
+| Headline | A full sentence, not a topic label | "Three bits pick one of eight phases." not "Bit mapping" |
 | Picture | One or more named panels on a single canvas, drawn every frame from the state | A dial and a wave, side by side |
 | Caption | Two or three sentences: what to look at, what each colour is, what to try | "Gray is a plain carrier. Black is the same carrier, pushed ahead by the angle on the dial. Drag the hand; Play sets it sweeping again." |
 | Controls | Only the ones this step uses; all others are hidden | The phase slider appears on the phase step alone |
 
 At 1366 pixels wide a headline holds about 60 characters on its one line, and a caption about 300 in its three. Longer ones push the page past the window.
 
-Write for someone who does not know the subject. Say what they would see or hear, in ordinary words; give a term only after the thing it names is on screen. If a step needs two claims, it is two steps. A walkthrough of a real subject is usually 8 to 25 steps, grouped into a few named parts (the `part` field labels the step numbers: "Sending", "Receiving").
+Steps can be grouped into a few named parts: the `part` field labels the step numbers ("Sending", "Receiving").
 
 ## How steps follow each other
 
-- **Every step rests on earlier ones.** A step uses only what the reader came in knowing and what earlier steps showed: no term, colour or picture that has not been given. `references/building-blocks.md` is how the order is found.
 - **The same picture carries on.** A panel that is in two neighbouring steps glides to its new place and size; a new one fades in beside it. The reader keeps their bearings because nothing they were looking at vanished. The template's `show` rectangles and `S.panels` do this; use them and do not redraw a step from nothing.
-- **Build, then combine.** Introduce a thing alone, then put it next to what it produces: one glide, then three glides, then their sum, then the wave the sum steers.
-- **Ask first, then let the picture answer.** For a result worth guessing at, use two steps: the first puts the question in the headline with the answer hidden, the second reveals it by animation. The caption of the question step must not give the answer away. This works for a reader alone, and in a class it starts the discussion. In the template: `Ask`, then `Reveal`.
-- **End with the whole trip.** A last step that lays out every idea as a box which jumps back to its step, when the page has more than about ten steps.
+- **The whole trip.** A long page can end with a step that lays out every idea as a box which jumps back to its step (`recap` and `RECAP` in the template).
 - **Refer to steps by name.** In a caption write `{The path}`; the page shows it as "step 9". Steps can then be added and moved.
 - **A step sets what its headline needs.** If a headline is only true with a control in some position ("the average of 16"), give the step a `set` with those values. Otherwise a slider left over from another step makes it false.
 
@@ -74,20 +71,6 @@ In words: quiet page, large plain type, one picture, colour used only to mean so
 Everything that decides what is on screen lives in one object, `S`: the step's name, every control's value, the clock, the random seed, the panels' places. Random numbers come from `randoms(S.seed)`, never `Math.random`. Two things depend on this: a comment saves `S` so the exact view can be drawn again later, and the page reloads at the same view after an edit. A variable kept outside `S` breaks both without any error. `check` tests it by saving and restoring the state on every step.
 
 `window.pageContext` at the end of the template is what the comment layer talks to. When you replace the pictures, keep it and rewrite `PROBE`: one entry per panel, saying in words and numbers what is under a point. Its offsets repeat the ones in the drawing function, so when a panel's axes move, move its entry too. The full contract is in `references/contract.md`.
-
-## The outline
-
-A page built one step at a time has no outline: the next step is decided each round. When a page is built whole (`SKILL.md`, "Building the whole page at once"), write the outline before any HTML and get it approved. It is the blocks in the order they will be laid, one line a step:
-
-```
-Part: Sending
-1. Phase            "Phase is how far a wave runs ahead of a steady one."   dial + wave; drag the hand
-2. Eight phases     "Three bits pick one of eight phases."                  dial with eight labelled points
-3. Ask: one glide   "How should the phase get from one point to the next?"  the dial, two points lit; answer hidden
-4. One glide        "It glides, over two symbols."                          the glide curve fades in under the dial
-```
-
-Name, headline, what is on screen, what the reader can do. Mark the ask-first steps and say where real recorded data is needed. Say too what you will have to make up, if anything. The approved outline becomes `STEPS`; it is not kept anywhere else.
 
 ## The other shape: free play with a guided mode
 

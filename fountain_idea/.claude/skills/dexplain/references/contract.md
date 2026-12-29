@@ -13,7 +13,7 @@ The server adds the comment layer to pages as it serves them. A page never loads
 - `getState()` returns one JSON-able object with everything that affects what is on screen: the step, control values, the playback moment, random seeds.
 - `setState(state, { hold })` puts it back, controls included. With `hold: true` a moving picture stays at that moment; without it, it carries on as the state says.
 - The rule: the same state in the same window size gives the same picture. So no hidden variables, and random numbers come from a seed that is in the state. Replay and "go back to that view" are only honest if this holds.
-- Let `setState` accept a state saved by an older version of the page. Refer to steps by name, not number, so steps can be added and moved without breaking old comments.
+- Let `setState` accept a state saved by an older version of the page. Refer to steps by name, not number, so steps can be added and moved without breaking old comments. Keep the current step's name in the state as `step`: the comment panel compares it with `pageContext.steps`, and for a comment on a step that has been removed (or renamed) it says so and leaves the page where it is, instead of marking the wrong step.
 
 **Level 2: what is under the pointer.** Needed for a canvas or chart, where the element alone says only "canvas". Offer either or both:
 
@@ -54,7 +54,6 @@ _dexplain_/
   server.json             the running server's port and process (gone when it stops)
   <page-id>/              one folder for each page, for example modulation-3f9a
     log.jsonl             every event, one JSON object a line, only ever added to
-    blocks.md             the agent's record of the building blocks behind the page (references/building-blocks.md); no command reads it
     versions/<hash>.html  the page as it was each time a comment was first made on that version
     replays/<id>.png      pictures made by replay
 ```
