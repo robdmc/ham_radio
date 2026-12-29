@@ -1,0 +1,5 @@
+RESULT nb 8 30 2 base=7 quiet | SNR 0.0: 2.270 bit/data symbol (94.0% of whole 2.416), 40 of 40 read, symbols needed mean 462 sd 10, 50% point 2.288, 0.5 s of work a message
+RESULT nb 8 30 2 base=7 quiet | SNR -3.0: 1.868 bit/data symbol (92.4% of whole 2.022), 40 of 40 read, symbols needed mean 561 sd 16, 50% point 1.845, 0.5 s of work a message
+RESULT nb 8 30 2 base=7 quiet | SNR -6.0: 1.450 bit/data symbol (90.5% of whole 1.602), 40 of 40 read, symbols needed mean 723 sd 23, 50% point 1.460, 0.6 s of work a message
+RESULT nb 8 30 2 base=7 quiet | SNR -9.0: 1.056 bit/data symbol (91.9% of whole 1.149), 40 of 40 read, symbols needed mean 992 sd 40, 50% point 1.048, 0.6 s of work a message
+RESULT nb 8 30 2 base=7 quiet | SNR -12.0: 0.651 bit/data symbol (88.5% of whole 0.735), 40 of 40 read, symbols needed mean 1610 sd 72, 50% point 0.645, 0.8 s of work a message

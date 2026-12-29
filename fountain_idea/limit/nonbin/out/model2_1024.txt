@@ -1,0 +1,1 @@
+RESULT nb 2 20 10 coef=random quiet | SNR -15.0: 0.249 bit/data symbol (91.5% of whole 0.273), 40 of 40 read, symbols needed mean 4204 sd 197, 50% point 0.248, 6.6 s of work a message

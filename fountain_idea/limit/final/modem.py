@@ -45,7 +45,7 @@ def half_sine(t): return np.where(abs(t) < 1, np.cos(np.pi * t / 2), 0)
 
 
 # limit/dense: 4 phases at 363.6 symbols/s through a 2-symbol low-pass at the sender (the receiver takes it for an echo); and the 2 phases at the same symbol rate, so that one receiver rate (727 Hz) serves both
-stream.KINDS["4hs22"] = (4, 22, 11, half_sine, 2); stream.KINDS["2rc3s"] = (2, 22, 11, stream.KINDS["2rc3"][3], 3); stream.ALIKE[4] = (0, 3, 1, 1, 1)
+stream.KINDS["4hs22"] = (4, 22, 11, half_sine, 2); stream.KINDS["4hs30"] = (4, 30, 10, stream.KINDS["8hs2"][3], 2); stream.KINDS["2rc3s"] = (2, 22, 11, stream.KINDS["2rc3"][3], 3); stream.ALIKE[4] = (0, 3, 1, 1, 1)
 FILTER = {"4hs22": firwin(45, .4 * 8000 / 22, fs=8000)}
 
 
@@ -133,6 +133,8 @@ def final35(size): return Modem(size, 40., **{**dict(rule="ladder", passes=16, s
 def four(size, until=4.5): return Modem(size, 40., rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("4hs22", until), ("2rc3s", None)))      # 4 phases, filtered, in place of the 8
 def four27(size): return four(size, 2.7)
 def final_twice(size): return build(size, *ALL, "twice")
+def mid(size, a=2.7, b=4.5, **k): return Modem(size, 40., **{**dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("8hs2", a), ("4hs30", b), ("2rc3", None))), **k})      # 4 phases at 267 symbols/s between the 8 and the 2
+def mid65(size): return mid(size, 2.7, 6.5)
 def four35(size): return four(size, 3.5)
 def four25(size): return four(size, 2.5)
 def four99(size): return Modem(size, 40., rule="off", plan=(("4hs22", None),))      # equals dense.modems:g22p4

@@ -167,17 +167,38 @@ def bit_ll(L, p):
 
 
 class Code:
-    def __init__(self, k, p=6, dc=3, coef="opt", mult="greedy", seed=1, first="random"):
+    def __init__(self, k, p=6, dc=3, coef="opt", mult="greedy", seed=1, first="random", base=0):
         self.k, self.p, self.dc = k, p, dc; q = self.q = 1 << p; K = self.K = -(-k // p); M = self.M = round(2 * K / (dc - 2)); N = self.N = M * dc // 2; assert 2 * N == M * dc and N - M == K, (K, M, N)
         self.mul, self.inv = field(p); rng = np.random.default_rng(seed); wt = self.wt = np.array([bin(a).count("1") for a in range(q)])
-        best = None
-        for _ in range(12):                                  # the graph: best of a few grown ones (longest shortest loop, fewest checks on one)
-            e = peg(N, M, dc, rng)
-            if e is None: continue
-            g, c = girth(e, M)
-            if best is None or (g, -c) > best[0]: best = (g, -c), e
-        self.girth, ends = best; places = [[] for _ in range(M)]
-        for v, (a, b) in enumerate(ends): places[a].append(v); places[b].append(v)
+        self.stage = np.zeros(N, np.int64)
+        if base:                                             # nested family: grow a graph with checks on `base` symbols (rate 1 - 2 / base), then split every check in two, again and again, until all are on 3;
+            M0 = 2 * K // (base - 2); N0 = M0 * base // 2; assert M0 * (base - 2) == 2 * K and 2 * N0 == M0 * base, (K, base); best = None      # each split adds one symbol (the partial sum) and one check. Unsent, the new symbols leave the coarser code.
+            for _ in range(12):
+                e = peg(N0, M0, base, rng)
+                if e is None: continue
+                g_, c_ = girth(e, M0)
+                if best is None or (g_, -c_) > best[0]: best = (g_, -c_), e
+            places = [[] for _ in range(M0)]; nxt = N0; level = 0
+            for v, (x, y) in enumerate(best[1]): places[x].append(v); places[y].append(v)
+            while max(map(len, places)) > 3:
+                level += 1; out = []
+                for p_ in places:
+                    if len(p_) <= 3: out.append(p_); continue
+                    p_ = [p_[i] for i in rng.permutation(len(p_))]; h_ = len(p_) // 2; out.append(p_[:h_] + [nxt]); out.append(p_[h_:] + [nxt]); self.stage[nxt] = level; nxt += 1
+                places = out
+            assert nxt == N and len(places) == M; ends = np.zeros((N, 2), np.int64); seen = np.zeros(N, np.int64)
+            for m_, p_ in enumerate(places):
+                for v in p_: ends[v, seen[v]] = m_; seen[v] += 1
+            self.girth = girth(ends, M); first = "nested"
+        else:
+            best = None
+            for _ in range(12):                              # the graph: best of a few grown ones (longest shortest loop, fewest checks on one)
+                e = peg(N, M, dc, rng)
+                if e is None: continue
+                g_, c_ = girth(e, M)
+                if best is None or (g_, -c_) > best[0]: best = (g_, -c_), e
+            self.girth, ends = best; places = [[] for _ in range(M)]
+            for v, (x, y) in enumerate(ends): places[x].append(v); places[y].append(v)
         self.cv = np.array(places); at = {}
         for m in range(M):
             for j in range(dc): at.setdefault(int(self.cv[m, j]), []).append(m * dc + j)
@@ -206,7 +227,7 @@ class Code:
         element: mult="random" any but 0, "greedy" the one that leaves the symbol's copies, read as a small binary code, with the greatest least weight."""
         if self._stream is None or len(self._stream[0]) < T:
             rng = np.random.default_rng(self.rng_seed + 77); N, q = self.N, self.q; passes = -(-T // N) + 1; W = self.wt[self.mul]; prof = np.tile(self.wt, (N, 1)).astype(float)      # W[f, a]: weight of f * a in bits
-            syms = [rng.permutation(N) if self.first == "random" else np.r_[rng.permutation(self.info), rng.permutation(self.par)]]; rs = [np.ones(N, np.int64)]
+            syms = [rng.permutation(N) if self.first == "random" else np.concatenate([rng.permutation(np.flatnonzero(self.stage == l)) for l in range(self.stage.max() + 1)]) if self.first == "nested" else np.r_[rng.permutation(self.info), rng.permutation(self.par)]]; rs = [np.ones(N, np.int64)]
             for t in range(1, passes):
                 order = rng.permutation(N)
                 if self.mult == "random": f = rng.integers(1, q, N)

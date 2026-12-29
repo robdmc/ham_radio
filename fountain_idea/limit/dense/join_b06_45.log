@@ -1,0 +1,18 @@
+plan b06_45: [('8hs22', 0.0), ('4hs22', 0.6188), ('2rc3s', 4.4825)]; first possible try 1.18 s; whole stream peak over mean 0.48 dB over the first 8 s
+part 1: 8hs22: 8 phases, 22 samples a symbol (363.6/s), filtered True; samples 0..4950 = 0.0000..0.6188 s, 225 symbols; known: first run 20 symbols, then runs of 5 starting every 30-59 symbols (mean 44.0), share 0.200; peak over mean of the part 0.91 dB, its peak against the stream's -0.00 dB, mean power against the stream's peak -0.91 dB
+        steady state (300000 random symbols): by density 485 / 496 / 498 Hz, by total power 406 / 398 / 398 Hz, peak over mean 0.87 dB
+part 2: 4hs22: 4 phases, 22 samples a symbol (363.6/s), filtered True; samples 4950..35860 = 0.6188..4.4825 s, 1405 symbols; known: first run 5 symbols, then runs of 5 starting every 30-50 symbols (mean 41.2), share 0.125; peak over mean of the part 0.87 dB, its peak against the stream's -0.02 dB, mean power against the stream's peak -0.89 dB
+        steady state (300000 random symbols): by density 485 / 485 / 487 Hz, by total power 391 / 390 / 390 Hz, peak over mean 0.82 dB
+part 3: 2rc3s: 2 phases, 22 samples a symbol (363.6/s), filtered False; samples 35860..319990 = 4.4825..39.9988 s, 12915 symbols (to the end of the stream); known: first run 5 symbols, then runs of 5 starting every 30-50 symbols (mean 40.6), share 0.123; peak over mean of the part 0.00 dB, its peak against the stream's +0.00 dB, mean power against the stream's peak -0.00 dB
+        steady state (300000 random symbols): by density 438 / 438 / 438 Hz, by total power 375 / 367 / 367 Hz, peak over mean 0.00 dB
+join 1 -> 2 at 0.6188 s                window 0.512 s, 300 messages: by density 509 Hz, by total power 401 Hz; peak over mean 0.92 dB; peak against the stream's -0.00 dB; lowest envelope 0.61
+join 2 -> 3 at 4.4825 s                window 0.512 s, 300 messages: by density 481 Hz, by total power 383 Hz; peak over mean 0.42 dB; peak against the stream's +0.00 dB; lowest envelope 0.70
+control: inside part 2 at 2.55 s       window 0.512 s, 300 messages: by density 492 Hz, by total power 394 Hz; peak over mean 0.88 dB; peak against the stream's -0.02 dB; lowest envelope 0.70
+control: inside the last part          window 0.512 s, 300 messages: by density 452 Hz, by total power 370 Hz; peak over mean 0.00 dB; peak against the stream's +0.00 dB; lowest envelope 1.00
+join 1 -> 2 at 0.6188 s                window 0.256 s, 300 messages: by density 523 Hz, by total power 406 Hz; peak over mean 0.94 dB; peak against the stream's -0.00 dB; lowest envelope 0.61
+join 2 -> 3 at 4.4825 s                window 0.256 s, 300 messages: by density 477 Hz, by total power 384 Hz; peak over mean 0.43 dB; peak against the stream's +0.00 dB; lowest envelope 0.70
+control: inside part 1 at 0.31 s       window 0.256 s, 300 messages: by density 508 Hz, by total power 406 Hz; peak over mean 0.90 dB; peak against the stream's -0.00 dB; lowest envelope 0.61
+control: inside part 2 at 2.55 s       window 0.256 s, 300 messages: by density 489 Hz, by total power 394 Hz; peak over mean 0.88 dB; peak against the stream's -0.02 dB; lowest envelope 0.70
+control: inside the last part          window 0.256 s, 300 messages: by density 449 Hz, by total power 371 Hz; peak over mean 0.00 dB; peak against the stream's +0.00 dB; lowest envelope 1.00
+control: today (8hs2), at 1.00 s       window 0.512 s, 300 messages: by density 496 Hz, by total power 387 Hz
+control: today (8hs2), at 1.00 s       window 0.256 s, 300 messages: by density 497 Hz, by total power 387 Hz

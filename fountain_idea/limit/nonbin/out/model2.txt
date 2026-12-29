@@ -1,0 +1,4 @@
+RESULT turbo 2 20 g11 quiet | SNR -15.0: 0.244 bit/data symbol (89.7% of whole 0.273), 40 of 40 read, symbols needed mean 4289 sd 161, 50% point 0.239, 0.5 s of work a message
+RESULT nb 2 20 6 quiet | SNR -15.0: 0.238 bit/data symbol (87.2% of whole 0.273), 40 of 40 read, symbols needed mean 4409 sd 223, 50% point 0.239, 0.6 s of work a message
+RESULT nb 2 20 9 quiet | SNR -15.0: 0.249 bit/data symbol (91.2% of whole 0.273), 40 of 40 read, symbols needed mean 4217 sd 250, 50% point 0.249, 3.5 s of work a message
+RESULT nb 2 20 6 exch=sym quiet | SNR -15.0: 0.237 bit/data symbol (87.1% of whole 0.273), 40 of 40 read, symbols needed mean 4413 sd 224, 50% point 0.239, 0.8 s of work a message

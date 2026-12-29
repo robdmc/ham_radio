@@ -39,8 +39,8 @@ GRID = np.arange(.3, 1.01, .1)
 
 
 class NbCpm(lc.Cpm):
-    def __init__(self, size=128, longest=40., kind="8hs2", g=2, rounds=4, weak=.25, scale=True, **kw):
-        super().__init__(size, longest, kind=kind, **kw); self.g = g; self.nb = nb.Code(8 * size + 24, g * self.b); self.nbrounds, self.weak, self.scaling = rounds, weak, scale
+    def __init__(self, size=128, longest=40., kind="8hs2", g=2, rounds=4, weak=.25, scale=True, weakmost=20, weakback=.8, **kw):
+        super().__init__(size, longest, kind=kind, **kw); self.g = g; self.nb = nb.Code(8 * size + 24, g * self.b); self.nbrounds, self.weak, self.scaling, self.weakmost, self.weakback = rounds, weak, scale, weakmost, weakback
         d = len(self.data); self.T = d // g; self.sym, self.mulr = self.nb.stream(self.T); self.off = np.random.default_rng(11).integers(0, self.M, d); self.pw = self.M ** np.arange(g - 1, -1, -1)
 
     def symbols(self, body):
@@ -55,20 +55,22 @@ class NbCpm(lc.Cpm):
             le = np.log(Q[idx] + 1e-30)[rows, roll].reshape(T, g, M); ll = np.zeros(shape)
             for j in range(g): ll = ll + le[:, j].reshape((T,) + (1,) * j + (M,) + (1,) * (g - 1 - j))
             ll = ll.reshape(T, q); w = np.exp(ll - ll.max(1, keepdims=True)); w /= w.sum(1, keepdims=True); return ll, 1 + np.mean(np.sum(w * np.log2(w + 1e-300), 1)) / np.log2(q)
+        def scaled():
+            ll, claim = likelihood(); tot = code.gather(ll, T); s = 1.
+            if self.scaling: s = float(GRID[np.argmax([check_ll(tot, code.cv, code.ch, code.mul, a) for a in GRID])]); ll = ll * s; tot = tot * s; w = np.exp(ll - ll.max(1, keepdims=True)); w /= w.sum(1, keepdims=True); claim = 1 + np.mean(np.sum(w * np.log2(w + 1e-300), 1)) / np.log2(q)
+            return ll, tot, claim, s
         while loop < most:
             if loop: Q, state = self.listen(look(), P, prior, state)
-            ll, claim = likelihood()
+            ll, tot, claim, s = scaled()
             if loop == 0 and claim < self.weak:
-                weak, most = True, 20
+                weak, most = True, self.weakmost
                 for _ in range(4): h = Q ** .5 * prior; Q, state = self.listen(look(), h / h.sum(1, keepdims=True), prior, state)
-                ll, claim = likelihood()
-            tot = code.gather(ll, T); s = 1.
-            if self.scaling: s = float(GRID[np.argmax([check_ll(tot, code.cv, code.ch, code.mul, a) for a in GRID])]); ll = ll * s; tot = tot * s
-            hard, it, ok = code.decode(tot, self.nbrounds, c2v); tr.append((claim, float(ok), s))
+                ll, tot, claim, s = scaled()
+            hard, it, ok = code.decode(tot, self.nbrounds, c2v); tr.append((claim, float(ok), s, float(np.mean(hard == self.truth)) if getattr(self, "truth", None) is not None else -1.))
             if ok:
                 b = np.packbits(code.message(hard)).tobytes()
                 if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
-            post = tot + np.log(c2v[code.ve[:, 0]]) + np.log(c2v[code.ve[:, 1]]); pg = sim2.spread(post, ll, sym, r, code.mul, .8 if weak else 1.).reshape(shape)
+            post = tot + np.log(c2v[code.ve[:, 0]]) + np.log(c2v[code.ve[:, 1]]); pg = sim2.spread(post, ll, sym, r, code.mul, self.weakback if weak else 1.).reshape(shape)
             marg = np.stack([pg.sum(tuple(a for a in range(1, g + 1) if a != j + 1)) for j in range(g)], 1).reshape(T * g, M); pri = np.empty_like(marg); pri[rows, roll] = marg; pri /= pri.sum(1, keepdims=True)
             prior[idx] = pri; both = pri * Q[idx] + 1e-30; P[idx] = pri if weak else both / both.sum(1, keepdims=True); loop += 1
         return None

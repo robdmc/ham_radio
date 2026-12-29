@@ -1,0 +1,6 @@
+final.modem:mid awgn -6 dB: read 16/16, airtime 3.39 s +-0.04, 302 bit/s = 46% white, 46% ergodic, 46% path; p
+final.modem:mid awgn -12 dB: read 16/16, airtime 7.74 s +-0.08, 132 bit/s = 57% white, 57% ergodic, 57% path; 
+final.modem:mid awgn -9 dB: read 16/16, airtime 5.08 s +-0.07, 201 bit/s = 50% white, 50% ergodic, 50% path; p
+final.modem:mid moderate -6 dB: read 16/16, airtime 4.67 s +-0.37, 220 bit/s = 33% white, 39% ergodic, 44% pat
+final.modem:mid moderate -12 dB: read 16/16, airtime 10.21 s +-0.63, 100 bit/s = 43% white, 48% ergodic, 49% p
+final.modem:final awgn -9 dB: read 16/16, airtime 5.07 s +-0.06, 202 bit/s = 50% white, 50% ergodic, 50% path;

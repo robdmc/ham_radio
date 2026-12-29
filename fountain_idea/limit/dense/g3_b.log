@@ -1,0 +1,16 @@
+final.modem:final awgn 6 dB: read 40/40, airtime 1.64 s +-0.01, 626 bit/s = 27% white, 27% ergodic, 27% path; peak/avg 0.00 dB; 0 
+final.modem:final measured 6 dB: read 40/40, airtime 2.03 s +-0.10, 505 bit/s = 22% white, 24% ergodic, 27% path; peak/avg 0.00 dB
+final.modem:final moderate 6 dB: read 40/40, airtime 1.83 s +-0.03, 559 bit/s = 24% white, 28% ergodic, 31% path; peak/avg 0.00 dB
+final.modem:final disturbed 6 dB: read 40/40, airtime 1.85 s +-0.03, 553 bit/s = 24% white, 28% ergodic, 29% path; peak/avg 0.00 d
+dense.stream3:a45 awgn 6 dB: read 24/24, airtime 1.77 s +-0.00, 577 bit/s = 25% white, 25% ergodic, 25% path; peak/avg 0.09 dB; 0 
+dense.stream3:a45 measured 6 dB: read 24/24, airtime 1.95 s +-0.07, 525 bit/s = 23% white, 25% ergodic, 30% path; peak/avg 0.09 dB
+dense.stream3:a45 moderate 6 dB: read 24/24, airtime 1.94 s +-0.04, 528 bit/s = 23% white, 27% ergodic, 30% path; peak/avg 0.09 dB
+dense.stream3:a45 disturbed 6 dB: read 24/24, airtime 1.87 s +-0.02, 547 bit/s = 24% white, 28% ergodic, 29% path; peak/avg 0.09 d
+dense.stream3:a45 awgn -6 dB: read 24/24, airtime 3.31 s +-0.03, 309 bit/s = 47% white, 47% ergodic, 47% path; peak/avg 0.09 dB; 2
+dense.stream3:a45 measured -6 dB: read 24/24, airtime 4.38 s +-0.27, 234 bit/s = 35% white, 39% ergodic, 42% path; peak/avg 0.09 d
+dense.stream3:a45 moderate -6 dB: read 24/24, airtime 4.57 s +-0.27, 224 bit/s = 34% white, 40% ergodic, 45% path; peak/avg 0.09 d
+dense.stream3:a45 disturbed -6 dB: read 24/24, airtime 4.43 s +-0.19, 231 bit/s = 35% white, 41% ergodic, 41% path; peak/avg 0.09 
+dense.stream3:a45 awgn 0 dB: read 24/24, airtime 1.99 s +-0.02, 515 bit/s = 37% white, 37% ergodic, 37% path; peak/avg 0.09 dB; 1 
+dense.stream3:a45 measured 0 dB: read 24/24, airtime 2.51 s +-0.16, 408 bit/s = 29% white, 33% ergodic, 37% path; peak/avg 0.09 dB
+dense.stream3:a45 moderate 0 dB: read 24/24, airtime 2.49 s +-0.10, 412 bit/s = 29% white, 35% ergodic, 42% path; peak/avg 0.09 dB
+dense.stream3:a45 disturbed 0 dB: read 24/24, airtime 2.40 s +-0.07, 426 bit/s = 30% white, 36% ergodic, 38% path; peak/avg 0.09 d

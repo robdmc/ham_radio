@@ -897,3 +897,54 @@ every white-noise cell in the 00:58 table is now a both-loops run; only the thre
 Correction to the 00:58 entry's work figure: measured work per signal for `best` is 17 s at white -15 dB (weak loop alone 13, patient 7), 10 s at white -12 dB
 (8, 4), 8 s at measured -6 dB and 6 s at moderate -6 dB (patient 3.4 and 2.3), and patient's own from -9 dB up on white noise and at 0 dB on fading.
 No process of this track is left running.
+
+## 01:04  nonbin  the 64-valued code on the 8-phase model, search and code talking in whole symbols: +8 to +9% over the looped turbo code at -15 to -9 dB, a tie at -6 dB
+`limit/nonbin/sim2.py SNR 40 41 nb 8 30 2 quiet` against `... turbo 8 30 g11 quiet` (same procedure as `limit/iterate/sim.py`: known steady path, white noise, no known
+symbols, 1048 message bits, prefixes growing 4% a step; 40 messages a cell, seed 41, not used for tuning; the turbo code looped 10 x (search, 3 rounds) as in the receiver).
+A field symbol = two consecutive 8-phase symbols naming absolute phases (three for 512 values). The search runs on a trellis of groups (`bcjr_group`): it takes a prior on
+each group's 64 values and returns a likelihood for each of the 64, its own prior left out; the code's copies of a symbol fold into one likelihood; 30 x (search, 4 rounds).
+Bits per data symbol (share of what the signal carries as a whole):
+| SNR | whole | turbo, today's repeats | turbo, rate-1/11 set (g11) | 64 values | gain over g11 |
+| -15 dB | 0.429 | 0.335 (78.1%) | 0.349 (81.3%) | 0.378 (88.2%) | +8.3% |
+| -12 dB | 0.735 | 0.596 (81.1%) | 0.600 (81.6%) | 0.651 (88.5%) | +8.5% |
+| -9 dB | 1.149 | 0.959 (83.4%) | 0.959 (83.4%) | 1.048 (91.2%) | +9.3% |
+| -6 dB | 1.602 | 1.415 (88.3%) | 1.415 (88.3%) | 1.415 (88.3%) | 0 (the rate-1/3 graph with a random 30% of its symbols not yet sent) |
+512 values (three symbols) at -12 dB: 0.651, the same (40 messages). Schedules 60 x 2 rounds and 20 x 10 rounds: the same (tuning seed 900, 12 messages).
+The search as the receiver has it today (priors and likelihoods of single symbols; a group's likelihood = the product, the code's answer = the marginals; `exch=sym`):
+0.626 against 0.642 at -12 dB and 0.356 against 0.360 at -15 dB (tuning seed 900, 12 messages): 1-2.5% less than the group trellis, so most of the gain needs no new search.
+Verdict on the model: win at -15 to -9 dB. The turbo code looped stays at 81-83% of the whole 8-phase signal there; whole-symbol exchange reaches 88-91%.
+
+## 01:05  nonbin  the same code in the real receiver, 8 phases throughout, white noise at -12 dB: a tie (first port)
+`limit/nonbin/rx.py` (class `NbCpm`: `limit/code/lowcode.py:Cpm.attempt` with the code swapped; pairs of data symbols, per-symbol likelihoods multiplied, marginals fed back,
+weak-signal loop under 0.25 claimed bit as in `auto25`, checksum as judge), factories in `limit/nonbin/modems.py`. Benchmark, white noise, -12 dB, seed0 900, no give-up
+rule in either, 2.5% steps, 12 paired trials: turbo with the rate-1/11 set and the weak-signal loop (`turbo_f`) 7.92 s +-0.10; 64-valued code same loop (`nb64_f`) 7.89 s
++-0.12; with 12 decoder rounds a pass instead of 4 (`nb64_r`) 7.86 s; never the weak-signal loop, 30 passes (`nb64_p`) 7.74 s +-0.10 (-2.3%, 5 shorter, 3 longer, 4 equal).
+5% steps, 8 trials: 7.98 against 8.08 s; scaling the likelihoods by the checks or not: 7.98 against 7.93 s. Work per trial 17-26 s against 29 s for the turbo code.
+Verdict: no gain worth the name in the receiver as built (-0.4 to -2.3%, within the noise of 12 trials), where the model promised 6-8%. The receiver reaches 95% of the
+model's figure with the turbo code and 90% with the new one: what stops the loop there is not the code (the iterate track's finding on the path fit, again).
+## 01:09  final  three more variants on the tuning seeds (1000-1015, 16 trials a cell): none adopted into `final`
+Airtime, final beside each. 4 phases at 267 symbols/s between the 8 and the 2, 2.7 to 4.5 s (`mid`): white -6 / -9 / -12 dB 3.39 / 5.08 / 7.74 s (final 3.35 / not run / 7.72), moderate -6 / -12 4.67 / 10.21 (4.56 / 10.41). Nothing.
+iterate's two loops one after the other on weak tries (`final_twice`, `iterate.fixed:best`): white -12 7.69 (7.72), moderate -12 10.35 (10.41). Under 1%, for about twice the work.
+4 filtered phases to 2.7 s only (`four27`): 0 / -3 / -6 / -12 dB 1.99 / 2.43 / 3.50 / 7.99 s (2.14 / 2.60 / 3.35 / 7.72): the turn comes too early for -6 dB. `four35` is the better trade and gets the full grid.
+
+
+## 01:16  calc  round 3: the turn to 2 phases behind the filtered parts, on the integrator's machinery
+`limit/dense/stream3.py`: `Plan` subclasses `limit/final/modem.py:Modem` (imported, untouched) so that the 45-tap filter
+covers every leading filtered part (8 phases, then 4 phases) and hands over to unfiltered samples at the first
+unfiltered part. Receiver in every run: the integrator's (new give-up rule, 16 passes, skipping, weak-signal loop, g11).
+- The receiver's rate: the machinery allows one rate for the whole stream, so the 2 phases go at 22 samples a symbol
+  too (`2rc3s`, 363.6 symbols/s, 438 Hz by density, 367 Hz by total power), as the integrator already had it. Settled.
+- The filter at the turn: two ways tried on the tuning seeds (seed0 1000, 16 trials, white noise, -12 dB; `t3.sh` ->
+  `limit/dense/tune3.jsonl`). Hand over to unfiltered 2 phases within two known symbols (`a35`, = `final.modem:four35`,
+  same airtimes): 8.18 s. Keep the filter on through the 2 phases so the fitted path never changes (`a35f`): 8.75 s.
+  LOSS for filtering the 2 phases (7%); the hand-over stays. (8hs2-patient 8.49 s; the bar `final` 7.72 s.)
+- The joins as sent (`join.py`, `partwidth.py`, 300 messages, 0.512 s windows): 8 -> 4 phases 509 / 401 Hz, turn to 2
+  phases 481 / 383 Hz, by density / total power; no peak above the stream's; envelope never under 0.70 at the turn.
+  Caution: the 8-phase filtered part reads 510 Hz by density in the frames' first half second (today's 8hs2 495-502 by
+  the same short-window measure), 485 / 496 / 498 Hz over a long random run.
+- First looks at plans, same seeds, white noise, 16 trials (paired with 12-16 of 8hs2-patient, so +-3 points):
+  8 filtered 0.6 / 0.9 / 1.2 s, then 4 filtered to 3.5 s, then 2 phases: +6 dB +6 / +14 / +20%; -6 dB -1 / -4 / +1%;
+  0.9 s: -12 dB +4%, disturbed -6 dB -8%. 4 filtered to 3.5 s then 2 phases: -12 / -6 / +6 dB +3 / +2 / -6%.
+  Too few trials to tune finely: 0.6 s was taken for the opening because the -6 dB fading cells are the ones the
+  3% limit bites on (round 2: -7% there with 1.2 s), and 4.5 s for the turn to keep -6 dB fading listeners out of
+  the 2 phases (the integrator's `four35` lost 3% on moderate at -6 dB).

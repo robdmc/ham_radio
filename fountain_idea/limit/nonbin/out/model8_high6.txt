@@ -1,0 +1,1 @@
+RESULT nb 8 30 2 dc=4 quiet | SNR -6.0: 1.449 bit/data symbol (90.5% of whole 1.602), 40 of 40 read, symbols needed mean 723 sd 27, 50% point 1.460, 0.4 s of work a message

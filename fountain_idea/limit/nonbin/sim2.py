@@ -146,7 +146,7 @@ def run(d, snr, trials, seed, verbose=True):
 if __name__ == "__main__":
     snr, trials, seed, kind, M, sps = float(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], int(sys.argv[5]), int(sys.argv[6]); opt = dict(a.split("=") for a in sys.argv[7:] if "=" in a); W = whole(M, sps, snr)
     if kind == "nb":
-        kw = {a: opt[a] for a in ("coef", "mult", "first") if a in opt}; kw.update({a: int(opt[a]) for a in ("dc", "seed") if a in opt})
+        kw = {a: opt[a] for a in ("coef", "mult", "first") if a in opt}; kw.update({a: int(opt[a]) for a in ("dc", "seed", "base") if a in opt})
         d = NB(M, sps, int(sys.argv[7]), int(opt.get("loops", 30)), int(opt.get("rounds", 4)), float(opt.get("back", 1)), opt.get("exch", "group"), **kw)
     else: d = Turbo(M, sps, sys.argv[7], grid(M, sps, snr, 1)[-1], int(opt.get("loops", 10)), int(opt.get("rounds", 3)))
     r, need, sec = run(d, snr, trials, seed, "quiet" not in sys.argv)

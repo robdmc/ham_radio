@@ -1,0 +1,2 @@
+dense.stream3:a35f awgn -12 dB: read 16/16, airtime 8.75 s +-0.10, 117 bit/s = 51% white, 51% ergodic, 51% path; peak/av
+dense.stream3:a35 awgn -12 dB: read 16/16, airtime 8.18 s +-0.09, 125 bit/s = 54% white, 54% ergodic, 54% path; peak/avg

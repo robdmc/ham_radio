@@ -14,3 +14,16 @@ def turbo_f(size): return lc.Cpm(size, 40., variant="g11", rule=None, loops=16, 
 def nb64_f(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025)                                       # as nb64, 2.5% steps
 def nb64_r(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025, rounds=12)                            # 12 decoder rounds a pass instead of 4
 def nb64_p(size): return rx.NbCpm(size, 40., g=2, loops=30, step=1.025, rounds=12, weak=0.)                   # never the weak-signal loop, 30 passes
+
+
+def _steady():
+    """Diagnostic only (a cheat on fading paths): the fitted path is replaced by its average over the signal, i.e. the receiver is told the path is steady."""
+    import cpm, numpy as np
+    if getattr(cpm, "_steady", False): return
+    orig = cpm.fit_path
+    def fit(y, S, w, power, R): H = orig(y, S, w, power, R); return np.broadcast_to(H.mean(0), H.shape).copy()
+    cpm.fit_path = fit; cpm._steady = True
+def turbo_g(size): _steady(); return turbo_f(size)
+def nb64_g(size): _steady(); return nb64_f(size)
+def nb64_w(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025, weakmost=40)                         # weak-signal loop judged on the scaled likelihoods (as the turbo receiver does), up to 40 passes in it
+def nb64_w20(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025, weakmost=20)                       # the same, 20 passes as the turbo receiver

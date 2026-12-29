@@ -1,0 +1,1 @@
+Es/N0 -9.0 dB: limit 0.1618 bit per use, 6478 uses | p=12 coef=random mult=random seed0=60000 | N 264 M 176 loop 18 (83 checks on one) rows None | built in 0.4 s
