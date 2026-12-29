@@ -2846,3 +2846,81 @@ Rule: carry on 202.5 degrees when the next move would be 157.5 back and the last
 - The receiver would need the last tone in its search: 640 histories a symbol in place of 512, tables no longer keyed by phase alone, and the known runs' waveform changes.
 Scripts were in the scratch folder, not in git.
 refs: explore/cpm.py:wave, explore/cpm.py:table, explore/compare.py:shape, 2026-12-28.79582974, 2026-12-28.79588225
+
+<!-- dnote:entry 2026-12-29.10198977
+timestamp: 2026-12-28T21:49:58-05:00
+marker: finding
+parent_commit: "8ba39b8"
+headline: "Read one bit at a time, our 8-phase signal gives a binary code only 73% of what it carries at -15 dB, and the receiver never passes that cap"
+-->
+## 2026-12-29.10198977 · [finding] · Read one bit at a time, our 8-phase signal gives a binary code only 73% of what it carries at -15 dB, and the receiver never passes that cap · 8ba39b8
+
+On weak signals the largest loss between the Shannon limit and what we deliver is in turning 8 phases into 3 separate bits. A binary code that reads the bits one at a time, in one pass, can collect 73% of what the signal carries at -15 dB and 86% at -6. The receiver as built delivers 82-94% of that cap at every strength, so its loop between search and decoder is not recovering the rest.
+
+Why: with Gray labels two bits say which half of the circle and survive noise; the third carries almost nothing until the other two are known (85% of the energy reads as bits, the textbook figure for 8 phases), and another 14% sits in how neighbouring symbols relate. Four phases map onto bit pairs exactly; eight cannot.
+
+Useful bit/s, 128 bytes, white noise, steady channel, SNR in 3 kHz:
+
+| SNR | Shannon, 500 Hz | signal carries | after known symbols | binary code, one pass | delivered |
+|---|---|---|---|---|---|
+| -15 dB | 125 | 114 | 100 | 73 | 60 |
+| -12 | 232 | 196 | 171 | 129 | 116 |
+| -9 | 406 | 306 | 267 | 213 | 200 |
+| -6 | 663 | 427 | 373 | 322 | 300 |
+| -3 | 1001 | 539 | 471 | 432 | 404 |
+
+- Bits a data symbol at -15 dB: carries 0.429; one symbol at a time 0.370; one bit at a time 0.313; one bit with every other known 0.577; delivered 0.256.
+- It explains why GMSK tied 8 tones at -15 to -9 dB (2026-12-26.67304580) under a ceiling 20-25% lower: one bit a symbol loses nothing this way.
+- The signal is within 9% of Shannon at -15 dB, so arranging phase points differently has little left to give there.
+- Untried: a code built to work with the search, or one whose symbols are phases, could collect the whole gap. Below about -13 dB the code only repeats, about 10% by theory, not measured.
+How: forward and backward sums over all histories, 2 x 20,000 symbols, reproduces 2026-12-28.79582974; receiver run with padding off, 10 trials a strength. Scripts were in the scratch folder, not in git.
+refs: explore/cpm.py:Cpm.bits, explore/cpm.py:search, explore/gmsk.py:Code, 2026-12-26.68398135
+
+<!-- dnote:entry 2026-12-29.10206921
+timestamp: 2026-12-28T21:50:06-05:00
+marker: finding
+parent_commit: "8ba39b8"
+headline: "Give-up-early rule costs about 10% of airtime at -15 dB in white noise, and far more with 4 phases; thin evidence"
+-->
+## 2026-12-29.10206921 · [finding] · Give-up-early rule costs about 10% of airtime at -15 dB in white noise, and far more with 4 phases; thin evidence · 8ba39b8
+
+In white noise at -15 dB the receiver's give-up-early rule (thrifty) drops tries that would have succeeded: a 128-byte message needed 17.6 s with the rule on and 15.9 s with it off. With 4 phases it misfires badly: 20.7 s on, 14.8 s off.
+
+Why noted: found while comparing 4 phases with 8 (the entry logged after this one), where it reversed the result at -15 dB.
+
+- Thin evidence: rule on is the mean of 10 trials, rule off the first 6 of the same seeds. Steady channel, no fading, padding off, Python receiver.
+- Not checked at other strengths, other sizes or on recordings, where the rule was tuned.
+- It is the rule, not the scaling of soft bits (honest): 4 phases with the rule on and scaling off 16.5 s; rule off and scaling off 15.2 s.
+- The rule exists to save work; what turning it off costs in work was not measured.
+Scripts were in the scratch folder, not in git.
+refs: explore/cpm.py:Cpm.attempt, native/rx/src/recv.rs, 2026-12-29.10198977
+
+<!-- dnote:entry 2026-12-29.10219047
+timestamp: 2026-12-28T21:50:19-05:00
+marker: finding
+parent_commit: "8ba39b8"
+headline: "4 phases at the same symbol rate and width: 6-14% less airtime from -6 to -12 dB, 5-16% more above -4 dB; thinning 8 to 4 mid-stream not run"
+-->
+## 2026-12-29.10219047 · [finding] · 4 phases at the same symbol rate and width: 6-14% less airtime from -6 to -12 dB, 5-16% more above -4 dB; thinning 8 to 4 mid-stream not run · 8ba39b8
+
+With 4 phases in place of 8, at the same symbol rate and width, the receiver as built needs 6-14% less airtime from -6 to -12 dB and 5-16% more above about -4 dB. Idea, not run: send 8 phases first and 4 later, since whoever is still listening late in an endless transmission is weak.
+
+Why it helps: 4 phases lose nothing when read as bits (2026-12-29.10198977). Calculated one-pass gain: 19, 17, 12, 5, -3% at -15, -12, -9, -6, -3 dB.
+
+Airtime in seconds, 128 bytes, white noise, steady channel, 10 trials each:
+
+| SNR | 8 phases | 4 phases | change |
+|---|---|---|---|
+| -12 dB | 9.04 | 7.80 | -14% |
+| -9 | 5.23 | 4.77 | -9% |
+| -6 | 3.49 | 3.29 | -6% |
+| -3 | 2.59 | 2.73 | +5% |
+| 0 | 2.10 | 2.43 | +16% |
+
+- -15 dB: 15.87 against 14.84 s (-6%), give-up-early off, 6 trials; with it on 4 phases was slower (2026-12-29.10206921). -13.5 dB, rule on: 12.05 against 11.59 s.
+- The weak end falls short of the calculation, probably because the code has no fresh bits left there and only repeats; untested.
+- Width, density / total power / 99%: 8 phases 497 / 382 / 309 Hz; 4 phases 485 / 368 / 300; the even 4 of the 8 phases 495 / 369 / 299, centre 17 Hz low. The 4hs2 kind (333 symbols/s) is 606 Hz wide, so it is not the comparison.
+- Thinning, estimated from the two pure runs: switching after 2.6 s (what -3 dB needs) costs strong signals nothing and saves about 1, 4, 10, 6% at -6, -9, -12, -15 dB. The third bit of later symbols becomes a check on the other two; shape, rate and width unchanged.
+- Mirror image, from 2026-12-26.65552045 only: 16 phases in the first second, for strong signals.
+How: a kind (4 tones, 30 samples a symbol, thinning 10, half sine over 2) added to KINDS in a scratch copy; no project file changed. Scripts were in the scratch folder, not in git.
+refs: explore/cpm.py:KINDS, explore/cpm.py:Cpm, explore/compare.py:shape
