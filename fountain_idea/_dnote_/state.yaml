@@ -56,6 +56,8 @@ files:
     purpose: "operator's screen: planning notes, what it asks of the protocol, open questions for Rob"
   - path: ux/scratch/
     purpose: "trial code for the operator's screen: the clickable mockup and its browser checks"
+  - path: .dviz/
+    purpose: "plots, each with its script and data; made and rerun with the dviz skill"
 resources:
   - at: https://github.com/drowe67/codec2
     purpose: "upstream modem library; handoff/build.sh pins the commit the patch applies to"

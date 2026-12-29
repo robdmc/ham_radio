@@ -2790,3 +2790,30 @@ Also from memory and not checked: D-STAR DD at 128 kbit/s on 23 cm only; WA4DSY 
 Sources: seapac.org workshop deck "SEAPAC 2025 VARA FM SETUP"; hackaday.io/project/164092-npr-newpacket-radio and its NPR advanced guide v2.16.
 
 refs: the VHF scaling entry just before this one; explore/wide.py:rules; 2026-12-29.03170018 (the HF comparison with VARA)
+
+<!-- dnote:entry 2026-12-29.07918268
+timestamp: 2026-12-28T21:11:58-05:00
+marker: finding
+parent_commit: "cf64337"
+headline: "Python receiver caught up with Rust: same airtime on 58 of 58 signals, 3-10% less signal on contacts than before; older Python runs are no longer a baseline"
+-->
+## 2026-12-29.07918268 · [finding] · Python receiver caught up with Rust: same airtime on 58 of 58 signals, 3-10% less signal on contacts than before; older Python runs are no longer a baseline · cf64337
+
+The Python receiver again decodes as the Rust one does: given place and size, the same airtime on all 58 corpus signals checked, no wrong answers. Three pieces were ported and are on by default: soft bits scaled by a self-check (honest), padding as known bits (padding), early give-up (thrifty). A fourth difference, not listed before, was ported too: how talk.py decides a full try is worth it (the bar on size sureness grows with block size; three candidate sizes, not two).
+
+Why: experiments on the signal are easier in Python (tones, speed and pulse are settings there, constants in Rust), and an out-of-date baseline could pass off a gain Rust already has as a new one.
+
+Seconds of signal needed, before / now / Rust (spot check, corpus of 236, place and size given):
+- contacts -12 dB (18): 2.21 / 2.00 / 2.00
+- contacts -6 dB (18): 1.06 / 0.98 / 0.98
+- contacts 0 dB (18): 0.71 / 0.69 / 0.69
+- pages -6 dB (4): 24.5 / 23.0 / 23.0
+
+Gotchas:
+- Runs from before this are not a baseline for new ones: the HF and 70 cm wideband figures (2026-12-29.03472388, .03170018, .07357699) used the old receiver. Rerun the baseline beside each new idea.
+- Cpm(honest=0, thrifty=False, padding=False) is the old receiver; identical to the old code on 8 signals.
+- `fountain corpus --python` still means the old way.
+
+Still different: find.py (needs at least .5 s of signal; not compared with Rust's search), piecewise, the whole-band receiver. With size unknown 18 of 18 were read, but timings do not compare: Rust's --track skips the finding.
+
+refs: explore/pad.py:Prior; explore/cpm.py:attempt,honesty; explore/gmsk.py:Code.halves; explore/talk.py:worth,hear; _dnote_/references/native.md; 2026-12-27.75733811, 2026-12-28.05901853
