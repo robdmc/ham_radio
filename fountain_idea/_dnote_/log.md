@@ -2924,3 +2924,212 @@ Airtime in seconds, 128 bytes, white noise, steady channel, 10 trials each:
 - Mirror image, from 2026-12-26.65552045 only: 16 phases in the first second, for strong signals.
 How: a kind (4 tones, 30 samples a symbol, thinning 10, half sine over 2) added to KINDS in a scratch copy; no project file changed. Scripts were in the scratch folder, not in git.
 refs: explore/cpm.py:KINDS, explore/cpm.py:Cpm, explore/compare.py:shape
+
+<!-- dnote:entry 2026-12-29.50881197
+timestamp: 2026-12-29T09:08:01-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Shannon-limit trials: a 64-valued code on today's signal gives 18-34% more bit/s at -12 dB in simulation, nothing at 0 dB and up"
+-->
+## 2026-12-29.50881197 · [finding] · Shannon-limit trials: a 64-valued code on today's signal gives 18-34% more bit/s at -12 dB in simulation, nothing at 0 dB and up · 3a3d735
+
+In simulation, a code over 64-valued symbols on today's signal, with a repaired receiver, delivers 18-34% more bit/s than the shipped modem at -12 dB. It reaches about 60% of the Shannon limit in white noise at -15 and -12 dB, where the shipped modem reaches 46 and 50%. At 0 dB and above nothing helped without giving up constant power.
+
+Why: a night of trials (about 140 log entries) to find how near the limit the mode can get at 500 Hz and equal peak power.
+
+Gain in bit/s over shipped, white / measured / moderate / disturbed, 128 bytes, seeds that chose nothing:
+
+| | -12 dB | -6 dB | 0 dB | computing |
+|---|---|---|---|---|
+| receiver fixes only | +8 / +11 / +9 / +21% | +1 to +2% | 0 to +1% | 1.1-1.9x |
+| and the 64-valued code | +19 / +26 / +18 / +34% | +1 / +7 / +4 / +9% | -1 to +2% | 1.2-3.9x |
+
+- The code trades whole symbols with the search, so it avoids the loss from reading 8 phases as separate bits (2026-12-29.10198977). By itself it only ties the turbo code.
+- It changes what is sent. Not checked for it: false reads on many trials, mistuning, unknown size, padding as known bits.
+- These are simulations with place and size told; the receiver fixes gave far less on real recordings (entry on the Rust port).
+
+refs: _dnote_/references/shannon-trials.md (every idea and result), _dnote_/references/shannon-diary.md (01:04, 03:10, 08:15); branch shannon-limit 9befb8c, limit/final/modem.py:final, limit/nonbin/nb.py
+
+<!-- dnote:entry 2026-12-29.50890477
+timestamp: 2026-12-29T09:08:10-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Where the bits go on fading: from -6 dB up the 8-phase alphabet is the largest loss; at -12 dB alphabet, code and path share it"
+-->
+## 2026-12-29.50890477 · [finding] · Where the bits go on fading: from -6 dB up the 8-phase alphabet is the largest loss; at -12 dB alphabet, code and path share it · 3a3d735
+
+On fading paths the largest loss from -6 dB up is the alphabet: 8 phases carry 79, 65 and 50% of the Shannon figure at -12, -6 and 0 dB even with a perfect code. At -12 dB three losses are about equal: the alphabet, the code and its loop, and not knowing the path.
+
+Bit/s on our measured paths, 128 bytes, 24 paths a cell:
+
+| | -12 dB | -6 dB | 0 dB |
+|---|---|---|---|
+| Shannon, averaged over the fading | 220 | 555 | 1102 |
+| what 8 phases carry, perfect code | 173 | 359 | 550 |
+| after known symbols (12.7%) | 153 | 303 | 467 |
+| our receiver, told the true path | 113 | 256 | 412 |
+| our receiver, shipped | 90 | 231 | 384 |
+
+So a strong-signal gain needs a denser signal, not a better receiver. Echoes cost nothing beyond the fading itself. The peak-power limit costs under 10% below about -3 dB, so constant power is the right kind of signal there.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:21, 22:50, 23:17, 23:49); shannon-limit 9befb8c, limit/budget/
+
+<!-- dnote:entry 2026-12-29.50890929
+timestamp: 2026-12-29T09:08:10-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Signal shapes: none of 346 constant-power ones beats our 8 phases enough to switch; 2 phases win only when weak, filtered ones only when strong"
+-->
+## 2026-12-29.50890929 · [finding] · Signal shapes: none of 346 constant-power ones beats our 8 phases enough to switch; 2 phases win only when weak, filtered ones only when strong · 3a3d735
+
+No constant-power shape tried beats today's 8 phases by enough to switch. Of 346, the best carry 4-8% more at -15 to -9 dB, and only if the signal is read as a whole; longer glides that looked better on paper lost 0.4-1.9% in the receiver up to 0 dB.
+
+What does win, only for part of the range (bit/s against today's signal, give-up rule off):
+
+- 2 phases at 400 symbols/s: +13 to +18% at -12 dB, -8% at -6 dB in white noise. Turning from 8 to 2 phases after 4.5 s keeps 40-65% of that, but the weak signal is then harder to find, and it is pointless with the 64-valued code.
+- 8 phases sent faster through a filter: +12 to +21% at +3 and +6 dB, -18% at -12 dB, peak 0.9 dB over the mean.
+- 4 phases through that filter: +4 to +7% at 0 dB, -6% at -12 dB.
+- 16 phases first: only from about +5 dB.
+- Amplitude and phase together: 35-40% worse at -15 dB, +26 and +51% at +3 and +6 dB on paper, at equal peak power. Never built; the candidate for a separate strong-signal mode.
+
+Gotcha: 2 phases with today's half-sine glide sit on the 26 dB line for width; the 3-symbol raised cosine is safely inside.
+
+Fewer phases mid-stream, left untried in 2026-12-29.10219047, was tried with 2 phases; 4 phases between the 8 and the 2 added nothing.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:34, 22:41, 22:42, 23:52, 00:24, 00:47, 01:34, 03:45); shannon-limit 9befb8c, limit/calc, limit/dense, limit/splice
+
+<!-- dnote:entry 2026-12-29.50891377
+timestamp: 2026-12-29T09:08:11-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Thinner known symbols give 4% more rate but hide weak signals from the search; a 16 s search window finds far more of them"
+-->
+## 2026-12-29.50891377 · [finding] · Thinner known symbols give 4% more rate but hide weak signals from the search; a 16 s search window finds far more of them · 3a3d735
+
+Thinner known symbols are not free: a run every 60 symbols instead of 40 gives about 4% more bit/s once a signal is found, but our search then misses most weak signals. Letting the search listen for 16 s instead of 8 finds far more weak signals with today's layout.
+
+Found, of 40, explore/find.py, signals at random places in noise:
+
+| | white -12 | white -15 | disturbed -12 | disturbed -15 |
+|---|---|---|---|---|
+| today, 8 s window | 40 | 23 | 27 | 5 |
+| runs every 60 | 39 | 2 | 10 | 0 |
+| today, 16 s window | 40 | 40 | 40 | 23 |
+
+- Every signal found was read (10 a cell, down to -12 dB), so the loss is all in finding.
+- An opening of 10 symbols instead of 20 is as easy to find, but worth only 0.4%.
+- Runs every 80 cost up to 20% on the disturbed path; twice as many known symbols cost 6%.
+- Not measured: false finds of a 16 s window on real bands (one false find here), its computing, and the Rust search.
+
+Finding, not reading, limits short weak messages, as in 2026-12-28.11947381, so this is the lead worth following.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (03:10, 03:22, 03:50, 04:02); shannon-limit 9befb8c, limit/splice/blind.py; explore/find.py:WINDOWS
+
+<!-- dnote:entry 2026-12-29.50891825
+timestamp: 2026-12-29T09:08:11-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Weak-signal decoding stalls because the path is fitted to the receiver's own guesses; a gentler loop saves 5-8% in simulation"
+-->
+## 2026-12-29.50891825 · [finding] · Weak-signal decoding stalls because the path is fitted to the receiver's own guesses; a gentler loop saves 5-8% in simulation · 3a3d735
+
+On weak signals our decoding loop stalls because the receiver fits the path to its own guesses, and the fit then confirms them. The code is not at fault: told the true symbols for the fit, the same search and code need 14% less airtime at -12 dB in white noise.
+
+The repair, for weak signals only: refine the path four more times before decoding, fit it only to what the decoder says of each symbol from elsewhere, feed back 80%, allow 20 passes. It saves 5-8% of airtime at -15 and -12 dB on every channel, but harms stronger signals, so it is switched by the first look (under 200 bit/s heard).
+
+What is left: 14-24% of airtime at -12 dB on fading against a receiver given the true symbols. Up to half of that may be the unavoidable price of an unknown path. Three more rounds gained 0-2%:
+
+- a 7-25% better first look buys 0.5-1.5%, because the loop learns the same things later;
+- weighing beliefs by how sure the path is, or searching over a leftover path error: nothing;
+- a try that fails is short of information from its first pass, so nothing late in the loop saves it.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:50, 23:45, 01:25, 02:46, 03:12, 03:23); shannon-limit 9befb8c, limit/iterate/fixed.py, limit/iterate/path.py
+
+<!-- dnote:entry 2026-12-29.50892268
+timestamp: 2026-12-29T09:08:12-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Give-up rule confirmed to cost 10-12% of airtime in weak cells; judging by how much was heard gets most of it back"
+supersedes: ["2026-12-29.10206921"]
+-->
+## 2026-12-29.50892268 · [finding] · Give-up rule confirmed to cost 10-12% of airtime in weak cells; judging by how much was heard gets most of it back · 3a3d735
+
+The early give-up rule costs 10-12% of airtime in weak cells, now measured on 40 trials each: 17.65 against 15.89 s at -15 dB in white noise, and as much at -12 dB on the quiet and disturbed paths. It costs 2-3% elsewhere at -12 dB and about 1% at -6 dB. This replaces the thin evidence of the earlier entry.
+
+Why it misfires: it wants 75% of the message heard at the first look, before the decoder has helped, while tries that succeed began as low as 52%.
+
+A rule that judges by how much was heard (about 40, 80 and 90% of what is needed at passes 1, 3 and 5) gets most of it back for 1.1-1.3 times the work, against 1.3-1.9 times with no rule. Skipping a try or two after a hopeless one pays for part of that.
+
+Gotchas:
+- Compare any new receiver with the rule switched off, or the rule's own loss looks like the new idea's gain.
+- The figures are for a known message size. With the size unknown the strict rule also throws out wrong sizes cheaply: on real recordings the new rule on every signal cost 1.5 times the reading work and gained almost nothing at -6 dB and above.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:43, 22:46, 23:33, 00:20); shannon-limit 9befb8c, limit/code/rules.py; native/rx/src/recv.rs:attempt
+
+<!-- dnote:entry 2026-12-29.50892716
+timestamp: 2026-12-29T09:08:12-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Code and decoder ideas that did not help: more states, third encoder, lower-rate parity, third-bit code, carried beliefs, damping"
+-->
+## 2026-12-29.50892716 · [finding] · Code and decoder ideas that did not help: more states, third encoder, lower-rate parity, third-bit code, carried beliefs, damping · 3a3d735
+
+Tried on the code and decoder, and not worth trying again as they stand:
+
+- **16-state encoders, or a third encoder:** both worse than today's turbo code.
+- **New parity below rate 1/5 instead of repeats:** 5-6% for the code alone, but 1-2% at -15 dB in the receiver and no gain or a loss at -18 dB. The loop needs the repeats.
+- **A separate small code for each symbol's third bit:** much slower, though that bit holds about 30% of the information.
+- **Evenly spread parity, or repeating only message bits:** nothing, or a loss.
+- **Carrying beliefs from one try to the next:** slower; the receiver locks into its own mistakes.
+- **Damping the feedback at -6 dB, or other scalings of the soft bits:** nothing. Switching the scaling off costs up to 5.5%, so it must stay.
+- **A try every 2.5% instead of 5%:** 1-1.5% less airtime for 1.6-2 times the work.
+- **Codes over 256 to 1024 values:** 2-4% better alone at low rates, for several times the work.
+- **Correcting the 64-valued code's over-sure beliefs:** they are 25-33% too sure, but only in tries that fail anyway.
+- **Echo reach of 5 ms:** 2-3% on measured paths, nothing on the disturbed path.
+
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:33, 22:36, 22:43, 23:03, 23:14, 23:26, 00:40, 01:49, 03:46); shannon-limit 9befb8c, limit/code, limit/nonbin
+
+<!-- dnote:entry 2026-12-29.50893164
+timestamp: 2026-12-29T09:08:13-05:00
+marker: finding
+parent_commit: "3a3d735"
+headline: "Weak-signal receiver fixes in Rust: only 3% less airtime at -12 dB on real recordings, for 1.4 times the reading work"
+-->
+## 2026-12-29.50893164 · [finding] · Weak-signal receiver fixes in Rust: only 3% less airtime at -12 dB on real recordings, for 1.4 times the reading work · 3a3d735
+
+Ported to Rust, the weak-signal receiver fixes save only 3% of airtime at -12 dB on real recordings, for 1.4 times the reading work. Simulation had promised 7-8% for 128 bytes, and the port does give that on simulated signals, to within 0.01 s of the Python.
+
+| -12 dB | old | new |
+|---|---|---|
+| simulated white, 128 bytes, 30 signals | 8.87 s | 8.25 s |
+| simulated disturbed, 30 signals | 12.52 s, 28 read | 11.48 s, 30 read |
+| recordings, size unknown, 217 signals | 8.06 s | 7.80 s |
+| whole-band receiver, 260 signals | 4.85 s | 4.70 s |
+
+- From -6 dB up airtime moves by about 1% or less. No wrong reads in 868 single and 1,136 whole-band signals.
+- The whole 48 kHz receiver costs about a quarter more. Held to a Pi 4's or Zero 2 W's share of the Mac it read the same signals, but at 192 kHz on the Zero 2 W's share airtime rose from 4.53 to 4.70 s; at half that share it read 6 of 16 instead of 10. One run each; no real Pi.
+- Why less than simulated is not established. Real messages are mostly shorter, and Rust already uses padding as known bits.
+
+Lesson: check a receiver idea on the recordings with the size unknown before believing a simulated gain.
+
+refs: branch weak-signal-receiver 64889f1, native/rx/src/recv.rs:attempt, switch `--weak off`; _dnote_/references/shannon-trials.md; 2026-12-27.77272622
+
+<!-- dnote:entry 2026-12-29.50893616
+timestamp: 2026-12-29T09:08:13-05:00
+marker: decision
+parent_commit: "3a3d735"
+headline: "Nothing from the Shannon-limit trials is merged: too little gain for a small computer; the code stays on two branches"
+-->
+## 2026-12-29.50893616 · [decision] · Nothing from the Shannon-limit trials is merged: too little gain for a small computer; the code stays on two branches · 3a3d735
+
+No code from the Shannon-limit trials goes into the main branch, neither the new modem nor the receiver fixes. Only the record of what was tried does. Today's 8-tone signal, turbo code and receiver stand.
+
+Why: the target is modest hardware such as a Raspberry Pi (2026-12-25.72889845), and nothing earned its cost there.
+
+- **64-valued code:** the largest gain, but on long, weak messages only. It changes what is sent, needs a second decoder, and takes 2-4 times the computing on stronger signals, where it gains nothing. To reconsider if long messages at -12 dB become a main use; that has to be settled before the on-air format is fixed.
+- **Receiver fixes:** 3% less airtime at -12 dB on real recordings for 1.4 times the reading work. They change nothing on the air, so they can be added at any time.
+- **2-phase turn, filtered opening, thinner known symbols:** each buys one strength at the cost of another, or of finding the signal.
+
+The code stays on two branches, local only on 2026-12-29, so deleting them loses it: shannon-limit (9befb8c, Python trials) and weak-signal-receiver (64889f1, Rust, one commit).
+
+refs: _dnote_/references/shannon-trials.md, _dnote_/references/shannon-diary.md
