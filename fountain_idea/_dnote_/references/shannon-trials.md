@@ -11,7 +11,7 @@ One night of trials on our 8-tone modem, and a port of the best receiver fix to 
 | All the trials (Python) | `experiments/shannon-limit` | `9befb8c` | `limit/final/README.md`, `limit/BASELINE.md`, `limit/ORCHESTRATOR.md` |
 | The receiver fix in Rust | `experiments/weak-signal-receiver` | `64889f1` | `native/rx/src/recv.rs:attempt`; `--weak off` gives the old receiver |
 
-Both branch off `3a3d735` and were local only when this was written. The log entries of that morning give the names without `experiments/`. To read a file without switching: `git show 9befb8c:fountain_idea/limit/BASELINE.md`. Paths below that start with `limit/` are on the first branch.
+Both branch off `3a3d735` and were local only when this was written. To read a file without switching: `git show 9befb8c:fountain_idea/limit/BASELINE.md`. Paths below that start with `limit/` are on the first branch.
 
 ## How it was measured
 

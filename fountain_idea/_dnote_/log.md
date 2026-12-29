@@ -2948,7 +2948,7 @@ Gain in bit/s over shipped, white / measured / moderate / disturbed, 128 bytes, 
 - It changes what is sent. Not checked for it: false reads on many trials, mistuning, unknown size, padding as known bits.
 - These are simulations with place and size told; the receiver fixes gave far less on real recordings (entry on the Rust port).
 
-refs: _dnote_/references/shannon-trials.md (every idea and result), _dnote_/references/shannon-diary.md (01:04, 03:10, 08:15); branch shannon-limit 9befb8c, limit/final/modem.py:final, limit/nonbin/nb.py
+refs: _dnote_/references/shannon-trials.md (every idea and result), _dnote_/references/shannon-diary.md (01:04, 03:10, 08:15); branch experiments/shannon-limit 9befb8c, limit/final/modem.py:final, limit/nonbin/nb.py
 
 <!-- dnote:entry 2026-12-29.50890477
 timestamp: 2026-12-29T09:08:10-05:00
@@ -2972,7 +2972,7 @@ Bit/s on our measured paths, 128 bytes, 24 paths a cell:
 
 So a strong-signal gain needs a denser signal, not a better receiver. Echoes cost nothing beyond the fading itself. The peak-power limit costs under 10% below about -3 dB, so constant power is the right kind of signal there.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:21, 22:50, 23:17, 23:49); shannon-limit 9befb8c, limit/budget/
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:21, 22:50, 23:17, 23:49); experiments/shannon-limit 9befb8c, limit/budget/
 
 <!-- dnote:entry 2026-12-29.50890929
 timestamp: 2026-12-29T09:08:10-05:00
@@ -2996,7 +2996,7 @@ Gotcha: 2 phases with today's half-sine glide sit on the 26 dB line for width; t
 
 Fewer phases mid-stream, left untried in 2026-12-29.10219047, was tried with 2 phases; 4 phases between the 8 and the 2 added nothing.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:34, 22:41, 22:42, 23:52, 00:24, 00:47, 01:34, 03:45); shannon-limit 9befb8c, limit/calc, limit/dense, limit/splice
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:34, 22:41, 22:42, 23:52, 00:24, 00:47, 01:34, 03:45); experiments/shannon-limit 9befb8c, limit/calc, limit/dense, limit/splice
 
 <!-- dnote:entry 2026-12-29.50891377
 timestamp: 2026-12-29T09:08:11-05:00
@@ -3023,7 +3023,7 @@ Found, of 40, explore/find.py, signals at random places in noise:
 
 Finding, not reading, limits short weak messages, as in 2026-12-28.11947381, so this is the lead worth following.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (03:10, 03:22, 03:50, 04:02); shannon-limit 9befb8c, limit/splice/blind.py; explore/find.py:WINDOWS
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (03:10, 03:22, 03:50, 04:02); experiments/shannon-limit 9befb8c, limit/splice/blind.py; explore/find.py:WINDOWS
 
 <!-- dnote:entry 2026-12-29.50891825
 timestamp: 2026-12-29T09:08:11-05:00
@@ -3043,7 +3043,7 @@ What is left: 14-24% of airtime at -12 dB on fading against a receiver given the
 - weighing beliefs by how sure the path is, or searching over a leftover path error: nothing;
 - a try that fails is short of information from its first pass, so nothing late in the loop saves it.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:50, 23:45, 01:25, 02:46, 03:12, 03:23); shannon-limit 9befb8c, limit/iterate/fixed.py, limit/iterate/path.py
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:50, 23:45, 01:25, 02:46, 03:12, 03:23); experiments/shannon-limit 9befb8c, limit/iterate/fixed.py, limit/iterate/path.py
 
 <!-- dnote:entry 2026-12-29.50892268
 timestamp: 2026-12-29T09:08:12-05:00
@@ -3064,7 +3064,7 @@ Gotchas:
 - Compare any new receiver with the rule switched off, or the rule's own loss looks like the new idea's gain.
 - The figures are for a known message size. With the size unknown the strict rule also throws out wrong sizes cheaply: on real recordings the new rule on every signal cost 1.5 times the reading work and gained almost nothing at -6 dB and above.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:43, 22:46, 23:33, 00:20); shannon-limit 9befb8c, limit/code/rules.py; native/rx/src/recv.rs:attempt
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:43, 22:46, 23:33, 00:20); experiments/shannon-limit 9befb8c, limit/code/rules.py; native/rx/src/recv.rs:attempt
 
 <!-- dnote:entry 2026-12-29.50892716
 timestamp: 2026-12-29T09:08:12-05:00
@@ -3087,7 +3087,7 @@ Tried on the code and decoder, and not worth trying again as they stand:
 - **Correcting the 64-valued code's over-sure beliefs:** they are 25-33% too sure, but only in tries that fail anyway.
 - **Echo reach of 5 ms:** 2-3% on measured paths, nothing on the disturbed path.
 
-refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:33, 22:36, 22:43, 23:03, 23:14, 23:26, 00:40, 01:49, 03:46); shannon-limit 9befb8c, limit/code, limit/nonbin
+refs: _dnote_/references/shannon-trials.md, shannon-diary.md (22:22, 22:33, 22:36, 22:43, 23:03, 23:14, 23:26, 00:40, 01:49, 03:46); experiments/shannon-limit 9befb8c, limit/code, limit/nonbin
 
 <!-- dnote:entry 2026-12-29.50893164
 timestamp: 2026-12-29T09:08:13-05:00
@@ -3112,7 +3112,7 @@ Ported to Rust, the weak-signal receiver fixes save only 3% of airtime at -12 dB
 
 Lesson: check a receiver idea on the recordings with the size unknown before believing a simulated gain.
 
-refs: branch weak-signal-receiver 64889f1, native/rx/src/recv.rs:attempt, switch `--weak off`; _dnote_/references/shannon-trials.md; 2026-12-27.77272622
+refs: branch experiments/weak-signal-receiver 64889f1, native/rx/src/recv.rs:attempt, switch `--weak off`; _dnote_/references/shannon-trials.md; 2026-12-27.77272622
 
 <!-- dnote:entry 2026-12-29.50893616
 timestamp: 2026-12-29T09:08:13-05:00
@@ -3130,6 +3130,6 @@ Why: the target is modest hardware such as a Raspberry Pi (2026-12-25.72889845),
 - **Receiver fixes:** 3% less airtime at -12 dB on real recordings for 1.4 times the reading work. They change nothing on the air, so they can be added at any time.
 - **2-phase turn, filtered opening, thinner known symbols:** each buys one strength at the cost of another, or of finding the signal.
 
-The code stays on two branches, local only on 2026-12-29, so deleting them loses it: shannon-limit (9befb8c, Python trials) and weak-signal-receiver (64889f1, Rust, one commit).
+The code stays on two branches, local only on 2026-12-29, so deleting them loses it: experiments/shannon-limit (9befb8c, Python trials) and experiments/weak-signal-receiver (64889f1, Rust, one commit).
 
 refs: _dnote_/references/shannon-trials.md, _dnote_/references/shannon-diary.md
