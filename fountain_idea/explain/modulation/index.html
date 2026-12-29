@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="dexplain-id" content="modulation-c6aa">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How our signal carries a message</title>
 <style>
@@ -636,6 +637,8 @@ const PROBE = {
 const SPILL = { heat:[54, 20], loop:[0, 45] };   // titles drawn above or below their panel
 window.pageContext = {
   id:'modulation',
+  steps:STEPS.map(s => s.short),
+  goTo:name => goTo(STEPS.findIndex(s => s.short === name)),
   getState:() => JSON.parse(JSON.stringify({ short:step().short, ...S })),
   setState(saved, { hold = false } = {}) {       // hold: stay at that moment instead of playing on
     const { short, ...was } = JSON.parse(JSON.stringify(saved)), named = STEPS.findIndex(s => s.short === short), n = named < 0 ? clamp(was.now || 0, 0, STEPS.length - 1) : named;

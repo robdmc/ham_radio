@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Averaging pulls a steady value out of noise</title>
+<!--
+  dexplain starter page: a working stepped explanation. Copy it, keep the frame, replace the subject.
+  KEEP:    the stylesheet, the page's layout, the drawing helpers, goTo, the keys, the clock, window.pageContext.
+  REPLACE: every block marked (REPLACE): the title, the controls in the row, the subject, STEPS, RECAP, S's own values, DRAW,
+           sync and the control handlers, PROBE, and the id in window.pageContext.
+  Why each part is as it is: references/page-shape.md. What window.pageContext must do: references/contract.md.
+-->
+<style>
+  :root { --A:#0072B2; --B:#C75300; --C:#00805C; --D:#8E3BB0; --ink:#222; --soft:#5a5a5a; --line:#d9d9d9; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:10px 20px 14px; font:17px/1.35 Calibri, "Segoe UI", Helvetica, Arial, sans-serif; color:var(--ink); background:#fff; }
+  [hidden] { display:none !important; }
+  /* The picture is as wide as the window's height allows, so the whole page fits one window and never scrolls.
+     262px is everything that is not the picture: headline, caption, the row of controls, the step numbers. 1000 / 520 is W / H. */
+  .main { width:min(100%, calc((100vh - 262px) * 1000 / 520)); min-width:560px; margin:0 auto; }
+  h1 { display:flex; align-items:center; justify-content:center; min-height:1.3em; margin:0 0 8px; font-size:33px; line-height:1.2; font-weight:600; text-align:center; text-wrap:balance; }
+  .stage { position:relative; container-type:inline-size; }
+  #view { display:block; width:100%; border:1px solid var(--line); border-radius:6px; background:#fffdfa; touch-action:pan-y; }
+  #say { min-height:4.1em; margin:9px auto 6px; max-width:60em; font-size:20px; line-height:1.35; text-wrap:pretty; }
+  .row { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; min-height:36px; }
+  .gap { flex:1; }
+  button { font:inherit; padding:4px 10px; border:1px solid #aaa; border-radius:5px; background:#f6f6f6; color:var(--ink); cursor:pointer; }
+  button:hover { background:#e9e9e9; }
+  button:focus-visible, input:focus-visible { outline:3px solid #6aa9d8; outline-offset:1px; }
+  button[aria-pressed=true] { background:var(--on, #333); border-color:var(--on, #333); color:#fff; }      /* a toggle for a coloured thing wears its colour: style="--on:var(--A)" */
+  button:disabled { opacity:0.35; cursor:default; }
+  #go { font-size:19px; padding:5px 20px; background:#333; border-color:#333; color:#fff; }
+  #go:hover { background:#111; }
+  input[type=range] { width:170px; vertical-align:middle; }
+  output { display:inline-block; min-width:2.2em; }
+  nav { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:9px; font-size:14px; color:var(--soft); }
+  nav button { min-width:28px; padding:2px 5px; font-size:14px; border-color:var(--line); background:none; color:var(--soft); }
+  nav button[aria-current=step] { background:#333; border-color:#333; color:#fff; }
+  nav span { margin:0 4px 0 10px; } nav span:first-child { margin-left:0; }
+  /* the last step's boxes, laid over the picture and sized with it */
+  #recap { position:absolute; inset:3cqw 2.5cqw; display:grid; grid-template-columns:repeat(3, 1fr); grid-auto-rows:min-content; gap:2cqw 2.4cqw; }
+  #recap button { display:flex; flex-direction:column; gap:0.6cqw; padding:1.4cqw; text-align:left; font-size:2.15cqw; line-height:1.25; background:#fff; border:0.2cqw solid var(--at); border-radius:0.9cqw; }
+  #recap button:hover { background:#f4f8fb; }
+  #recap b { font-size:2.7cqw; line-height:1.15; color:var(--at); }
+</style>
+</head>
+<body>
+<div class="main">
+  <h1 id="head" aria-live="polite"></h1>
+  <div class="stage">
+    <canvas id="view" role="img"></canvas>
+    <div id="recap" hidden></div>
+  </div>
+  <p id="say" aria-live="polite"></p>
+  <div class="row">
+    <!-- The controls (REPLACE). A control is shown only on the steps whose ctl list names its data-ctl. -->
+    <label data-ctl="count">Readings averaged <input id="count" type="range" min="0" max="6" step="1"> <output id="countOut"></output></label>
+    <button data-ctl="noise" id="again">New noise</button>
+    <button data-ctl="pause" id="pause">Pause</button>
+    <span class="gap"></span>
+    <button id="back" aria-label="Back">← Back</button>
+    <button id="go">Next →</button>
+  </div>
+  <nav id="nav" aria-label="Steps"></nav>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const W = 1000, H = 520, TAU = 2 * Math.PI;       // the picture is drawn in these units, whatever its size on screen
+const COL = ['#0072B2', '#C75300', '#00805C'], PURPLE = '#8E3BB0', INK = '#222', SOFT = '#5a5a5a', FAINT = '#a7adb4', LINE = '#d9d9d9';
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, f) => a + (b - a) * f;
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const range = (a, b, n) => Array.from({ length:n + 1 }, (_, i) => a + (b - a) * i / n);
+function randoms(seed) {             // repeatable: a uniform source and a bell-curve one. Never Math.random: the same state must draw the same picture
+  let a = seed >>> 0;
+  const u = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  return { u, n:() => Math.sqrt(-2 * Math.log(1 - u())) * Math.cos(TAU * u()) };
+}
+
+/* ---------- the subject (REPLACE) ---------- */
+// The real thing, computed here: the page shows what the numbers do, not a drawing of what they should do.
+const N = 200, MOST = 64, NOISE = 0.6;             // moments across the trace; readings taken at each; the size of the noise in one reading
+let READ = [], madeFor = null;                     // READ[k][j]: the noise in reading j at moment k
+function make() { if (madeFor === S.seed) return; const r = randoms(S.seed); READ = Array.from({ length:N }, () => Array.from({ length:MOST }, () => NOISE * r.n())); madeFor = S.seed; }
+const truth = k => 0.7 * Math.sin(TAU * 2 * k / N);
+const noiseLeft = (k, n) => READ[k].slice(0, n).reduce((a, b) => a + b, 0) / n;
+const measured = n => Math.sqrt(READ.reduce((s, _, k) => s + noiseLeft(k, n) ** 2, 0) / N);      // the noise left in this very trace after averaging n
+const count = () => 2 ** S.power, moment = i => (i + Math.floor(S.t * 14)) % N;                    // the trace slides along like a chart recorder
+
+/* ---------- the steps (REPLACE) ---------- */
+// name: how other steps, the address bar's order and saved comments refer to the step, so steps can be moved. part: starts a group in the step numbers.
+// h: the headline, a full sentence that makes the step's one claim. c: what to look at, and what the colours mean.
+// show: which pictures are up and where [x, y, width, height]. ctl: which controls. set: state values the step puts in place when it opens,
+// so that its headline is true however the controls were left. {Another step's name} in a caption is shown as "step 3". Anything else is a switch the pictures read.
+const STEPS = [
+  { name:'One reading', part:'The problem', h:'One reading is the true value plus noise.',
+    c:'Green is the value we want to know. Each gray dot is one reading of it. Press New noise: the dots all change and the green line doesn’t.',
+    show:{ trace:[40, 34, 920, 450] }, ctl:['noise', 'pause'] },
+  { name:'Ask', h:'What will the average of 16 readings look like?',      // ask first: the question is up and the answer is not
+    c:'Sixteen readings are taken at every moment and averaged. Say what you expect to see before you press Next.',
+    show:{ trace:[40, 34, 920, 450] }, ctl:[] },
+  { name:'Reveal', part:'The fix', h:'The average stays close to the true value.',      // then the picture answers
+    c:'Blue is the average of the 16 readings at each moment. Every reading is as noisy as before. The noise mostly cancels in the sum, and the true value doesn’t.',
+    show:{ trace:[40, 34, 920, 450] }, averaged:true, reveal:true, set:{ power:4 }, ctl:['noise', 'pause'] },
+  { name:'How many', h:'Four times as many readings halve the noise.',
+    c:'Move the slider. Each bar is the noise left in this very trace after averaging that many readings. The black marks are what theory says: one over the square root of the number. At 16 it is the blue line of {Reveal}.',
+    show:{ trace:[40, 34, 570, 450], bars:[660, 34, 300, 450] }, averaged:true, ctl:['count', 'noise', 'pause'] },
+  { name:'Whole trip', h:'The whole trip', c:'Press any box to go back to that idea.', show:{ recap:[0, 0, W, H] }, recap:true, ctl:[] },      // worth having from about ten steps up
+];
+const RECAP = [['One reading', 'Noise', 'One reading is the true value plus noise.'], ['Reveal', 'Averaging', 'The average of many readings stays close to the true value.'], ['How many', 'How many', 'Four times as many readings halve the noise that is left.']];      // the step to go to, a short name, the idea in a line
+
+/* ---------- state ---------- */
+// Everything that decides what is on screen is in S, and nothing else does: the step, every control, the clock, the seed.
+// KEEP step, since, t, paused, seed and panels. REPLACE the rest (here: power) with the subject's own values.
+const S = { step:STEPS[0].name, since:0, t:0, paused:false, seed:1, power:4, panels:{} };
+const at = () => STEPS.findIndex(s => s.name === S.step), step = () => STEPS[at()];
+
+/* ---------- drawing ---------- */
+const view = $('view'); let g = null;
+const font = (size, weight = 400) => `${weight} ${size}px Calibri, "Segoe UI", Helvetica, Arial, sans-serif`;
+function text(t, x, y, size = 17, color = INK, align = 'left', weight = 400, halo = false) { g.font = font(size, weight); g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; if (halo) { g.strokeStyle = '#fffdfa'; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeText(t, x, y); } g.fillText(t, x, y); }
+function line(pts, color, width, dash = []) { g.strokeStyle = color; g.lineWidth = width; g.setLineDash(dash); g.lineJoin = g.lineCap = 'round'; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dot(x, y, r, fill, ring, width = 2.5) { g.beginPath(); g.arc(x, y, r, 0, TAU); if (fill) { g.fillStyle = fill; g.fill(); } if (ring) { g.strokeStyle = ring; g.lineWidth = width; g.stroke(); } }
+function arrow(x0, y0, x1, y1, color, width = 2.5, head = 11) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 3) return; const u = (x1 - x0) / L, v = (y1 - y0) / L, h = Math.min(head, L * 0.6);
+  line([[x0, y0], [x1 - u * h * 0.8, y1 - v * h * 0.8]], color, width); g.fillStyle = color; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - u * h - v * h * 0.5, y1 - v * h + u * h * 0.5); g.lineTo(x1 - u * h + v * h * 0.5, y1 - v * h - u * h * 0.5); g.fill();
+}
+function faded(a, f) { const was = g.globalAlpha; g.globalAlpha = was * clamp(a, 0, 1); f(); g.globalAlpha = was; }
+function box(x, y, w, h, fill, stroke, width = 1.5, r = 7) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = width; g.stroke(); } }
+
+// One function for each picture (REPLACE). It gets the rectangle it has now, which glides when a step moves it.
+const DRAW = {
+  trace(x, y, w, h) {
+    make(); const s = step(), mid = y + h / 2, X = i => x + 50 + (w - 60) * i / (N - 1), Y = v => mid - v * h / 4.4, all = range(0, N - 1, N - 1);
+    line([[x + 50, mid], [x + w - 10, mid]], LINE, 1.5);
+    for (const v of [-1, 0, 1]) text(v > 0 ? '+1' : v < 0 ? '−1' : '0', x + 38, Y(v), 15, SOFT, 'right');
+    for (const i of all) dot(X(i), Y(truth(moment(i)) + READ[moment(i)][0]), 2.6, FAINT);
+    line(all.map(i => [X(i), Y(truth(moment(i)))]), COL[2], 3);
+    text('one reading', x + 56, y + 12, 17, SOFT); text('true value', x + 176, y + 12, 17, COL[2], 'left', 700);      // a label wears the colour of the thing it names
+    if (s.averaged) faded(s.reveal ? smooth((S.since - 0.4) / 0.9) : 1, () => {                                       // a reveal fades in once the step has been up a moment
+      line(all.map(i => [X(i), Y(truth(moment(i)) + noiseLeft(moment(i), count()))]), COL[0], 3);
+      text(`average of ${count()}`, x + 290, y + 12, 17, COL[0], 'left', 700);
+    });
+    text('time →', x + w - 10, y + h - 10, 15, SOFT, 'right');
+  },
+  bars(x, y, w, h) {
+    make(); const base = y + h - 50, each = (w - 20) / 7, Y = v => base - (base - y - 44) * v / (NOISE * 1.15);
+    text('Noise left', x + w / 2, y + 12, 17, INK, 'center', 700);
+    line([[x, base], [x + w, base]], SOFT, 1.5);
+    for (let p = 0; p <= 6; p++) {
+      const n = 2 ** p, left = x + 10 + each * p, on = p === S.power, v = measured(n), should = Y(NOISE / Math.sqrt(n));
+      box(left + 5, Y(v), each - 10, base - Y(v), on ? COL[0] : '#d5dae0', null, 0, 3);
+      line([[left + 1, should], [left + each - 1, should]], INK, 2.5);
+      text(String(n), left + each / 2, base + 16, 16, on ? COL[0] : SOFT, 'center', on ? 700 : 400);
+    }
+    text('readings averaged', x + w / 2, base + 38, 15, SOFT, 'center');
+  },
+  recap() {},                        // the last step's boxes are HTML, laid over the picture
+};
+
+/* ---------- moving between steps ---------- */
+function goTo(to, quiet) {           // a step's name or its number from 0
+  const n = typeof to === 'number' ? to : STEPS.findIndex(s => s.name === to); if (n < 0 || n >= STEPS.length) return;
+  const s = STEPS[n]; S.step = s.name; S.since = 0; S.paused = false; Object.assign(S, s.set);
+  for (const [k, r] of Object.entries(s.show)) { const p = S.panels[k]; if (!p || p.a < 0.02) S.panels[k] = { a:0, r:[...r], goal:r }; else p.goal = r; }      // a picture already up glides to its new place
+  const say = s.c.replace(/\{(.+?)\}/g, (_, q) => 'step ' + (STEPS.findIndex(z => z.name === q) + 1));      // steps are named, so that they can move
+  $('head').textContent = s.h; $('say').textContent = say; view.setAttribute('aria-label', s.h + ' ' + say); $('recap').hidden = !s.recap;
+  document.querySelectorAll('[data-ctl]').forEach(e => e.hidden = !s.ctl.includes(e.dataset.ctl));
+  $('back').disabled = n === 0; $('go').textContent = n === STEPS.length - 1 ? 'Start over' : 'Next →';
+  document.querySelectorAll('nav button').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  if (!quiet) history.replaceState(null, '', '#' + (n + 1)); sync();
+}
+const pause = () => { S.paused = !S.paused; sync(); };
+$('pause').onclick = pause; $('back').onclick = () => goTo(at() - 1); $('go').onclick = () => goTo((at() + 1) % STEPS.length);
+
+/* ---------- the controls (REPLACE) ---------- */
+// A control changes S and nothing else. sync makes every control say what S says: after a step opens, after a control moves, after a saved view is put back.
+function sync() {
+  $('count').value = S.power; $('countOut').textContent = count(); $('pause').textContent = S.paused ? 'Play' : 'Pause';
+}
+$('count').oninput = e => { S.power = +e.target.value; sync(); };
+$('again').onclick = () => { S.seed++; };
+
+/* ---------- step numbers, the last step's boxes, and the keys ---------- */
+STEPS.forEach((s, i) => { if (s.part) { const e = document.createElement('span'); e.textContent = s.part; $('nav').append(e); } const b = document.createElement('button'); b.textContent = i + 1; b.title = s.name; b.setAttribute('aria-label', `Step ${i + 1}: ${s.name}`); b.onclick = () => goTo(i); $('nav').append(b); });
+RECAP.forEach(([to, name, what], i) => { const b = document.createElement('button'), t = document.createElement('b'), p = document.createElement('span'); t.textContent = `${i + 1}. ${name}`; p.textContent = what; b.style.setProperty('--at', COL[i % COL.length]); b.append(t, p); b.onclick = () => goTo(to); $('recap').append(b); });
+document.addEventListener('keydown', e => {   // Page Up and Page Down are what a slide clicker sends
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const slider = e.target.type === 'range', move = { ArrowRight:1, PageDown:1, ArrowLeft:-1, PageUp:-1 }[e.key];
+  if (move && !e.repeat && !(slider && e.key.startsWith('Arrow'))) { e.preventDefault(); goTo(at() + move); }
+  if (e.code === 'Space' && !e.repeat && !['BUTTON', 'INPUT'].includes(e.target.tagName)) { e.preventDefault(); pause(); }
+});
+document.addEventListener('click', e => { if (e.detail && e.target.closest('button')) document.activeElement?.blur(); });   // after a mouse click, Space pauses again
+
+/* ---------- the clock ---------- */
+function advance(dt) {
+  const s = step(), ease = Math.min(1, dt * 6);
+  for (const [k, p] of Object.entries(S.panels)) { const on = k in s.show; p.a = clamp(p.a + (on ? dt / 0.6 : -dt / 0.25), 0, 1); if (on) p.r = p.r.map((v, i) => v + (p.goal[i] - v) * ease); if (!on && p.a === 0) delete S.panels[k]; }
+  if (S.paused) return;
+  S.t += dt; S.since += dt;
+}
+function render() { g.clearRect(0, 0, W, H); for (const [k, p] of Object.entries(S.panels)) if (p.a > 0) faded(smooth(p.a), () => DRAW[k](...p.r)); }
+function size() { const d = Math.max(2, window.devicePixelRatio || 1); view.width = W * d; view.height = H * d; view.style.aspectRatio = W + ' / ' + H; g = view.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); }
+
+/* ---------- for comments on this page: references/contract.md ---------- */
+// What each picture shows at a point (REPLACE): its name in words, and the values there. px, py: from the picture's corner. The offsets are those DRAW uses.
+const PROBE = {
+  trace:['the trace', (px, py, w) => { const i = Math.round((px - 50) / (w - 60) * (N - 1)); if (i < 0 || i >= N) return {}; const k = moment(i); return { moment:k, truth:+truth(k).toFixed(2), reading:+(truth(k) + READ[k][0]).toFixed(2), ...(step().averaged && { average:+(truth(k) + noiseLeft(k, count())).toFixed(2) }) }; }],
+  recap:['the whole trip', () => ({})],
+  bars:['noise left', (px, py, w) => { const p = Math.floor((px - 10) / ((w - 20) / 7)); return p < 0 || p > 6 ? {} : { readings:2 ** p, measured:+measured(2 ** p).toFixed(3), theory:+(NOISE / Math.sqrt(2 ** p)).toFixed(3) }; }],
+};
+window.pageContext = {
+  id:'averaging',                                 // (REPLACE) a short name for this page
+  steps:STEPS.map(s => s.name),
+  goTo:name => goTo(name),
+  getState:() => JSON.parse(JSON.stringify(S)),
+  setState(saved, { hold = false } = {}) {        // hold: stay at that moment instead of playing on
+    const was = JSON.parse(JSON.stringify(saved)), n = Math.max(0, STEPS.findIndex(s => s.name === was.step));      // a step that no longer exists falls back to the first
+    goTo(n, true); Object.assign(S, was, { step:STEPS[n].name }); if (hold) S.paused = true;
+    for (const k in S.panels) if (!DRAW[k]) delete S.panels[k];
+    for (const [k, r] of Object.entries(step().show)) S.panels[k] = S.panels[k] ? { ...S.panels[k], goal:r } : { a:1, r:[...r], goal:r };
+    sync();
+  },
+  describe(clientX, clientY) {
+    const n = at() + 1, title = `step ${n}, ${S.step}`, box = view.getBoundingClientRect(), x = (clientX - box.left) * W / box.width, y = (clientY - box.top) * H / box.height;
+    if (step().recap || x < 0 || y < 0 || x > W || y > H) {       // off the picture: the headline, the caption, a control, a box of the last step
+      const e = document.elementFromPoint(clientX, clientY), id = e?.closest('[id]')?.id || 'page', words = (e?.closest('button, label')?.innerText || '').replace(/\s+/g, ' ').trim();
+      return { region:id, label:`${title}: ${words || { head:'headline', say:'caption' }[id] || id}`, data:{ step:S.step }, order:n };
+    }
+    const near = Object.keys(step().show).map(k => { const [a, b, w, h] = S.panels[k].r; return { k, a, b, w, h, off:Math.hypot(Math.max(a - x, 0, x - a - w), Math.max(b - y, 0, y - b - h)) }; }).sort((p, q) => p.off - q.off)[0];
+    const [name, read] = PROBE[near.k], found = Object.entries(read(x - near.a, y - near.b, near.w, near.h));
+    return { region:near.k, label:`${title}: ${[name, ...found.map(([key, v]) => `${key} ${v}`)].join(', ')}`, data:{ step:S.step, ...Object.fromEntries(found) }, order:n };
+  },
+};
+
+let before = performance.now();
+function frame(now) { advance(Math.min(0.1, Math.max(0, now - before) / 1000)); before = now; render(); requestAnimationFrame(frame); }
+window.addEventListener('resize', size); size(); goTo(clamp((parseInt(location.hash.slice(1)) || 1) - 1, 0, STEPS.length - 1), true); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

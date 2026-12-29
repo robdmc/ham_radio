@@ -1,0 +1,4 @@
+# dexplain: only what can be made again stays out of git
+server.json
+server.log
+*/replays/
