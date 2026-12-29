@@ -54,6 +54,7 @@ _dexplain_/
   server.json             the running server's port and process (gone when it stops)
   <page-id>/              one folder for each page, for example modulation-3f9a
     log.jsonl             every event, one JSON object a line, only ever added to
+    blocks.md             the agent's record of the building blocks behind the page (references/building-blocks.md); no command reads it
     versions/<hash>.html  the page as it was each time a comment was first made on that version
     replays/<id>.png      pictures made by replay
 ```

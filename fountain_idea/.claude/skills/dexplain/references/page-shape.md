@@ -1,6 +1,6 @@
 # The shape of an explanation page
 
-Read this before outlining or writing a page. It describes the pages this skill was drawn from, why each feature is there, and how to get the same look. `assets/template.html` is this shape in working form: start from a copy of it.
+Read this before writing a step. Which steps a page has, and in what order, comes from `references/building-blocks.md`; this file is about what each one looks like. It describes the pages this skill was drawn from, why each feature is there, and how to get the same look. `assets/template.html` is this shape in working form: start from a copy of it.
 
 ## What the page is
 
@@ -25,6 +25,7 @@ Write for someone who does not know the subject. Say what they would see or hear
 
 ## How steps follow each other
 
+- **Every step rests on earlier ones.** A step uses only what the reader came in knowing and what earlier steps showed: no term, colour or picture that has not been given. `references/building-blocks.md` is how the order is found.
 - **The same picture carries on.** A panel that is in two neighbouring steps glides to its new place and size; a new one fades in beside it. The reader keeps their bearings because nothing they were looking at vanished. The template's `show` rectangles and `S.panels` do this; use them and do not redraw a step from nothing.
 - **Build, then combine.** Introduce a thing alone, then put it next to what it produces: one glide, then three glides, then their sum, then the wave the sum steers.
 - **Ask first, then let the picture answer.** For a result worth guessing at, use two steps: the first puts the question in the headline with the answer hidden, the second reveals it by animation. The caption of the question step must not give the answer away. This works for a reader alone, and in a class it starts the discussion. In the template: `Ask`, then `Reveal`.
@@ -76,7 +77,7 @@ Everything that decides what is on screen lives in one object, `S`: the step's n
 
 ## The outline
 
-Before any HTML, write the outline and get it approved. One line a step:
+A page built one step at a time has no outline: the next step is decided each round. When a page is built whole (`SKILL.md`, "Building the whole page at once"), write the outline before any HTML and get it approved. It is the blocks in the order they will be laid, one line a step:
 
 ```
 Part: Sending
