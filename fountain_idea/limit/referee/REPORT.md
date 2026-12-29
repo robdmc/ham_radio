@@ -4,7 +4,7 @@ The gains at -12 and -15 dB are real for 128-byte messages. "Nowhere worse than 
 
 **What was refereed.** The stream of the claim: 8 phases to 4.5 s (4.42 s as built), then 2 phases at 400 symbols/s, on a copy of `limit/final/` taken at 01:53 on 2026-12-29 (`snap/`).
 `final/modem.py` was edited at 01:52, and since then `final` names another stream (filtered 8 and 4 phases first) and the claimed one is `final_weak`. Of that newer `final` only peak and width were measured here.
-The integrator has since changed `final/modem.py` so that the turn follows the message size; that edit was not tested here.
+The integrator has since changed `final/modem.py` so that the turn follows the message size; see the last section for its check.
 
 | check | verdict | numbers |
 |---|---|---|
@@ -75,6 +75,12 @@ The newer `final`: 484/391 Hz at 5 s, 438/375 at 40 s; not constant power: peak/
 
 ## Not tested
 
-The newer `final` beyond peak and width; `moderate` and `quiet`; 5 Hz and 5 ms separately; interference; clock-rate error; sizes other than 32, 128 and 512 bytes, and those two on white noise only.
+The newer `final` beyond peak, width and the size trials of the last section; `moderate` and `quiet`; 5 Hz and 5 ms separately; interference; clock-rate error; sizes other than 32, 128 and 512 bytes, and those two on white noise only.
 
 Files: `mods.py` (the pinned modems), `leak.py`, `since.py`, `repeat.py`, `jobs.py`, `width.py`, `tally.py`; results in `out/`.
+
+## Added 03:16: the mend, checked
+
+`limit/referee/mended.py`, live `limit/final/modem.py` (sha1 62cf5b8a), white noise, seeds 9000-9007, 8 pairs a cell, airtime against `8hs2-patient`; all read, none wrong, no false airtime claims.
+`final_weak`: same airtime as the referee's scaled version on 32/32 trials, so the fault at 512 bytes is gone (512 bytes -0.6% at 0 and -6 dB; 32 bytes -10.3% at -12, -0.7% at -6 dB).
+`final`: 512 bytes -8.1% at 0 dB (8 shorter / 0 longer), +2.6% at -6 dB (2/6); 32 bytes +2.0% at -12 dB (3/5), -2.9% at -6 dB (5/3).

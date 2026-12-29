@@ -6,7 +6,8 @@ import json, os, sys; sys.path[:0] = ["limit", "explore"]
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np, bench, find
 from splice import pilots
-FS = 8000
+FS = 8000; HEAR = 16
+if os.environ.get("LONG"): find.WINDOWS = (.5, 1, 2, 4, 8, 16); HEAR = 26      # a finder that listens twice as long
 
 
 class View:
@@ -25,7 +26,7 @@ def built(stream, layout, _={}):
 def one(job):
     stream, layout, channel, snr, seed, decode = job; m, view = built(stream, layout); msg, path, noise, place = (np.random.default_rng([seed, k]) for k in range(4)); body = msg.bytes(128); d, H = bench.draw(channel, path)
     t, f = round(place.uniform(1, 3) * FS) / FS, place.uniform(-3000, 3000); df, dt = place.uniform(-5, 5), round(place.uniform(-.005, .005) * FS) / FS; s = bench.through(np.asarray(m.send(body)), d, H); n0 = round(t * FS); x = np.zeros(n0 + len(s) + 8000, complex); x[n0:n0 + len(s)] = s; i = np.arange(len(x)) - n0; x = x * np.exp(2j * np.pi * f * i / FS)
-    x = x + noise.normal(size=(len(x), 2)) @ [1, 1j] * np.sqrt(FS / 3000 / 10 ** (snr / 10) / 2); hits, first = find.find(x[:16 * FS].astype(np.complex64), FS, view); k = next((k for k, h in enumerate(hits) if -.006 < h[0] - t < .012 and abs(h[1] - f) < 6), None)
+    x = x + noise.normal(size=(len(x), 2)) @ [1, 1j] * np.sqrt(FS / 3000 / 10 ** (snr / 10) / 2); hits, first = find.find(x[:HEAR * FS].astype(np.complex64), FS, view); k = next((k for k, h in enumerate(hits) if -.006 < h[0] - t < .012 and abs(h[1] - f) < 6), None)
     r = dict(stream=stream, layout=layout, channel=channel, snr=snr, seed=seed, found=k is not None, best=k == 0, others=len(hits) - (k is not None), over=hits[k][2] if k is not None else 0., window=hits[k][3] if k is not None else None, dt=hits[k][0] - t if k is not None else None, df=hits[k][1] - f if k is not None else None)
     if decode:
         def read(t1, f1, since): j = round((t1 - .25) * FS); y = x[j:] * np.exp(-2j * np.pi * f1 * (np.arange(len(x) - j) + j - n0) / FS); q = m.receive(y, since); return float(q[1]) if q and q[0] == body else None

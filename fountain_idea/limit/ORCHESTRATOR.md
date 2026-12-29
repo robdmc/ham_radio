@@ -123,3 +123,20 @@
   8 phases throughout, constant power, 64-valued code. Its report due 03:40.
 - Running at 03:15: iterate (r4, to 04:30), nonbin (r2, to 03:40), splice (finding, to 04:10). Idle: code (integrator), referee.
 - Referee round 2 on the last modem at about 04:45 (leak, false reads, off-centre, sizes 32/512 with the new code).
+- 03:15 iterate r4 done: both ideas no-go (within +-1% airtime); nothing to merge. Round 5 sent 03:17 (go/no-go): residual path
+  error as a small extra search state; factory `iterate.resid:best` only if a third of the true-symbols gap comes back; hard 04:30.
+- 03:17 nonbin r2 done: `nb` = `nb_const` = 64-valued code on today's 8 phases THROUGHOUT, constant power, no splice
+  (`limit/nonbin/modem.py`, `code="nb"`, bars .5/.6/.7): 16-cell mean +5.0% vs patient (worst -1.7%); -12 dB +13.2/+18.7/+15.8/+19.1
+  (white/measured/moderate/disturbed), -6 dB +1.0/+2.6/+4.7/+6.5, 0 and +6 dB within +-1.7; white -15 dB 13.50 s, -9 dB 4.82 s.
+  Turbo with 40 passes no better than with 20, so the gain is the code's. Compute 2-3x the turbo combined modem.
+- 03:22 DECISIONS: default `final` = nb (64-valued code, 8 phases throughout, constant power). Names fixed: `final`,
+  `final_turbo` (= old `final_weak`: turbo, 8 phases to 4.5 s then 2), `final_open` (= three-part filtered opening).
+- 03:22 last round sent, all hard-stop 04:30 except the integrator:
+  code (integrator): merge nb as `final`; every-60 known runs on it; opening 10 only if splice's finding check passes; adopt
+    calc / iterate / nonbin extras only on a clear win; FINAL GRID on `--seed0 9000` from 04:30 (7 cores), GRID.md + README by 05:10.
+  calc r5: a constant-power shape for the whole-signal reader (`limit/dense/SHAPE.md` if it wins).
+  nonbin r3: other message sizes with the new code; compute down to 1.5x.
+  splice r3: blind finding with the thinner layouts (by 04:10).
+  iterate r5: residual path state.
+- Orchestrator end game: 05:10 read GRID.md; write "Summary" at the bottom of TRIALS.md (what was tried, verdict table,
+  final numbers, what is untested, what to do next); last commit; report to the owner by 05:45. Offer (do not do) dnote checkpoint.

@@ -1,0 +1,2 @@
+nonbin.modem:nb_const awgn -15 dB: read 8/8, airtime 13.42 s +-0.35, 76 bit/s = 61% white, 61% ergodic, 61% path; peak/avg 0.00 dB; 11 s work/trial
+nonbin.modem:nb_const awgn -15 dB: read 8/8, airtime 13.64 s +-0.17, 75 bit/s = 60% white, 60% ergodic, 60% path; peak/avg 0.00 dB; 13 s work/trial

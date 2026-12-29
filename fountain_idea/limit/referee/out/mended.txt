@@ -1,0 +1,8 @@
+final_weak 512 bytes 0 dB: 8.15 s, patient 8.20, -0.6% (shorter 1, longer 0); read 8, wrong 0, false claims 0; same airtime as referee's scaled 8/8
+final_weak 512 bytes -6 dB: 12.87 s, patient 12.94, -0.6% (shorter 1, longer 0); read 8, wrong 0, false claims 0; same airtime as referee's scaled 8/8
+final_weak 32 bytes -12 dB: 2.12 s, patient 2.37, -10.3% (shorter 7, longer 1); read 8, wrong 0, false claims 0; same airtime as referee's scaled 8/8
+final_weak 32 bytes -6 dB: 0.97 s, patient 0.98, -0.7% (shorter 1, longer 0); read 8, wrong 0, false claims 0; same airtime as referee's scaled 8/8
+final 512 bytes 0 dB: 7.53 s, patient 8.20, -8.1% (shorter 8, longer 0); read 8, wrong 0, false claims 0; same airtime as referee's scaled 0/8
+final 512 bytes -6 dB: 13.28 s, patient 12.94, +2.6% (shorter 2, longer 6); read 8, wrong 0, false claims 0; same airtime as referee's scaled 0/8
+final 32 bytes -12 dB: 2.41 s, patient 2.37, +2.0% (shorter 3, longer 5); read 8, wrong 0, false claims 0; same airtime as referee's scaled 0/8
+final 32 bytes -6 dB: 0.95 s, patient 0.98, -2.9% (shorter 5, longer 3); read 8, wrong 0, false claims 0; same airtime as referee's scaled 0/8

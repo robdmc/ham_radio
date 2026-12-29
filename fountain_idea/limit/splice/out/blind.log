@@ -31,3 +31,22 @@ spliced 20-60  disturbed  -15 dB  found  0/40, first on the list  0, false 0
 spliced 10-40  disturbed  -15 dB  found  0/40, first on the list  0, false 0
 spliced 10-60  disturbed  -15 dB  found  0/40, first on the list  0, false 0
 eight   20-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 3.43, noticed after 1.9 s, time +1.0 rms 0.5 ms, freq rms 0.28 Hz
+eight   20-60  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.52, noticed after 2.8 s, time +1.1 rms 0.5 ms, freq rms 0.29 Hz
+eight   10-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 3.40, noticed after 2.1 s, time +1.0 rms 0.5 ms, freq rms 0.30 Hz
+eight   10-60  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.45, noticed after 3.2 s, time +1.0 rms 0.5 ms, freq rms 0.29 Hz
+spliced 20-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.48, noticed after 1.9 s, time +1.0 rms 0.6 ms, freq rms 0.30 Hz
+spliced 20-60  disturbed   -6 dB  found 34/40, first on the list 34, false 0; over 2.01, noticed after 2.3 s, time +1.0 rms 0.6 ms, freq rms 0.29 Hz
+spliced 10-40  disturbed   -6 dB  found 38/40, first on the list 38, false 0; over 2.48, noticed after 1.9 s, time +1.1 rms 0.5 ms, freq rms 0.30 Hz
+spliced 10-60  disturbed   -6 dB  found 31/40, first on the list 31, false 0; over 1.85, noticed after 2.8 s, time +0.8 rms 0.6 ms, freq rms 2.05 Hz
+eight   20-40  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 5.79, noticed after 0.8 s, time +0.1 rms 0.3 ms, freq rms 0.30 Hz
+eight   20-60  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 4.17, noticed after 1.0 s, time +0.0 rms 0.3 ms, freq rms 0.30 Hz
+eight   10-40  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 5.78, noticed after 1.1 s, time +0.2 rms 0.3 ms, freq rms 0.29 Hz
+eight   10-60  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 4.02, noticed after 1.5 s, time +0.1 rms 0.3 ms, freq rms 0.28 Hz
+spliced 20-40  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 4.50, noticed after 0.8 s, time +0.1 rms 0.3 ms, freq rms 0.28 Hz
+spliced 20-60  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 3.19, noticed after 1.0 s, time +0.0 rms 0.3 ms, freq rms 0.29 Hz
+spliced 10-40  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 4.18, noticed after 1.0 s, time +0.1 rms 0.3 ms, freq rms 0.29 Hz
+spliced 10-60  awgn        -6 dB  found 40/40, first on the list 40, false 0; over 2.95, noticed after 1.5 s, time +0.1 rms 0.3 ms, freq rms 0.28 Hz
+
+real	5m30.942s
+user	10m40.898s
+sys	0m3.268s

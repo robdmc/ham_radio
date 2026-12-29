@@ -1,8 +1,8 @@
 # The 64-valued code in the combined modem: the rule's table
 
 `nb` = `nb_const` = `limit/nonbin/modem.py:Modem(code="nb", ...)`, today's 8 phases throughout (constant power), its own give-up rule and skipping, a try every 5%.
-`limit/bench.py`, seeds 2000-2039, 40 trials a cell (white -15 dB: 24), paired trial by trial with `limit/bench_runs/baseline.jsonl` and `limit/final/out/grid.jsonl`.
-`turbo40`: the turbo code, 8 phases throughout, all receiver switches, 40 passes in the weak-signal loop (the fairness bar; 24 trials). Written by `limit/nonbin/table.py 2000 limit/nonbin/out/grid.jsonl nb_const turbo40`. Work: processor seconds a trial on a machine loaded 3 times over; rough.
+`limit/bench.py`, seeds 2000-2039, 40 trials a cell, paired trial by trial with `limit/bench_runs/baseline.jsonl` and `limit/final/out/grid.jsonl`.
+`turbo40`: the turbo code, 8 phases throughout, all receiver switches, 40 passes in the weak-signal loop (the fairness bar; 24 trials, seeds 2000-2023). Written by `limit/nonbin/table.py 2000 limit/nonbin/out/grid.jsonl nb_const turbo40`. Work: processor seconds a trial on a machine loaded 3 times over; rough.
 
 Percent gain in bit/s over `8hs2-patient`, ± paired standard error [trials paired], seeds from 2000
 
@@ -15,7 +15,7 @@ Percent gain in bit/s over `8hs2-patient`, ± paired standard error [trials pair
 
 | cell | modem | airtime | bit/s | read | work a trial | against 8hs2-patient (airtime) |
 |---|---|---|---|---|---|---|
-| white -15 | `nb_const` | 13.47 s ±0.20 | 76 | 24/24 | 13.8 s | -15.6% |
+| white -15 | `nb_const` | 13.50 s ±0.14 | 76 | 40/40 | 13.2 s | -15.1% |
 | white -15 | `turbo40` | 14.78 s ±0.17 | 69 | 24/24 | 11.9 s | -7.4% |
 | white -15 | `final` | 14.38 s ±0.11 | 71 | 40/40 | 8.0 s | -9.5% |
 | white -15 | `final_weak` | 13.53 s ±0.10 | 76 | 40/40 | 6.5 s | -14.8% |

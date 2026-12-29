@@ -1440,3 +1440,25 @@ symbol rate (it needs an 8-phase part with 22- or 33-sample symbols; untested); 
 
 ## 03:12  referee  correction to the fresh-seeds entry above: 927 different readings, not 929
 127 of them ran twice (two queues met) and came out the same each time. Seeds are 9000-9030 (disturbed 0 dB 9000-9029). The numbers are unaffected.
+
+## 03:15  iterate  round 4 closed: the last tuning airtimes, and what `iterate.sure:best` is
+The cells still running at 03:07 / 03:12 (20 tuning signals, paired with `final_weak`, saved +- s.e., sooner / later):
+measured -12: k = 1.5: -0.7 +-0.9% (3 / 5); k = 2 smoothed: -0.7 +-1.4% (5 / 4). disturbed -6 (final_weak 4.54 s): k = 1.5: +0.6 +-0.9% (5 / 3); k = 2 smoothed: -0.5 +-1.1% (3 / 4).
+moderate -12, k = 2 smoothed with feedback x 0.6: -0.4 +-0.8% (2 / 3).
+Nine variant-cells in all, none beyond one standard error, six of them on the wrong side of zero. Both ideas: no-go. No verdict trials were spent, as instructed.
+`iterate.sure:best` is `final_weak` with every switch off; on the grid's moderate 0 dB cell (seeds 2000-2039) it gives the grid's airtimes signal for signal (40 of 40).
+`limit/iterate/CHANGES.md` opens with a round-4 section saying there is nothing to merge and what the unused switches are.
+Why nothing was there to win, in one line each:
+- The stretch-by-stretch dishonesty of the first decode is real on slow fading (fades claim 2-4 times what they hold) but the weak-signal loop's first refit already removes most of it.
+- Late in the loop the only large term is the path itself; the feedback's scaling is worth under 0.5% even with the true bits in hand, and its faults cannot be seen from inside.
+- A try that fails is short of information from its first pass, so the end of the loop is the wrong place to look for airtime.
+No process of this track is left running.
+
+## 03:15  referee  the turn-time mend works in `final_weak`; `final` gains at 512 bytes, 0 dB and is slightly behind in two cells
+`limit/referee/mended.py`, live `limit/final/modem.py` (sha1 62cf5b8a), white noise, seeds 9000-9007, 8 pairs a cell, airtime against `8hs2-patient`; all read, none wrong, no false airtime claims.
+`final_weak`: same airtime as the referee's scaled version on 32/32 trials, so the fault at 512 bytes is gone (512 bytes -0.6% at 0 and -6 dB; 32 bytes -10.3% at -12, -0.7% at -6 dB).
+`final`: 512 bytes -8.1% at 0 dB (8 shorter / 0 longer), +2.6% at -6 dB (2/6); 32 bytes +2.0% at -12 dB (3/5), -2.9% at -6 dB (5/3).
+
+## 03:19  nonbin  round 2: white noise -15 dB brought to 40 trials
+Seeds 2024-2039 added (`--seed0 2024` and `2032`, 8 trials each: 13.42 s and 13.64 s). `nb_const`, 40 trials, seeds 2000-2039: see `limit/nonbin/GRID.md`
+(`final_weak` 13.53 s, `final` 14.38 s, `8hs2-patient` 15.89 s on the same seeds).
