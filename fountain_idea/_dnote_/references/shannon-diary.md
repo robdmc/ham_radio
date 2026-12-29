@@ -1,6 +1,6 @@
 # Trials diary, 28-29 December 2026 (unedited)
 
-The log kept while the trials in `shannon-trials.md` ran, copied whole from `limit/TRIALS.md` on branch `shannon-limit`, commit `9befb8c`. Start with that page: this one is in order of time, and later entries correct earlier ones. Paths beginning `limit/` are on that branch. Tracks: `calc` and `splice` (signal shape), `code` and `nonbin` (the code), `iterate` and `budget` (the receiver), `bench`, `final` (putting it together), `referee` (checks), `orchestrator` (decisions). `final` changed meaning at 01:57 and again at 03:22.
+The log kept while the trials in `shannon-trials.md` ran, copied whole from `limit/TRIALS.md` on branch `experiments/shannon-limit`, commit `9befb8c`. Start with that page: this one is in order of time, and later entries correct earlier ones. Paths beginning `limit/` are on that branch. Tracks: `calc` and `splice` (signal shape), `code` and `nonbin` (the code), `iterate` and `budget` (the receiver), `bench`, `final` (putting it together), `referee` (checks), `orchestrator` (decisions). `final` changed meaning at 01:57 and again at 03:22.
 
 ---
 
