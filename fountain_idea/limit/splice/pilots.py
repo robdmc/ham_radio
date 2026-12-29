@@ -1,5 +1,6 @@
 """The integrator's modem with the known symbols laid out part by part. Factories for limit/bench.py, by name:
 b60r5_w40r5_o20 = a run of 5 every 60 symbols in the parts before the 2 phases, a run of 5 every 40 in the 2 phases, an opening of 20. today = b40r5_w40r5_o20.
+A leading a40r5_ lays out the first 0.6 s (8 phases) apart from the 4 phases that follow.
 modem_0152.py is limit/final/modem.py as it stood at 01:52, when `final` became the three-part stream."""
 import functools, re
 import numpy as np
@@ -50,16 +51,16 @@ class Pilots(base.Modem, Laid):
             yield self.when(max(1, int(np.searchsorted(self.sent, bits)))) / FS
 
 
-def build(size, body=(40, 5), weak=(40, 5), opening=20):
+def build(size, body=(40, 5), weak=(40, 5), opening=20, start=None):
     k = dict(rule="off")
     for s in base.ALL: k.update(base.SWITCHES[s])
-    return Pilots(size, 40., layout=[body] * (len(k["plan"]) - 1) + [weak], opening=opening, **k)
+    return Pilots(size, 40., layout=[start or body] + [body] * (len(k["plan"]) - 2) + [weak], opening=opening, **k)
 
 
 def today(size): return build(size)
 
 
 def __getattr__(name):
-    m = re.fullmatch(r"b(\d+)r(\d+)_w(\d+)r(\d+)_o(\d+)", name)
+    m = re.fullmatch(r"(?:a(\d+)r(\d+)_)?b(\d+)r(\d+)_w(\d+)r(\d+)_o(\d+)", name)
     if not m: raise AttributeError(name)
-    a = list(map(int, m.groups())); return lambda size: build(size, tuple(a[:2]), tuple(a[2:4]), a[4])
+    s, a = m.groups()[:2], list(map(int, m.groups()[2:])); start = (int(s[0]), int(s[1])) if s[0] else None; return lambda size: build(size, tuple(a[:2]), tuple(a[2:4]), a[4], start)

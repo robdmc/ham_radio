@@ -1,0 +1,2 @@
+iterate.path:best awgn -12 dB: read 20/20, airtime 7.99 s +-0.08, 128 bit/s = 55% white, 55% ergodic, 55% path; peak/avg 0.09 dB; 10 s work/trial
+iterate.path:best moderate -12 dB: read 40/40, airtime 10.52 s +-0.29, 97 bit/s = 42% white, 46% ergodic, 48% path; peak/avg 0.09 dB; 16 s work/trial

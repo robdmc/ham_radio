@@ -6,14 +6,19 @@ changes to the path fit. So no signal is read later than `final` reads it; the t
 because what `final` heard still decides which tries are skipped.
 
 Nothing in `limit/final/` was edited. `limit/iterate/fsnap/` is a copy of `limit/final/{modem,stream,turbo}.py`
-taken at 00:57 on 2026-12-29 (three import lines changed); `iterate.path:final` built from it reproduces the
-grid's `final` trial for trial (moderate 0 dB, 40 signals, none differ). `limit/iterate/path.py:Path` subclasses
-`fsnap.modem.Modem`.
+(three import lines changed). `modem.py` is the version of 01:52 on 2026-12-29, in which `final` is the stream with the
+filtered 8-phase opening and 4-phase body, and `final_weak` is what `final` was until then; `stream.py` and `turbo.py`
+have not changed since 23:54. `limit/iterate/path.py:Path` subclasses `fsnap.modem.Modem`.
+
+| factory | built on | checked against the grid |
+|---|---|---|
+| `iterate.path:best` | `final` (01:52): `8hs22` to 0.6 s, `4hs22` to 4.5 s, then `2rc3s` | `iterate.path:final`, see TRIALS.md |
+| `iterate.path:best_weak` | `final_weak` (= `final` of 00:57): `8hs2` to 4.5 s, then `2rc3` | moderate 0 dB, 40 signals, none differ |
 
 Run: `uv run --with numba --with numpy --with scipy python limit/bench.py --modem iterate.path:best ...`
 
-Settings of `best`: `Path(size, 40., **FINAL, kno=3, adapt=True, after=True, nda=2, lags=(0, 1, 2), ndaw=.5)`,
-`FINAL` being `final`'s own settings (rule ladder, 16 passes, skip 4, weak 200, parity g11, 8hs2 to 4.5 s then 2rc3).
+Settings: `Path(size, 40., **FINAL, kno=3, adapt=True, after=True, nda=2, lags=(0, 1, 2), ndaw=.5)`, `FINAL` being the
+integrator's own settings for that stream (rule ladder, 16 passes, skip 4, weak 200, parity g11, and the plan).
 
 ## The second try: three changes, all in the path fit
 
@@ -68,12 +73,14 @@ Switches of `Path` that are OFF in `best` (trials that lost or measuring tools; 
 ## For merging into `limit/final/modem.py`
 
 - Put the three changes behind one switch and keep the second-try form (`after`): it is what makes the result
-  never later than `final`. Work: a try that fails costs up to twice `final`'s (measured 7 s a signal against 4 s on
-  white noise at -12 dB). To save that, the changes alone (`iterate.path:t_adapt`) measured the same airtimes as
-  `best` on the tuning cells, but are not guaranteed.
-- If the stream changes (4-phase body, filtered opening): change 3 needs `rho(kind)` for each new alphabet; it is
-  worth having only where that mean is large (2 phases). A filtered part changes `rho`: compute it from the filtered
-  signal. Changes 1 and 2 do not look at the alphabet.
-- The snapshot must be refreshed if `final` changes: `best` is "never later than the `final` of 00:57".
+  never later than `final`. Work: every failed try is made twice (measured on `final_weak`: 9 s a signal against 3.3 s
+  on white noise at -12 dB, 11 s against 4.9 s on moderate -12 dB, 5-6 s against 3 s at -6 dB). To save that, the
+  changes alone (`iterate.path:t_adapt`) measured the same airtime as `best_weak` on the one tuning cell where both
+  ran (white -12 dB, 7.63 s), but are not guaranteed.
+- Change 3 acts only on parts with 2 phases (`rho(kind)` is computed for whatever 2-phase kind the plan names:
+  `2rc3`, `2rc3s`). For 4 and 8 phases the mean of the squares is nil and nothing is added. If a 2-phase part were ever
+  filtered at the sender, `rho` would have to be computed from the filtered signal. Changes 1 and 2 do not look at the
+  alphabet.
+- The snapshot must be refreshed whenever `final` changes: `best` is "never later than the `final` of 01:52".
 - Round 2's change (two loops on a weak try) is already in `final` as `weak` (and `twice`, off); nothing of it is
   repeated here.

@@ -1,0 +1,18 @@
+nonbin.modem:nb_off awgn 6 dB: read 16/16, airtime 1.63 s +-0.01, 629 bit/s = 27% white, 27% ergodic, 27% path; peak/avg 0.00 dB; 0 s work/trial
+    1.61 1.61 1.61 1.61 1.61 1.61 1.70 1.70 1.70 1.61 1.61 1.61 1.61 1.61 1.61 1.61
+nonbin.modem:nb_r30 awgn 6 dB: read 16/16, airtime 1.63 s +-0.01, 629 bit/s = 27% white, 27% ergodic, 27% path; peak/avg 0.00 dB; 0 s work/trial
+    1.61 1.61 1.61 1.61 1.61 1.61 1.70 1.70 1.70 1.61 1.61 1.61 1.61 1.61 1.61 1.61
+8hs2-patient awgn 6 dB: read 16/16, airtime 1.66 s +-0.01, 615 bit/s = 27% white, 27% ergodic, 27% path; peak/avg 0.00 dB; 0 s work/trial
+    1.69 1.69 1.69 1.69 1.61 1.78 1.69 1.69 1.69 1.61 1.61 1.61 1.61 1.61 1.69 1.61
+nonbin.modem:nb_off awgn 0 dB: read 16/16, airtime 2.17 s +-0.02, 471 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 5 s work/trial
+    2.16 2.06 2.16 2.16 2.27 2.16 2.16 2.27 2.16 2.16 2.16 2.27 2.16 2.06 2.16 2.27
+nonbin.modem:nb_off awgn -6 dB: read 16/16, airtime 3.40 s +-0.03, 302 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 13 s work/trial
+    3.52 3.19 3.35 3.52 3.52 3.35 3.35 3.70 3.35 3.35 3.35 3.35 3.35 3.35 3.35 3.35
+nonbin.modem:nb_r30 awgn 0 dB: read 16/16, airtime 2.14 s +-0.02, 478 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 7 s work/trial
+    2.16 2.06 2.16 2.16 2.27 2.06 2.16 2.27 2.16 2.16 2.06 2.16 2.16 2.06 2.06 2.16
+8hs2-patient awgn 0 dB: read 16/16, airtime 2.17 s +-0.02, 472 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 2 s work/trial
+    2.27 2.27 2.06 2.16 2.16 2.16 2.16 2.27 2.27 2.06 2.06 2.16 2.06 2.16 2.27 2.16
+nonbin.modem:nb_off moderate -6 dB: read 16/16, airtime 4.38 s +-0.29, 234 bit/s = 35% white, 42% ergodic, 47% path; peak/avg 0.00 dB; 16 s work/trial
+    4.72 5.20 3.70 3.35 3.70 7.32 3.35 3.70 3.52 4.08 4.28 5.46 3.52 3.04 5.20 6.02
+nonbin.modem:nb_w400 awgn -6 dB: read 16/16, airtime 3.67 s +-0.03, 279 bit/s = 42% white, 42% ergodic, 42% path; peak/avg 0.00 dB; 21 s work/trial
+    3.70 3.52 3.52 3.88 3.88 3.70 3.70 3.88 3.52 3.70 3.52 3.70 3.70 3.52 3.52 3.70

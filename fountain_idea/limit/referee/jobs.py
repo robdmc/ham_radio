@@ -1,7 +1,6 @@
-"""The trials of checks 2, 4, 5 and 6: each job a line in out/NAME.jsonl; jobs already there are skipped. jobs.py NAME PROCESSES"""
+"""The trials of checks 2, 4, 5 and 6: each job a line in out/NAME.jsonl; jobs already there are skipped. jobs.py NAME[,NAME] HOUR: one process, stops at that local time"""
 import sys, json, time; sys.path.insert(0, "limit")
 from pathlib import Path
-from concurrent.futures import ProcessPoolExecutor
 import bench, numpy as np
 OUT = Path("limit/referee/out"); FS = 8000; near = []
 
@@ -50,17 +49,23 @@ def do(j):
 def jobs(name):
     three, two = ("claimed", "patient", "today"), ("claimed", "patient")
     if name == "false":
-        J = [dict(kind="noise", modem=m, seed=s, snr=0, secs=20 + s % 3 * 10) for s in range(200) for m in (("claimed", "today") if s < 100 else ("claimed",))]
-        S = [dict(kind="stops", modem=m, seed=1000 + s, snr=-6 if s % 2 else -12, sent=2.4 if s % 2 else 5.5, secs=16) for s in range(40) for m in ("claimed", "today")]
+        J = [dict(kind="noise", modem=m, seed=s, snr=0, secs=20 if s < 160 else 40) for s in range(200) for m in (("claimed", "today") if s < 40 else ("claimed",))]
+        S = [dict(kind="stops", modem=m, seed=1000 + s, snr=-6 if s % 2 else -12, sent=2.4 if s % 2 else 5.5, secs=16) for s in range(24) for m in ("claimed", "today")]
         return [dict(kind="other", modem=m, seed=2000 + s, snr=0, secs=16) for s in range(24) for m in ("claimed", "today")] + S + J
     if name == "fresh":
         C = [("awgn", -15), ("awgn", -12), ("awgn", -6), ("awgn", 0)] + [(c, s) for c in ("measured", "disturbed") for s in (-12, -6, 0)]; return [dict(modem=m, channel=c, snr=s, seed=9000 + i) for i in range(40) for c, s in C for m in three]
     if name == "off":
-        A = [dict(hz=5), dict(ms=5), dict(hz=2, ms=1), dict(drift=.1), dict(hz=5, ms=5)]; return [dict(modem=m, channel=c, snr=s, seed=9000 + i, **a) for i in range(24) for a in A for c in ("awgn", "disturbed") for s in (-12, -6) for m in two]
-    if name == "size": return [dict(modem=m, channel="awgn", snr=s, seed=9000 + i, size=z) for i in range(12) for z, s in ((32, -12), (32, -6), (512, -6), (512, 0)) for m in three]
+        A = [dict(hz=5, ms=5), dict(hz=2, ms=1), dict(drift=.1)]; return [dict(modem=m, channel=c, snr=s, seed=9000 + i, **a) for i in range(24) for a in A for c in ("awgn", "disturbed") for s in (-12, -6) for m in two]
+    if name == "size": return [dict(modem=m, channel="awgn", snr=s, seed=9000 + i, size=z) for i in range(8) for z, s in ((32, -12), (32, -6), (512, -6), (512, 0)) for m in two]
+    if name in ("up", "down"): return sorted(jobs("fresh") + jobs("off"), key=lambda j: j["seed"] if name == "up" else (-j["seed"] if j["seed"] < 9026 else 0))      # fresh and off together, seed by seed; down: from 9025 downwards
 
 
 if __name__ == "__main__":
-    name, n = sys.argv[1:]; f = OUT / f"{name}.jsonl"; J = jobs(name); keys = set().union(*J); line = lambda v: json.dumps({k: v[k] for k in v if k in keys}, sort_keys=True); have = {line(json.loads(l)) for l in open(f)} if f.exists() else set(); J = [j for j in J if line(j) not in have]
-    with ProcessPoolExecutor(int(n)) as pool, open(f, "a") as out:
-        for r in pool.map(do, J): out.write(json.dumps(r) + "\n"); out.flush()
+    KEYS = ("kind", "modem", "channel", "seed", "snr", "secs", "sent", "size", "hz", "ms", "drift"); line = lambda v: json.dumps({k: v[k] for k in KEYS if k in v}, sort_keys=True); last = float(sys.argv[2])      # last: local time in hours at which to stop
+    for name in sys.argv[1].split(","):
+        for j in jobs(name):
+            f = OUT / f"{name if name not in ('up', 'down') else 'off' if set(j) & {'hz', 'ms', 'drift'} else 'fresh'}.jsonl"
+            if f.exists() and line(j) in {line(json.loads(l)) for l in open(f)}: continue
+            c = time.localtime()
+            if c.tm_hour + c.tm_min / 60 >= last: sys.exit("time is up")
+            r = json.dumps(do(j)) + "\n"; open(f, "a").write(r)

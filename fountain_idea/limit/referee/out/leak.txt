@@ -1,0 +1,8 @@
+claimed awgn -12 same airtime 10 of 10 right body 10 bench read 10 different: []
+claimed disturbed -12 same airtime 10 of 10 right body 10 bench read 10 different: []
+claimed awgn 0 same airtime 10 of 10 right body 10 bench read 10 different: []
+claimed disturbed 0 same airtime 9 of 10 right body 10 bench read 10 different: [(3.04125, 3.19125)]
+patient awgn -12 same airtime 10 of 10 right body 10 bench read 10 different: []
+patient disturbed -12 same airtime 10 of 10 right body 10 bench read 10 different: []
+patient awgn 0 same airtime 10 of 10 right body 10 bench read 10 different: []
+patient disturbed 0 same airtime 10 of 10 right body 10 bench read 10 different: []

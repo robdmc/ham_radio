@@ -63,7 +63,9 @@ def rho(kind, lags=8, n=40000):
     return np.array([[np.mean((s[m] * s[m + d])[(m % spr) == j]) for d in range(-lags, lags + 1)] for j in range(spr)])
 
 
-FINAL = dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("8hs2", 4.5), ("2rc3", None)))      # the integrator's `final`
+BASE = dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11")
+FINAL_WEAK = dict(**BASE, plan=(("8hs2", 4.5), ("2rc3", None)))      # the integrator's `final` of 00:57, since 01:52 its `final_weak`
+FINAL = dict(**BASE, plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s", None)))      # the integrator's `final` since 01:52: filtered 8-phase opening, filtered 4 phases, then 2
 
 
 class Path(fm.Modem):
@@ -197,11 +199,13 @@ class Path(fm.Modem):
         self.trace = h; return r                              # what `final` heard decides which tries are skipped, so the tries are final's
 
 
-def final(size): return Path(size, 40., **FINAL)                # must equal final.modem:final
+def final(size): return Path(size, 40., **FINAL)                     # must equal final.modem:final (01:52)
+def final_weak(size): return Path(size, 40., **FINAL_WEAK)           # must equal final.modem:final_weak (= final of 00:57)
 def genie(size): return Path(size, 40., genie=True, **FINAL)
+def genie_weak(size): return Path(size, 40., genie=True, **FINAL_WEAK)
 
 
-def var(**k): return lambda size: Path(size, 40., **{**FINAL, **k})
+def var(**k): return lambda size: Path(size, 40., **{**FINAL_WEAK, **k})
 
 
 VARIANTS = dict(final=final, genie=genie, pre0=var(pre=0), pre6=var(pre=6), pre12=var(pre=12), t1=var(trust={2: 1.}), t1pre6=var(trust={2: 1.}, pre=6), t7pre6=var(trust={2: .7}, pre=6), kno3=var(kno=3), kno3pre0=var(kno=3, pre=0), kno3t1pre6=var(kno=3, trust={2: 1.}, pre=6),
@@ -213,18 +217,21 @@ VARIANTS = dict(final=final, genie=genie, pre0=var(pre=0), pre6=var(pre=6), pre1
 
 # tuning variants for airtime runs (bench): all are `final` with changes to the path fit only
 NDA = dict(nda=2, lags=(0, 1, 2), ndaw=.5)
-def t_kno(size): return Path(size, 40., **{**FINAL, "kno": 3})
-def t_nda(size): return Path(size, 40., **{**FINAL, "kno": 3, **NDA})
-def t_nda_p0(size): return Path(size, 40., **{**FINAL, "kno": 3, "pre": 0, **NDA})
-def t_nda_s03(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": .3, **NDA})
-def t_nda_s25(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": 2.5, **NDA})
-def t_s03(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": .3})
-def t_s25(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": 2.5})
-def t_adapt(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, **NDA})                 # the changes alone
-def t_m0(size): return Path(size, 40., **{**FINAL, "kno": 3, "pre": 0, "more": 0, "adapt": True, **NDA})      # no refinements from guesses at all
-def t_own2(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "own2": True, **NDA})
-def t_m0own2(size): return Path(size, 40., **{**FINAL, "kno": 3, "pre": 0, "more": 0, "adapt": True, "own2": True, **NDA})
-def t_adapt0(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True})                      # fading rate chosen, no squares
-def best(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "after": True, **NDA})      # final's try first, then the changes
-def t_e60(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "every": (60,), **NDA})      # known runs every 60 symbols in both parts (8.5% known), with the changes; a different stream
-def f_e60(size): return Path(size, 40., **{**FINAL, "every": (60,)})                                      # the same stream with final's receiver
+def t_kno(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3})
+def t_nda(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, **NDA})
+def t_nda_p0(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "pre": 0, **NDA})
+def t_nda_s03(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "stiff": .3, **NDA})
+def t_nda_s25(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "stiff": 2.5, **NDA})
+def t_s03(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "stiff": .3})
+def t_s25(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "stiff": 2.5})
+def t_adapt(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "adapt": True, **NDA})                 # the changes alone
+def t_m0(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "pre": 0, "more": 0, "adapt": True, **NDA})      # no refinements from guesses at all
+def t_own2(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "adapt": True, "own2": True, **NDA})
+def t_m0own2(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "pre": 0, "more": 0, "adapt": True, "own2": True, **NDA})
+def t_adapt0(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "adapt": True})                      # fading rate chosen, no squares
+CHANGES = dict(kno=3, adapt=True, after=True, **NDA)
+def best(size): return Path(size, 40., **FINAL, **CHANGES)           # final's try first, then the changes
+def best_weak(size): return Path(size, 40., **FINAL_WEAK, **CHANGES) # the same on final_weak (the runs named iterate.path:best in out/v3.jsonl)
+def t_adapt_new(size): return Path(size, 40., **FINAL, kno=3, adapt=True, **NDA)      # the changes alone on the 01:52 final
+def t_e60(size): return Path(size, 40., **{**FINAL_WEAK, "kno": 3, "adapt": True, "every": (60,), **NDA})      # known runs every 60 symbols in both parts (8.5% known), with the changes; a different stream
+def f_e60(size): return Path(size, 40., **{**FINAL_WEAK, "every": (60,)})                                      # the same stream with final's receiver

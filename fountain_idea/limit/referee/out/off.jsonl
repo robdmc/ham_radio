@@ -1,0 +1,120 @@
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9000, "hz": 5, "ms": 5, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 8.983248233795166}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9000, "hz": 5, "ms": 5, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.763492107391357}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9000, "hz": 5, "ms": 5, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 5.901604890823364}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9000, "hz": 5, "ms": 5, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.786639928817749}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9000, "hz": 5, "ms": 5, "airtime": 10.29875, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 9.278135061264038}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9000, "hz": 5, "ms": 5, "airtime": 10.81125, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 7.190186023712158}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9000, "hz": 5, "ms": 5, "airtime": 5.46125, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 4.633800983428955}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9000, "hz": 5, "ms": 5, "airtime": 5.46, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 4.867510080337524}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9000, "hz": 2, "ms": 1, "airtime": 7.31875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.452903747558594}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9000, "hz": 2, "ms": 1, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.125358819961548}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9000, "hz": 2, "ms": 1, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 5.248875141143799}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9000, "hz": 2, "ms": 1, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.146353006362915}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9000, "hz": 2, "ms": 1, "airtime": 10.29875, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 8.192734956741333}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9000, "hz": 2, "ms": 1, "airtime": 10.81125, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 7.379899024963379}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9000, "hz": 2, "ms": 1, "airtime": 5.46125, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 4.474153995513916}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9000, "hz": 2, "ms": 1, "airtime": 5.46, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 4.849304914474487}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9000, "drift": 0.1, "airtime": 7.31875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.6826560497283936}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9000, "drift": 0.1, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.678947925567627}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9000, "drift": 0.1, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 5.012009859085083}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9000, "drift": 0.1, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.179358959197998}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9000, "drift": 0.1, "airtime": 10.29875, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 9.01237416267395}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9000, "drift": 0.1, "airtime": 11.354999999999999, "read": true, "wrong": false, "limit": 5.215199873314162, "work": 8.27145504951477}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9000, "drift": 0.1, "airtime": 5.46125, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 5.085743188858032}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9000, "drift": 0.1, "airtime": 5.46, "read": true, "wrong": false, "limit": 1.746528612195233, "work": 5.334371089935303}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9001, "hz": 5, "ms": 5, "airtime": 8.06875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.9507668018341064}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9001, "hz": 5, "ms": 5, "airtime": 8.895, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 7.196936130523682}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9001, "hz": 5, "ms": 5, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.3993189334869385}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9001, "hz": 5, "ms": 5, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.070256233215332}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9001, "hz": 5, "ms": 5, "airtime": 8.06875, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 6.302056312561035}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9001, "hz": 5, "ms": 5, "airtime": 8.895, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 7.595358848571777}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9001, "hz": 5, "ms": 5, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 5.017864942550659}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9001, "hz": 5, "ms": 5, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 3.357423782348633}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9001, "hz": 2, "ms": 1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.748239755630493}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9001, "hz": 2, "ms": 1, "airtime": 8.895, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 8.318565845489502}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9001, "hz": 2, "ms": 1, "airtime": 3.19125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.454712152481079}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9001, "hz": 2, "ms": 1, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.974256753921509}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9001, "hz": 2, "ms": 1, "airtime": 8.06875, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 6.340409994125366}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9001, "hz": 2, "ms": 1, "airtime": 8.895, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 7.98265814781189}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9001, "hz": 2, "ms": 1, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 5.655158996582031}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9001, "hz": 2, "ms": 1, "airtime": 3.6975, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 3.965507745742798}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9001, "drift": 0.1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.4745848178863525}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9001, "drift": 0.1, "airtime": 8.895, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 7.7393388748168945}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9001, "drift": 0.1, "airtime": 3.19125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.4526419639587402}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9001, "drift": 0.1, "airtime": 3.1912499999999997, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.8703770637512207}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9001, "drift": 0.1, "airtime": 8.47125, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 8.501391887664795}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9001, "drift": 0.1, "airtime": 8.895, "read": true, "wrong": false, "limit": 3.942538391226288, "work": 7.107239246368408}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9001, "drift": 0.1, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 6.046075105667114}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9001, "drift": 0.1, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.2971257243011243, "work": 3.846349000930786}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9002, "hz": 5, "ms": 5, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.754324913024902}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9002, "hz": 5, "ms": 5, "airtime": 8.47125, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 6.622247934341431}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9002, "hz": 5, "ms": 5, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.152238130569458}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9002, "hz": 5, "ms": 5, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.752847909927368}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9002, "hz": 5, "ms": 5, "airtime": 8.47125, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 9.68826675415039}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9002, "hz": 5, "ms": 5, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 9.681354999542236}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9002, "hz": 5, "ms": 5, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 3.518467903137207}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9002, "hz": 5, "ms": 5, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 2.691080093383789}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9002, "hz": 2, "ms": 1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.436603784561157}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9002, "hz": 2, "ms": 1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.978180170059204}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9002, "hz": 2, "ms": 1, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.0604212284088135}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9002, "hz": 2, "ms": 1, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.517287015914917}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9002, "hz": 2, "ms": 1, "airtime": 8.47125, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 12.159039974212646}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9002, "hz": 2, "ms": 1, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 8.95363974571228}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9002, "hz": 2, "ms": 1, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 3.70538330078125}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9002, "hz": 2, "ms": 1, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 2.944814920425415}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9002, "drift": 0.1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.991383075714111}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9002, "drift": 0.1, "airtime": 8.07, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.964760780334473}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9002, "drift": 0.1, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.026301145553589}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9002, "drift": 0.1, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.5747199058532715}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9002, "drift": 0.1, "airtime": 8.89625, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 10.146521091461182}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9002, "drift": 0.1, "airtime": 9.341249999999999, "read": true, "wrong": false, "limit": 2.261069965514562, "work": 10.079885005950928}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9002, "drift": 0.1, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 3.7244486808776855}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9002, "drift": 0.1, "airtime": 2.76, "read": true, "wrong": false, "limit": 1.0318094053571827, "work": 2.6662678718566895}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9003, "hz": 5, "ms": 5, "airtime": 7.31875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 3.20963191986084}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9003, "hz": 5, "ms": 5, "airtime": 8.07, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.366276025772095}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9003, "hz": 5, "ms": 5, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.4673120975494385}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9003, "hz": 5, "ms": 5, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 2.370979070663452}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9003, "hz": 5, "ms": 5, "airtime": 10.81375, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 5.481196165084839}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9003, "hz": 5, "ms": 5, "airtime": 11.921249999999999, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 5.8481221199035645}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9003, "hz": 5, "ms": 5, "airtime": 4.27875, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 5.251195192337036}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9003, "hz": 5, "ms": 5, "airtime": 4.4925, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 4.072784185409546}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9003, "hz": 2, "ms": 1, "airtime": 7.31875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 3.742086172103882}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9003, "hz": 2, "ms": 1, "airtime": 8.07, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 5.132177829742432}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9003, "hz": 2, "ms": 1, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.208364009857178}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9003, "hz": 2, "ms": 1, "airtime": 3.3524999999999996, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.1154181957244873}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9003, "hz": 2, "ms": 1, "airtime": 10.81375, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 7.933363914489746}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9003, "hz": 2, "ms": 1, "airtime": 11.921249999999999, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 7.086209058761597}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9003, "hz": 2, "ms": 1, "airtime": 4.27875, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 6.6937878131866455}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9003, "hz": 2, "ms": 1, "airtime": 4.27875, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 4.995959997177124}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9003, "drift": 0.1, "airtime": 7.31875, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 3.9498188495635986}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9003, "drift": 0.1, "airtime": 8.47125, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 7.889051914215088}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9003, "drift": 0.1, "airtime": 3.3525, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.3791282176971436}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9003, "drift": 0.1, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.283315896987915}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9003, "drift": 0.1, "airtime": 11.35375, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 9.55626392364502}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9003, "drift": 0.1, "airtime": 11.921249999999999, "read": true, "wrong": false, "limit": 5.344403532268543, "work": 7.994081974029541}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9003, "drift": 0.1, "airtime": 4.49375, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 5.684443950653076}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9003, "drift": 0.1, "airtime": 4.4925, "read": true, "wrong": false, "limit": 1.3742163883293574, "work": 4.494234085083008}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9004, "hz": 5, "ms": 5, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.403248071670532}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9004, "hz": 5, "ms": 5, "airtime": 8.47125, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 8.00656533241272}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9004, "hz": 5, "ms": 5, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.49660325050354}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9004, "hz": 5, "ms": 5, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.3387084007263184}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9004, "hz": 5, "ms": 5, "airtime": 11.92125, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 9.000078916549683}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9004, "hz": 5, "ms": 5, "airtime": 13.143749999999999, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 8.799329996109009}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9004, "hz": 5, "ms": 5, "airtime": 5.20125, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 4.470873832702637}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9004, "hz": 5, "ms": 5, "airtime": 5.20125, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 3.781675100326538}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9004, "hz": 2, "ms": 1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 3.9089198112487793}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9004, "hz": 2, "ms": 1, "airtime": 8.07, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 7.470610857009888}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9004, "hz": 2, "ms": 1, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 4.587086915969849}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9004, "hz": 2, "ms": 1, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.154310941696167}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9004, "hz": 2, "ms": 1, "airtime": 12.51625, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 10.750511169433594}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9004, "hz": 2, "ms": 1, "airtime": 13.143749999999999, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 8.992507934570312}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9004, "hz": 2, "ms": 1, "airtime": 5.20125, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 4.297568082809448}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9004, "hz": 2, "ms": 1, "airtime": 4.953749999999999, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 3.532519817352295}
+{"modem": "claimed", "channel": "awgn", "snr": -12, "seed": 9004, "drift": 0.1, "airtime": 7.68375, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 4.093102216720581}
+{"modem": "patient", "channel": "awgn", "snr": -12, "seed": 9004, "drift": 0.1, "airtime": 8.07, "read": true, "wrong": false, "limit": 4.421634481857707, "work": 6.715965032577515}
+{"modem": "claimed", "channel": "awgn", "snr": -6, "seed": 9004, "drift": 0.1, "airtime": 3.52125, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.8196208477020264}
+{"modem": "patient", "channel": "awgn", "snr": -6, "seed": 9004, "drift": 0.1, "airtime": 3.5212499999999998, "read": true, "wrong": false, "limit": 1.5444506067655255, "work": 3.3850297927856445}
+{"modem": "claimed", "channel": "disturbed", "snr": -12, "seed": 9004, "drift": 0.1, "airtime": 12.51625, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 8.425616025924683}
+{"modem": "patient", "channel": "disturbed", "snr": -12, "seed": 9004, "drift": 0.1, "airtime": 15.21375, "read": true, "wrong": false, "limit": 6.706069171332477, "work": 11.25961685180664}
+{"modem": "claimed", "channel": "disturbed", "snr": -6, "seed": 9004, "drift": 0.1, "airtime": 5.20125, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 5.006261825561523}
+{"modem": "patient", "channel": "disturbed", "snr": -6, "seed": 9004, "drift": 0.1, "airtime": 4.953749999999999, "read": true, "wrong": false, "limit": 2.745372672093874, "work": 3.205764055252075}

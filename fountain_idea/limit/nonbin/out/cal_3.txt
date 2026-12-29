@@ -1,0 +1,2 @@
+nonbin.modem:nb_off awgn -6 dB: read 8/8, airtime 3.44 s +-0.06, 298 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 20 s work/trial
+    3.52 3.19 3.35 3.52 3.52 3.35 3.35 3.70

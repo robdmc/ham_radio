@@ -5,3 +5,6 @@ iterate.path:best measured -6 dB: read 40/40, airtime 4.31 s +-0.22, 238 bit/s =
 iterate.path:best awgn 0 dB: read 40/40, airtime 2.10 s +-0.01, 487 bit/s = 35% white, 35% ergodic, 35% path; peak/avg 0.00 dB; 3 s work/trial
 iterate.path:best moderate 0 dB: read 40/40, airtime 2.51 s +-0.08, 408 bit/s = 29% white, 35% ergodic, 39% path; peak/avg 0.00 dB; 3 s work/trial
 iterate.path:best disturbed 0 dB: read 40/40, airtime 2.49 s +-0.05, 411 bit/s = 29% white, 35% ergodic, 36% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.path:best measured 0 dB: read 40/40, airtime 2.61 s +-0.14, 392 bit/s = 28% white, 32% ergodic, 33% path; peak/avg 0.00 dB; 3 s work/trial
+true symbols for the fit, awgn -6 dB: read 24/24, airtime 3.21 s, 319 bit/s
+true symbols for the fit, moderate -6 dB: read 24/24, airtime 4.12 s, 249 bit/s

@@ -1156,3 +1156,81 @@ One message at a time: 1 of 64 reads 516 by density when cut at 5 s (`8hs2` 500 
 `--channel moderate --snr=-6 --trials 8 --seed0 3000`, same two modems: turbo 4.79 s +-0.40, 64-valued nested 4.55 s +-0.39 (-5.0%; paired -0.25 s; 6 shorter, 1 longer,
 1 equal). Thin (8 paths). Files of this track: `limit/nonbin/nb.py` (code, encoder, decoder), `awgn.py` (code alone), `sim2.py` (model, group trellis), `rx.py`
 (real receiver), `modems.py` (benchmark factories), `diag.py` (one reception pass by pass), results in `limit/nonbin/out/`.
+
+## 02:10  iterate  round 3 verdict on the `final` of 00:57 (now the integrator's `final_weak`): never later, 0-2.7% sooner
+`limit/iterate/path.py:best_weak` = `final_weak` + second try with three changes to the path fit (known-symbols fit three times; fading rate chosen per try from the known
+runs, slower than built only; squares of the 2-phase samples as further equations). Described in `limit/iterate/CHANGES.md`. Every try is first made exactly as `final_weak`
+makes it, so no signal can be read later. Snapshot check: `iterate.path:final` (then on the 00:57 code) reproduced the grid's moderate 0 dB cell, 40 signals, none differing.
+`limit/iterate/verdict3.sh iterate.path:best "channel snr 40" ...` (run before the factory was renamed `best_weak`; rows named `iterate.path:best` in `out/v3.jsonl`), seeds
+2000-2039, paired with `final.modem:final_weak` in `limit/final/out/grid.jsonl` by `limit/iterate/pair4.py weak` (ddata environment). True symbols: `truesym.py CHANNEL SNR 24 weak`
+(final_weak with the true symbols given to its path fit; seeds 2000-2023; a kind ceiling). Mean airtime; saved = percent of final_weak's airtime +- paired standard error;
+in brackets signals read sooner / later of 40.
+| cell | final_weak | best_weak | saved | true symbols (24) | final_weak behind it | best_weak behind it |
+| white -12 | 7.67 s | 7.53 s | 1.8 +-0.4% (15 / 0) | 7.24 s | 6.9% | 4.8% |
+| white -6 | 3.34 | 3.30 | 1.2 +-0.3% (10 / 0) | 3.21 | 4.4% | 3.1% |
+| white 0 | 2.12 | 2.10 | 0.7 +-0.3% (6 / 0) | not run | | |
+| measured -12 | 10.19 | 10.04 | 1.4 +-0.6% (8 / 0) | 8.13 | 20.5% | 19.8% |
+| measured -6 | 4.35 | 4.31 | 0.9 +-0.5% (5 / 0) | not run | | |
+| measured 0 | 2.62 | 2.61 | 0.4 +-0.2% (4 / 0) | not run | | |
+| moderate -12 | 10.07 | 9.80 | 2.7 +-0.7% (15 / 0) | 8.61 | 16.2% | 12.6% |
+| moderate -6 | 4.46 | 4.40 | 1.3 +-0.7% (6 / 0) | 4.12 | 11.5% | 9.7% |
+| moderate 0 | 2.51 | 2.51 | 0.2 +-0.1% (2 / 0) | not run | | |
+| disturbed -12 | 10.69 | 10.46 | 2.1 +-0.6% (12 / 0) | 8.51 | 23.6% | 21.0% |
+| disturbed -6 | 4.59 | 4.56 | 0.7 +-0.3% (4 / 0) | not run | | |
+| disturbed 0 | 2.49 | 2.49 | 0.0% (0 / 0) | not run | | |
+Work per signal: 9 s against 3.3 s on white -12 dB, 11 s against 4.9 s on moderate -12 dB, 5-6 s against 2.6-3 s at -6 dB (every failed try is made twice).
+Verdict: a small win in every cell but one, none later. The true-symbols receiver stays 20-24% ahead on measured and disturbed at -12 dB: these changes close a tenth of that.
+At 01:52 the integrator replaced `final` by a different stream (filtered 8-phase opening to 0.6 s, filtered 4 phases to 4.5 s, then 2 phases; `final_weak` is the old one).
+The snapshot was refreshed (`fsnap/modem.py`; `stream.py` and `turbo.py` are unchanged) and `iterate.path:best` now sits on the new `final`; its verdict cells are running.
+The extra cells begun for the old one (quiet, white -15 / -9 / -3) and the known-runs-every-60 trial were stopped unfinished to make room.
+
+## 02:10  referee  no leak from sender to receiver
+`limit/referee/leak.py` (write / read / bench), `since.py`, `repeat.py`; pinned copy of the claimed stream (`final_weak`). By reading: `receive` uses the samples, the plan, the message size and the 40 s the sender may last,
+nothing of the message, seed, channel or strength; `send` changes no attribute of the modem or its code (compared before and after). By experiment: 40 signals (white and disturbed, -12 and 0 dB, seeds 9100-9109) made in one process,
+samples alone saved, read in a fresh process starting from 0 s instead of the bench's Shannon airtime: 40/40 right bodies; airtimes equal the bench's on 39/40 at the first run, 40/40 at the second; `8hs2-patient` 40/40.
+The odd one (disturbed 0 dB, seed 9108: 3.19 s against 3.04) is rounding, not a leak: numba's code as just compiled and as loaded from its cache differ in the last digits (fastmath), and that try succeeds on pass 16 of 16. An empty cache
+reproduces 3.19, a filled one 3.04, every time. So a marginal trial may move by one try between machines or first and later runs; a shared bench's trials are not exactly repeatable. Verdict: holds.
+
+## 02:12  splice  known symbols part by part, before the 2 phases (tuning seeds 1000-1015, 16 trials a cell, paired)
+`limit/splice/pilots.py` on a frozen copy of the integrator's three-part `final` (01:52: 8 filtered phases to 0.6 s, 4 filtered to 4.5 s, 2 phases); `pilot_tune.sh`, `out/pilot_tune.jsonl`. Names: bGrR = in the
+parts before 4.5 s a run of R every G symbols; w = the same for the 2 phases; o = opening. Parts end where they do today; tries fall at the same number of coded bits as today's. Tries start at 0.7 of today's airtime.
+Change in rate against today's layout (b40r5_w40r5_o20), standard error 0.5-2 in white noise, 1-8 on disturbed:
+| layout | white -6 / 0 / +6 dB | disturbed -6 / 0 / +6 dB |
+| b60r5 | +0.9 / +3.5 / +4.6 | +0.1 / +1.5 / -1.4 |
+| b80r5 | +6.5 / +5.9 / +9.4 | -1.8 / -0.9 / -1.2 |
+| b120r5 | +7.5 / +9.8 / +9.3 | -7.9 / -12.3 / -8.4 |
+| b40r3 | +4.3 / +3.3 / +5.5 | -2.8 / -5.4 / -7.5 |
+| b60r3 | +2.4 / +4.5 / +3.3 | -8.1 / -19.1 / -20.6 |
+| opening 10 | +3.0 / +2.5 / +2.4 | +0.5 / +1.5 / +1.4 |
+| opening 40 | -0.1 / -1.2 / -3.5 | -2.4 / -2.4 / -2.4 |
+Verdict: runs of 3 lose to runs of 5 with the same number of known symbols; every 60-80 and an opening of 10 look like wins, every 120 breaks on disturbed. -12 dB and the 2-phase part running.
+
+## 02:25  nonbin  round 2: a coarser first graph for the strong end (checks on 37 symbols), model and receiver
+`nb.Code(1048, 6, base=37)`: first graph 10 checks on 37 symbols each (185 symbols, rate 0.946; two symbols may now share both their checks, which the grower allows only when
+nothing else has room), split level by level (10, 20, 40, 80, 160, 30 new symbols) down to checks on 3. 8-phase model, 40 messages, seed 41, bits per data symbol (share of the
+whole signal), against the looped turbo code and the base-12 family of the 01:27 entry:
+| SNR | turbo | base 12 | base 37 |
+| +6 dB | 2.884 (98.4%) | 2.770-2.783 | 2.868 (97.9%) |
+| +3 dB | 2.631 | 2.615 | 2.638 (95.9%) |
+| 0 dB | 2.253 | 2.279 | 2.262 |
+| -3 dB | 1.848 | 1.858 | 1.858 |
+| -6 dB | 1.415 | 1.448 | 1.454 |
+| -9 dB | 0.959 | 1.039 | 1.045 |
+| -12 dB | 0.600 | 0.643 | 0.642 |
+| -15 dB | 0.349 | 0.375 | 0.369 |
+(checks on 16: 2.772 at +6 dB, no better than 12.) Verdict: win; the +6 dB loss is gone (-0.6%) and nothing is lost below. In the receiver (`nonbin.modem:nb_off`, tuning seeds
+1000-1015, 16 trials, white noise): +6 dB 1.63 s against `8hs2-patient` 1.66 s; 0 dB 2.17 s against 2.17 s, and 2.14 s with 30 decoder rounds a pass instead of 8 (kept: 24).
+Loss: the weak-signal loop up to 400 bit/s claimed instead of 200: white -6 dB 3.67 s against 3.40 s (16 trials). The bar stays at 200.
+
+## 02:30  nonbin  round 2: the code as a switch in a copy of the combined modem (`limit/nonbin/modem.py`, `code="nb"`), multi-part plans, its own give-up rule and skipping
+`limit/nonbin/modem.py` = `limit/final/modem.py` plus the lines marked NONBIN; `limit/nonbin/nb.py` holds the code. With `code="turbo"` (default) it is the integrator's
+modem (`nonbin.modem:final_weak40` with 20 passes = `final.modem:final_weak`: same airtimes on the 2 trials checked). A unit (one 6-bit symbol or a multiplied copy) is
+2 consecutive data symbols of an 8-phase part, 3 of a 4-phase part, 6 of a 2-phase part; a unit never straddles a join: each part carries whole units and the 0-5 data
+symbols left over before a join are sent as known symbols (they lengthen the known run that closes the part). 16 phases (4 bits) are not supported.
+Give-up rule and skipping. The trace keeps the integrator's meaning: (information the scaled likelihoods claim, information in the code's beliefs of the message symbols,
+scale), the first two in shares of the message. Recorded with the rule off (`NB_TRACE=file`, tuning seeds 1000-1007: white -12 and -6 dB, moderate -12 dB, disturbed
+-6 dB, about 19 receptions) and replayed (`limit/nonbin/replay.py`): tries that read had heard at least 0.67 / 0.82 / 0.84 of the message at passes 1 / 3 / 5; hopeless
+tries stand still from about pass 5. The turbo bars (.4, .8, .9) would misfire (0.82 and 0.84 heard at passes 3 and 5 on a try that read). Chosen: bars .5 / .65 / .75,
+standstill (under .02 gained over 6 passes) in the weak-signal loop ONLY, skipping as built with these bars. Replay: 0 reads cut short, 0 passed over, 30% of the
+listening left. Standstill in the plain loop too: 1 read in 8 cut short at white -6 dB (its beliefs sat at 0.8 for six passes, then jumped): loss, dropped.
+Settings: 24 passes (40 in the weak-signal loop), 24 decoder rounds a pass, weak-signal loop under 200 bit/s claimed (on the scaled likelihoods), first graph 37.

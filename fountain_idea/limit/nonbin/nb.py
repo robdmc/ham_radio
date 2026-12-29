@@ -33,10 +33,11 @@ def peg(N, M, dc, rng):
                 for y in adj[x]:
                     if dist[y] < 0: dist[y] = dist[x] + 1; new.append(y)
             front = new
-        room = (deg < dc) & (np.arange(M) != a)
-        for y in adj[a]: room[y] = False
+        room = (deg < dc) & (np.arange(M) != a); twin = np.zeros(M)
+        for y in adj[a]: twin[y] += 1
+        if (room & (twin == 0)).any(): room &= twin == 0     # two symbols on the same two checks only when nothing else has room (graphs with few, large checks)
         if not room.any(): return None
-        d = np.where(dist < 0, 10 ** 6, dist).astype(float); score = np.where(room, d * 1000 - deg * 10 + rng.random(M), -1.); b = int(np.argmax(score))
+        d = np.where(dist < 0, 10 ** 6, dist).astype(float); score = np.where(room, d * 1000 - twin * 100 - deg * 10 + rng.random(M), -1e9); b = int(np.argmax(score))
         adj[a].append(b); adj[b].append(a); deg[a] += 1; deg[b] += 1; ends[v] = a, b
     return ends if (deg == dc).all() else None
 
@@ -159,6 +160,38 @@ def gather(ll, sym, r, mul, N):
         s, f = sym[t], r[t]
         for a in range(q): out[s, a] += ll[t, mul[f, a]]
     return out
+
+
+@nb.njit(cache=True, fastmath=True)
+def check_ll(logl, cv, ch, mul, s):
+    """Log-likelihood (up to a constant) that every check holds, were the symbol likelihoods raised to the power s: the judge of how much the likelihoods over-claim."""
+    N, q = logl.shape; M, dc = cv.shape; F = np.empty((dc, q)); tot = 0.
+    for m in range(M):
+        for j in range(dc):
+            v = cv[m, j]; h = ch[m, j]; top = logl[v].max(); z = 0.
+            for a in range(q): t = np.exp(s * (logl[v, a] - top)); F[j, mul[h, a]] = t; z += t
+            for a in range(q): F[j, a] /= z
+            fht(F[j])
+        acc = 0.
+        for a in range(q):
+            t = 1.
+            for j in range(dc): t *= F[j, a]
+            acc += t
+        tot += np.log(max(acc, 1e-300))
+    return tot
+
+
+@nb.njit(cache=True, fastmath=True)
+def spread(post, ll, sym, r, mul, back):
+    """What the code and the other copies say of each sent unit: its symbol's posterior less the unit's own evidence, to the power `back`; rows sum to 1."""
+    T, q = ll.shape; pr = np.zeros((T, q))
+    for t in range(T):
+        s, f = sym[t], r[t]; top = -1e300
+        for a in range(q): c = mul[f, a]; pr[t, c] = back * (post[s, a] - ll[t, c]); top = max(top, pr[t, c])
+        z = 0.
+        for c in range(q): pr[t, c] = np.exp(pr[t, c] - top); z += pr[t, c]
+        for c in range(q): pr[t, c] = pr[t, c] / z + 1e-30
+    return pr
 
 
 def bit_ll(L, p):
