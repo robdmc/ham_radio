@@ -3383,3 +3383,78 @@ Python and Rust: same airtime on 207 of 236 signals (209 before), the rest one t
 Not checked: `fountain rx` on whole-band files; piecewise. Runs from before this are not a baseline at -12 dB: rerun the baseline beside each new idea.
 
 refs: 2026-12-29.77403374, 2026-12-29.77424432, 2026-12-29.61377468, 2026-12-29.61365838; explore/cpm.py:Cpm.listen,begin,attempt; explore/talk.py:worth; native/rx/src/recv.rs; _dnote_/references/native.md; explore/lists/scoring.txt
+
+<!-- dnote:entry 2026-12-29.81304660
+timestamp: 2026-12-29T17:35:04-05:00
+marker: decision
+parent_commit: "056b2ed"
+headline: "dexplain skill replaces the sidecar: records in _dexplain_/, pages tied by an id line, outline before any HTML, stepped pages in the walkthrough's look"
+supersedes: ["2026-12-29.62495821"]
+-->
+## 2026-12-29.81304660 · [decision] · dexplain skill replaces the sidecar: records in _dexplain_/, pages tied by an id line, outline before any HTML, stepped pages in the walkthrough's look · 056b2ed
+
+The sidecar is now a skill, `dexplain`, at `.claude/skills/dexplain/`. It does two jobs: it makes stepped explanation pages from a starter page, and it runs right-click comments on any HTML page. Its records moved from beside each page to one folder at the project root, `_dexplain_/<page-id>/`.
+
+Why: Rob wants to ask for an explanation in any project and have one skill manage it. The skill lives here for now; he will move it, and meanwhile symlink it into other projects.
+
+Rob's choices (2026-12-29):
+- A page is tied to its folder by an id line in its head (`<meta name="dexplain-id">`), so rename and move need nothing. Turned down: mapping by file name or path, which breaks on rename.
+- Outline first: a numbered list of steps he approves before any HTML.
+- Stepped walkthrough by default, in the modem walkthrough's look. Free play with a Questions mode only on request.
+- He says when to read comments. Turned down: a Send button, and acting on each comment at once.
+- No brief file per page: the step list is the outline, the log is the history.
+- `_dexplain_/` is committed, comments included, though this repository is public. Only the server's files and replay pictures are ignored. He may change his mind.
+- The folder is `_dexplain_`, to match `_dnote_`.
+
+New since the sidecar: a `page` line in the log says where the page is; one server per project on the first free port from 8778, started by `open`; a `check` command that visits every step in a headless browser; `steps` and `goTo` in the page contract.
+
+Still open from the sidecar's list: editing and deleting comments; pages that load other files.
+
+refs: .claude/skills/dexplain/SKILL.md, .claude/skills/dexplain/references/contract.md, .claude/skills/dexplain/references/page-shape.md, .claude/skills/dexplain/scripts/dexplain.py:resolve, _dnote_/references/sidecar.md
+
+<!-- dnote:entry 2026-12-29.81326032
+timestamp: 2026-12-29T17:35:26-05:00
+marker: finding
+parent_commit: "056b2ed"
+headline: "dexplain trial: fresh agents built a 12-step page and handled two comments from the skill alone; looking at step pictures found eight faults the check passed"
+-->
+## 2026-12-29.81326032 · [finding] · dexplain trial: fresh agents built a 12-step page and handled two comments from the skill alone; looking at step pictures found eight faults the check passed · 056b2ed
+
+Two fresh agents, given only the skill, did its two jobs on scratch projects (2026-12-29). One built a 12-step page on a retry rule from the starter page, in the right look, with a clean check. The other read two seeded comments, replayed them, made one change, answered one question with numbers it verified, and left resolving to the user.
+
+What it showed, and what was changed:
+- Looking at the step pictures matters more than the check. The building agent found eight faults `check` had passed: a bar through its neighbours, labels over dots, a caption untrue of its picture, overprinted digits.
+- `check` looked 1.5 s after a step opens, with controls as they open, so a slow build and a slider's ends went unseen. Added: `--at`, `--state`, `--step`, `--scale`, and a default place for pictures.
+- The shape notes described three things the starter page lacked: `{Step name}` in captions, a step that sets state when it opens, the closing recap step. All three are now in the starter.
+- A control left over from another step can make a headline false. Steps now carry `set`.
+- Added to the notes: length limits (a headline about 60 characters, a caption about 300, at 1366 wide); a pointer from the comment steps to the look rules; that `check` only reads, so a draft copy is safe.
+
+Not done: no fresh trial after these fixes, no run without the skill for comparison, no tuning of the trigger description.
+
+Cost: about 170k tokens and 13 minutes for the build; 80k and 2.5 minutes for the comments.
+
+Raised by the agents and not taken: a command to evaluate an expression in the page (to check a number); panel and control columns in the outline; keeping step pictures inside `_dexplain_/`.
+
+refs: .claude/skills/dexplain/scripts/dexplain.py:check, .claude/skills/dexplain/assets/template.html, .claude/skills/dexplain/references/page-shape.md, 2026-12-29.81304660
+
+<!-- dnote:entry 2026-12-29.81326502
+timestamp: 2026-12-29T17:35:26-05:00
+parent_commit: "056b2ed"
+headline: "Modem walkthrough moved under dexplain as modulation-c6aa: its three comments copied in, sidecar/ and the old .comments left in place"
+-->
+## 2026-12-29.81326502 · Modem walkthrough moved under dexplain as modulation-c6aa: its three comments copied in, sidecar/ and the old .comments left in place · 056b2ed
+
+The modem walkthrough is now a dexplain page with id `modulation-c6aa`. Its three resolved comments and the saved page copy were copied into `_dexplain_/modulation-c6aa/`, and `check` passes on all 23 steps.
+
+Changed in the page: three lines, the id line in the head and `steps` and `goTo` in `window.pageContext`.
+
+Left in place, at Rob's choice: `sidecar/` and `explain/modulation/.comments/`. The old folder is ignored by git, so the copy in `_dexplain_/` is the one git will keep. Both go when he says.
+
+Worth knowing:
+- The old comments' `page` field is an object and the new ones' is a path. The reader uses neither.
+- The sidecar's server from the morning still held port 8778 (process 1344, left running), so this project's dexplain server came up on 8780. `dexplain.py pages` prints the current address.
+- If `explain/modulation/record.py` ever rewrites the page without its id line, `open` recognizes the page by its path and puts the line back.
+
+Not committed when this was written.
+
+refs: explain/modulation/index.html:pageContext, _dexplain_/modulation-c6aa/log.jsonl, 2026-12-29.62507306, 2026-12-29.81304660

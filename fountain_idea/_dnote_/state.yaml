@@ -61,8 +61,14 @@ files:
   - path: explain/
     purpose: "step-by-step pages that explain how the modem works, and the scripts that record their data"
     see: "2026-12-29.53794607"
+  - path: .claude/skills/dexplain/
+    purpose: "the dexplain skill: makes stepped explanation pages and runs right-click comments on HTML pages"
+    see: "2026-12-29.81304660"
+  - path: _dexplain_/
+    purpose: "dexplain's records: for each page, its comment log and the page copies the comments were made on"
+    see: "2026-12-29.81304660"
   - path: sidecar/
-    purpose: "local tool for commenting on HTML pages in the browser: server, comment layer and page contract"
+    purpose: "first version of the page-comment tool, which the dexplain skill grew from"
     see: "2026-12-29.62495821"
   - path: _dnote_/references/sidecar.md
     purpose: "sidecar design record: why it is built so, the agent's flow, what was checked, notes for a skill"

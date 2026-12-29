@@ -2,6 +2,8 @@
 
 Written 2026-12-29, the day it was built and first used. `sidecar/CONTRACT.md` is the reference for the page contract, the record format and the commands; this document holds what that file does not: why it is built this way, how a session actually goes, what was checked, and what moving it into a Claude skill would take.
 
+**Later the same day** the sidecar became the `dexplain` skill (`.claude/skills/dexplain/`), with its records in `_dexplain_/` and each page tied by an id line. See entry 2026-12-29.81304660. What follows describes the sidecar as first built; its reasons still hold, its file locations do not.
+
 ## What it is for
 
 Rob makes explanatory HTML pages with an agent. He wanted to point at something in a page and type, instead of describing in the terminal where the thing is. Two uses:
