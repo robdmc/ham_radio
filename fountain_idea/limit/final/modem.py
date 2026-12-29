@@ -53,8 +53,9 @@ FILTERED, FILTER = ("8hs22", "4hs22"), firwin(45, .4 * 8000 / 22, fs=8000)
 class Modem(stream.Cpm):
     """rule: as_built, off or ladder; passes: most per try; skip: pass over tries that what was heard, growing as time ^ skip, cannot make, two at most (0: none); step: ratio between tries;
     weak: the weak-signal loop when the first soft bits claim less than this many bits per second of data (200 is 0.25 for each bit of the 8-phase signal; 0: never);
-    twice: a weak try runs the loop as built first and the weak-signal loop after it, and reads if either does (limit/iterate/both.py); parity: a name from turbo.VARIANTS; plan: alphabets and the seconds at which each ends."""
+    twice: a weak try runs the loop as built first and the weak-signal loop after it, and reads if either does (limit/iterate/both.py); parity: a name from turbo.VARIANTS; plan: alphabets and the seconds at which each ends, for a 128-byte message; other sizes in proportion."""
     def __init__(self, size=128, longest=40., rule="as_built", passes=10, skip=0., step=1.05, weak=0., parity="now", plan=(("8hs2", None),), twice=False, **k):
+        plan = tuple((q, None if t is None else t * (8 * size + 24) / 1048) for q, t in plan)      # turn times are given for 128 bytes and go with the message's length
         super().__init__(size, longest, plan=plan, **k); self.rule, self.passes, self.skip, self.step, self.weak, self.twice = rule, passes, skip, step, weak, twice; self.code = turbo.Code(8 * size + 24, len(self.flip), parity)
 
         kinds = [p.kind for p in self.parts]; self.filtered = next((i for i, q in enumerate(kinds) if q not in FILTERED), len(kinds))      # leading parts that pass the filter

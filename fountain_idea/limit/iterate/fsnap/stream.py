@@ -242,7 +242,7 @@ class Cpm:
             if i: before = parts[i - 1][0]; ww[:(before.L - 1) * before.spr + TAPS[-1]] = 0      # the glide of the last part still runs, or its echo: known symbols, nothing to learn
             if i + 1 < len(parts): ww[TAPS[0]:] = 0           # the early copies already carry the next part
             back = self.turn[m].conj(); Q[k, :p.M] = search(clean[m] * back, H[m][:, NEAR] * np.exp(-1j * a * TAPS[NEAR]), ww, table(p.kind), prior[k, :p.M].copy(), *maps(p.M, p.L), p.spr, TAPS[NEAR][0])
-        self.heard = np.sum(H * S, 1); return Q, (noise, strength, power)
+        self.heard = np.sum(H * S, 1); self.lastH = H; return Q, (noise, strength, power)
 
     def bits(self, Q, prior):
         """Soft bits of the unknown symbols, one flat row in the order sent. Q, prior: all symbols."""

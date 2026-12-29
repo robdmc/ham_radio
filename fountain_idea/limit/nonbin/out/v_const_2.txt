@@ -2,3 +2,7 @@ nonbin.modem:nb_const measured -6 dB: read 40/40, airtime 4.31 s +-0.21, 238 bit
 nonbin.modem:nb_const measured 0 dB: read 40/40, airtime 2.61 s +-0.12, 392 bit/s = 28% white, 32% ergodic, 33% path; peak/avg 0.00 dB; 6 s work/trial
 nonbin.modem:nb_const measured 6 dB: read 40/40, airtime 2.01 s +-0.09, 510 bit/s = 22% white, 25% ergodic, 27% path; peak/avg 0.00 dB; 2 s work/trial
 nonbin.modem:nb_const measured -12 dB: read 24/24, airtime 9.22 s +-0.36, 111 bit/s = 48% white, 51% ergodic, 50% path; peak/avg 0.00 dB; 11 s work/trial
+nonbin.modem:nb_const disturbed -6 dB: read 40/40, airtime 4.38 s +-0.10, 234 bit/s = 35% white, 42% ergodic, 41% path; peak/avg 0.00 dB; 7 s work/trial
+nonbin.modem:nb_const disturbed 0 dB: read 40/40, airtime 2.54 s +-0.05, 403 bit/s = 29% white, 34% ergodic, 35% path; peak/avg 0.00 dB; 5 s work/trial
+nonbin.modem:nb_const disturbed 6 dB: read 40/40, airtime 1.84 s +-0.03, 556 bit/s = 24% white, 28% ergodic, 29% path; peak/avg 0.00 dB; 2 s work/trial
+nonbin.modem:nb_const disturbed -12 dB: read 24/24, airtime 10.00 s +-0.36, 102 bit/s = 44% white, 49% ergodic, 48% path; peak/avg 0.00 dB; 10 s work/trial

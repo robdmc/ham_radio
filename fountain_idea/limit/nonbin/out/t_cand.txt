@@ -2,3 +2,7 @@ nonbin.modem:nb_open awgn -12 dB: read 16/16, airtime 8.88 s +-0.09, 115 bit/s =
 nonbin.modem:nb_open awgn -6 dB: read 16/16, airtime 3.47 s +-0.04, 295 bit/s = 44% white, 44% ergodic, 44% path; peak/avg 0.09 dB; 8 s work/trial
 nonbin.modem:nb_open awgn 0 dB: read 16/16, airtime 2.01 s +-0.01, 510 bit/s = 36% white, 36% ergodic, 36% path; peak/avg 0.09 dB; 7 s work/trial
 nonbin.modem:nb_open awgn 6 dB: read 16/16, airtime 1.57 s +-0.01, 652 bit/s = 28% white, 28% ergodic, 28% path; peak/avg 0.09 dB; 5 s work/trial
+nonbin.modem:nb_four awgn -12 dB: read 16/16, airtime 8.68 s +-0.15, 118 bit/s = 51% white, 51% ergodic, 51% path; peak/avg 0.89 dB; 6 s work/trial
+nonbin.modem:nb_four awgn -6 dB: read 16/16, airtime 3.46 s +-0.04, 296 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.89 dB; 6 s work/trial
+nonbin.modem:nb_four awgn 0 dB: read 16/16, airtime 2.01 s +-0.02, 509 bit/s = 36% white, 36% ergodic, 36% path; peak/avg 0.89 dB; 5 s work/trial
+nonbin.modem:nb_four awgn 6 dB: read 16/16, airtime 1.58 s +-0.01, 648 bit/s = 28% white, 28% ergodic, 28% path; peak/avg 0.89 dB; 4 s work/trial

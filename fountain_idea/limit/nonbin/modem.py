@@ -249,3 +249,4 @@ def nb_const(size): return nbm(size, **RULED)                                   
 def nb_late(size): return nbm(size, plan=(("8hs2", 8.), ("2rc3", None)), **RULED)                    # 8 phases, the turn to 2 phases only at 8 s
 def nb_open(size): return nbm(size, plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s", None)), **RULED)  # the plan of `final` (filtered opening, 0.9 dB peak over mean), with this code
 def nb_four(size): return nbm(size, plan=(("8hs22", .6), ("4hs22", None)), **RULED)                  # filtered throughout: 8 phases to 0.6 s, then 4 phases for good
+def nb(size): return nb_const(size)                           # the best plan found: 8 phases throughout (the filtered openings lose at -12 dB with this code; see limit/TRIALS.md)

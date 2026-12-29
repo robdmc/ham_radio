@@ -70,13 +70,13 @@ FINAL = dict(**BASE, plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s", None)))     
 
 class Path(fm.Modem):
     """genie: the path fit, noise estimate and echo removal are given the true symbols (set .truth = phases of the whole stream before receive)."""
-    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., adapt=False, cands=(.15, .3, .6, 1.), margin=3., after=False, more=4, own2=False, **k):
+    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., adapt=False, cands=(.15, .3, .6, 1.), margin=3., after=False, more=4, own2=False, sure=0., surew=0., **k):
         """pre: path refinements from guesses before the first decode (as built 2); kno: known-symbols-only fits (as built 1); trust: power the guesses are raised to, by alphabet size (as built .5 for all);
         nda: in every path fit, this many further fits that also use the 2-phase samples multiplied by themselves and by their neighbours `lags` samples on (0: as built); ndaw: weight of those equations;
         stiff: the fading rates the fit expects, times this; adapt: stiff chosen per try from `cands` by how well each predicts known runs it was not shown (it must beat 1 by `margin`);
         after: every try is first made exactly as the integrator's `final` makes it; only if that does not read is it made again with the changes here. So no signal is read later than `final` reads it."""
         super().__init__(*a, **k); self.genie, self.truth, self.pre, self.kno, self.trust, self.nda, self.ndaw, self.lags, self.modes, self.stiff = genie, None, pre, kno, trust or {}, nda, ndaw, tuple(lags), modes, stiff
-        self.adapt, self.cands, self.margin, self.after, self.stiff0, self.chosen, self.more, self.own2 = adapt, cands, margin, after, stiff, [], more, own2
+        self.adapt, self.cands, self.margin, self.after, self.stiff0, self.chosen, self.more, self.own2, self.sure, self.surew = adapt, cands, margin, after, stiff, [], more, own2, sure, surew
 
     def products(self, z, H, noise, var, nsym):
         """For every sample of a 2-phase part whose symbol is not known, and every lag u in self.lags: the equation that z[m] z[m + u] gives for the path, made linear about the path H in hand.
@@ -97,7 +97,7 @@ class Path(fm.Modem):
         """limit/final/stream.py Cpm.listen, plus: genie; nda (equations from the 2-phase samples times themselves); modes (the path fitted as a few patterns across the
         five copies, the patterns and their strengths learned from the last fit, in place of five separate copies each with its own strength)."""
         if self.genie: P, heard = np.eye(self.wide)[self.truth[:len(P)]], True
-        if not (self.nda or self.modes or self.stiff != 1.): return super().listen(z, P, prior, now, heard)
+        if not (self.nda or self.modes or self.stiff != 1. or self.sure): return super().listen(z, P, prior, now, heard)
         N = len(z); D = len(TAPS); total = np.mean(abs(z) ** 2)
         noise, strength, power = now or (np.full(N, total / 2), np.full(N, total / 2), np.full(D, total / D / 2)); U = None
         if isinstance(power, tuple): power, U = power
@@ -112,13 +112,16 @@ class Path(fm.Modem):
         strength = np.sum(abs(H) ** 2, 1); left = abs(z - np.sum(H * S, 1)) ** 2 + (strength * var if heard else -strength * var); sure = np.ones(N) if heard else (1 - var) ** 2 + .02
         floor = .02 * total; mean = max(floor, np.sum(left * sure) / np.sum(sure)); noise = np.maximum((smooth(left * sure, 16) * 33 + mean * 4) / (smooth(sure, 16) * 33 + 4), .3 * mean) + .003 * strength
         seen = np.array([smooth(abs(G[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)
+        Hs = H
+        if self.sure:                                         # round 4: how far the fitted path can be trusted, moment by moment (see CHANGES.md)
+            g = np.maximum(smooth(strength, int(self.surew * self.R)) if self.surew else strength, 1e-12); W = g.mean() / (g.mean() + doubt.mean()); keepf = np.maximum(0, 1 - self.sure * W * doubt / g); Hs = H * (keepf / W)[:, None]; doubt = keepf * doubt / W; self.trustf = keepf / W
         w = 1 / (noise + doubt); Q = np.zeros_like(P); parts = list(self.heard_parts(len(P)))
         for i, (p, k, m) in enumerate(parts):
             if i + 1 == len(parts): m = slice(m.start, N)
             ww = w[m].copy(); a = (self.parts[0].twist - p.twist) * self.dec
             if i: before = parts[i - 1][0]; ww[:(before.L - 1) * before.spr + TAPS[-1]] = 0
             if i + 1 < len(parts): ww[TAPS[0]:] = 0
-            back = self.turn[m].conj(); Q[k, :p.M] = search(z[m] * back, H[m][:, NEAR] * np.exp(-1j * a * TAPS[NEAR]), ww, table(p.kind), prior[k, :p.M].copy(), *maps(p.M, p.L), p.spr, TAPS[NEAR][0])
+            back = self.turn[m].conj(); Q[k, :p.M] = search(z[m] * back, Hs[m][:, NEAR] * np.exp(-1j * a * TAPS[NEAR]), ww, table(p.kind), prior[k, :p.M].copy(), *maps(p.M, p.L), p.spr, TAPS[NEAR][0])
         self.heard = np.sum(H * S, 1); self.lastH = H; return Q, (noise, strength, keep)
 
 
@@ -212,7 +215,7 @@ VARIANTS = dict(final=final, genie=genie, pre0=var(pre=0), pre6=var(pre=6), pre1
                 nda1=var(kno=3, pre=0, nda=1), nda3=var(kno=3, pre=0, nda=3), nda3w1=var(kno=3, pre=0, nda=3, ndaw=1.), nda3w2=var(kno=3, pre=0, nda=3, ndaw=.2), nda6=var(kno=3, pre=0, nda=6),
                 l1=var(kno=3, pre=0, nda=3, lags=(0, 1)), l2=var(kno=3, pre=0, nda=3, lags=(0, 1, 2)), l3=var(kno=3, pre=0, nda=3, lags=(0, 1, 2, 3)), l4=var(kno=3, pre=0, nda=3, lags=(0, 1, 2, 3, 4)), l3w1=var(kno=3, pre=0, nda=3, lags=(0, 1, 2, 3), ndaw=1.), l3w2=var(kno=3, pre=0, nda=3, lags=(0, 1, 2, 3), ndaw=.25), l3n6=var(kno=3, pre=0, nda=6, lags=(0, 1, 2, 3)),
                 m3=var(kno=3, pre=0, modes=True), m5=var(kno=5, pre=0, modes=True), m8=var(kno=8, pre=0, modes=True), m5p2=var(kno=5, pre=2, modes=True), m5l2=var(kno=5, pre=0, modes=True, nda=2, lags=(0, 1, 2)), kno5pre0=var(kno=5, pre=0), kno8pre0=var(kno=8, pre=0),
-                **{f"s{f}": var(kno=3, pre=0, stiff=f) for f in (.15, .3, .6, 1.5, 2.5, 4.)}, **{f"g{f}": var(genie=True, stiff=f) for f in (.3, 2.5)})
+                **{f"s{f}": var(kno=3, pre=0, stiff=f) for f in (.15, .3, .6, 1.5, 2.5, 4.)}, **{f"g{f}": var(genie=True, stiff=f) for f in (.3, 2.5)}, final_weak=var(), **{f"sure{k}": var(sure=k) for k in (.5, 1., 1.5, 2., 2.5, 3., 5.)}, **{f"s{k}w{w}": var(sure=k, surew=w) for k in (1., 1.5, 2., 3., 4.) for w in (.15, .3, .5, 1.)})
 
 
 # tuning variants for airtime runs (bench): all are `final` with changes to the path fit only

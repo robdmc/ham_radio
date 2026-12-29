@@ -19,6 +19,8 @@ A switch's own name is a factory with that change alone on top of `patient`; `no
 | `splice` | the stream turns from 8 phases to 2 phases at 400 symbols/s after 4.5 s (`final35`: 3.5 s); the plan of `final_weak` | `limit/splice` |
 | `opening` | the plan of `final`: 8 phases to 0.6 s, 4 phases to 4.5 s, both at 363.6 symbols/s through a 45-tap low-pass at the sender (about 0.9 dB peak over mean), then 2 phases unfiltered; the receiver is not told of the filter | `limit/dense/STREAM.md`, `b06_45` |
 
+Turn times are for 128 bytes and scale with the message's length (fault found by `limit/referee`).
+
 `rule`, `passes`, `skip`, `dense` and `weak` change only the receiver. `parity`, `splice` and `opening` change what is sent.
 
 Alternatives, measured but not in `final`: `four35` (4 filtered phases to 3.5 s, then 2: better at 0 dB, worse at -12 dB), `final35` (turn at 3.5 s), `final_dense`

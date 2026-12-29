@@ -29,3 +29,5 @@ Z = {(r["size"], r["snr"], r["modem"], r["seed"]): r for r in R("size")}
 for z, s in ((32, -12), (32, -6), (512, -6), (512, 0)):
     S = [i for i in range(9000, 9040) if all((z, s, m, i) in Z for m in ("claimed", "patient"))]
     if len(S) > 1: a, b = ([Z[z, s, m, i]["airtime"] for i in S] for m in ("claimed", "patient")); print(f"{z} bytes {s} dB n {len(S)}: claimed {mean(a):.2f} s, patient {mean(b):.2f} s, {change(a, b)}; read {sum(Z[z, s, 'claimed', i]['read'] for i in S)}/{sum(Z[z, s, 'patient', i]['read'] for i in S)}, wrong {sum(Z[z, s, m, i]['wrong'] for m in ('claimed', 'patient') for i in S)}")
+    T = [i for i in S if (z, s, "scaled", i) in Z]
+    if len(T) > 1: a, b, c = ([Z[z, s, m, i]["airtime"] for i in T] for m in ("scaled", "patient", "claimed")); print(f"   turn scaled with size, n {len(T)}: {mean(a):.2f} s, against patient {change(a, b)}, against claimed {change(a, c)}")

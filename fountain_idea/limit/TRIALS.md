@@ -1293,3 +1293,40 @@ Correction: the bound of the 01:33 entry is the MOST an unknown path can cost (1
 by at least 13 / 12 points, and that on moderate even the 12.7% of known symbols alone is more than an ideal receiver would need to spend. It does not say how many known symbols
 a practical loop needs; round 2 measured that (every 80 loses up to 23% on disturbed).
 No process of this track is left running.
+
+## 02:50  nonbin  round 2: which stream suits the code (tuning seeds 1000-1015, 16 trials, white noise): the filtered openings lose the weak end; 8 phases throughout stays
+`limit/bench.py --modem nonbin.modem:NAME --channel awgn --snr=-12,-6,0,6 --trials 16 --seed0 1000`, the new code with its rule and skipping in every one.
+| plan | -12 dB | -6 dB | 0 dB | +6 dB |
+| `nb_open`: 8 phases filtered to 0.6 s, 4 filtered to 4.5 s, then 2 phases (the plan of `final`) | 8.88 s | 3.47 s | 2.01 s | 1.57 s |
+| `nb_four`: 8 filtered to 0.6 s, then 4 filtered for good | 8.68 s | 3.46 s | 2.01 s | 1.58 s |
+| 8 phases throughout (rule off, 8 rounds: `nb_off`) | (next entry) | 3.40 s | 2.17 s (2.14 with 30 rounds) | 1.63 s |
+| `8hs2-patient` | - | - | 2.17 s | 1.66 s |
+The filtered openings keep their 0 and +6 dB gain with the new code (7% and 4%) but at -12 dB they are about 15% slower than 8 phases with it (7.6 s on the verdict
+seeds), and no better than `final` with the turbo code (8.32 s there): on 4 filtered phases and on 2 phases the code has little to recover, and the receiver is not
+told of the filter. Loss for the weak end. A filtered opening cannot be followed by today's 8 phases at all: the parts of a plan must share the receiver's thinning
+(22-sample symbols thin by 11, 30-sample symbols by 10; `stream.Cpm` asserts it), so "filtered opening, then today's 8" and "4 filtered, then today's 8" were NOT run.
+Fairness, the turbo code given 40 passes in the weak-signal loop (`nonbin.modem:turbo40`: 8 phases throughout, all receiver switches, rate-1/11 parity), seeds
+2000-2023, 24 trials: white -12 dB 8.21 s +-0.09 (6 s work a trial), -15 dB 14.78 s +-0.17 (12 s). With 20 passes (`final.modem:no_splice`, 40 trials): 8.17 s at -12 dB.
+More passes give the turbo code nothing; the gain of the new code is the code's.
+
+## 02:52  referee  false reads: none, and the checksum is met at the chance rate; but up to 7 times as many checks per message as `8hs2`
+`limit/referee/jobs.py false`, `tally.py`; claimed stream (pinned copy) against `8hs2`, all read from 0 s on. Every comparison of the 24-bit checksum is recorded, so near misses count as evidence.
+Noise only: claimed 200 trials (160 of 20 s, 40 of 40 s), `8hs2` 40 of 20 s: no body returned. Signal that stops too early (2.4 s at -6 dB, 5.5 s at -12) and then 10+ s of noise: 24 each, none. A strong 32-byte message read as 128 bytes: 24 each, none.
+Different words checked per trial, claimed / `8hs2`: noise 40 / 62, stopped 71 / 62, wrong size 358 / 52. Over the claimed modem's 18304 words the last 8 bits agreed 60 times, the first 8 67 times (chance 71.5 each), the last 12 4 times (chance 4.5): wrong words pass at the chance rate, 2^-24 each.
+So false reads (reckoned, not seen): noise 1.1e-7 a try, 2.4e-6 a listening of 20-40 s (`8hs2` 3.7e-6 per 20 s); a strong signal that cannot be read 2.1e-5 (`8hs2` 3.1e-6). Verdict: holds.
+
+## 02:55  referee  other message sizes: a fault. On 512 bytes the claimed stream is slower than today's, because the turn to 2 phases is fixed at 4.5 s
+`limit/referee/jobs.py size,scaled`; white noise, seeds 9000-9007, 8 pairs a cell; airtime against `8hs2-patient`. Everything read, nothing wrong.
+| message, SNR | patient | claimed | change | turn scaled with message length | change |
+| 32 bytes, -12 dB | 2.37 s | 2.27 s | -4.2% +-2.4 (5 shorter / 2 longer) | 2.12 s | -10.3% +-2.7 (7/1) |
+| 32 bytes, -6 dB | 0.98 s | 0.97 s | -0.7% +-0.7 (1/0) | 0.97 s | -0.7% +-0.7 (1/0) |
+| 512 bytes, -6 dB | 12.94 s | 13.76 s | +6.3% +-1.3 (0/7) | 12.87 s | -0.6% +-0.6 (1/0) |
+| 512 bytes, 0 dB | 8.20 s | 9.90 s | +20.8% +-1.8 (0/8) | 8.15 s | -0.6% +-0.6 (1/0) |
+Cause: `final/modem.py:SWITCHES["splice"]`, plan (("8hs2", 4.5), ("2rc3", None)): seconds, whatever the size. Mend: turn at 4.5 x (8 size + 24) / 1048 s (`limit/referee/mods.py:scaled`), which leaves 128 bytes as it is.
+The `opening` plan (.6 and 4.5 s) is fixed in the same way and was not run. Verdict: "nowhere worse" is false beyond 128 bytes until mended.
+
+## 03:05  nonbin  round 2: the turn to 2 phases, late or never: never (-15 dB, tuning seeds, 16 paired trials)
+`nonbin.modem:nb_late` (8 phases, then 2 phases at 400 symbols/s from 8 s on; a unit is then six 2-phase symbols) against `nb_const` (8 phases throughout), white noise
+-15 dB, seeds 1000-1015: 13.86 s +-0.18 against 13.50 s +-0.25. The late turn is 2.7% slower, as the model said (on 2 phases the 64-valued code is 3% behind the turbo
+code, and 8 phases read whole carry as much as 2). Loss. White -12 dB on the same seeds, for the 02:50 table: `nb_const` 7.67 s +-0.10 against `nb_open` 8.88 s and
+`nb_four` 8.68 s. Verdict on the stream: 8 phases throughout, constant power; `nb` = `nb_const`.

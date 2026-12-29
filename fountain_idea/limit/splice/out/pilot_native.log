@@ -1,0 +1,8 @@
+today                awgn         6 dB   1.58 s  650 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                disturbed    6 dB   1.78 s  576 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                awgn         0 dB   1.95 s  526 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                disturbed    0 dB   2.42 s  423 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                awgn        -6 dB   3.37 s  304 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                disturbed   -6 dB   4.56 s  224 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+today                disturbed  -12 dB  11.06 s   93 bit/s  rate  +0.0% (s.e. 0.0)  0/0  read 24/24
+native               awgn         6 dB   1.50 s  682 bit/s  rate  +4.9% (s.e. 0.7)  19/0  read 24/24

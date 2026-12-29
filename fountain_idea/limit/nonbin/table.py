@@ -7,7 +7,9 @@ here = Path(__file__).resolve().parent; seed0 = int(sys.argv[1]); L = {}
 for f in [here.parent / "bench_runs/baseline.jsonl", here.parent / "final/out/grid.jsonl", here.parent / "final/out/tune.jsonl", here / "out/tune.jsonl", Path(sys.argv[2])]:
     if not f.exists(): continue
     for r in map(json.loads, open(f)):
-        if r["seed0"] == seed0: k = (r["modem"].split(":")[-1], r["channel"], r["snr"]); L[k] = r if k not in L or r["trials"] >= L[k]["trials"] else L[k]
+        if not seed0 <= r["seed0"] < seed0 + 40: continue    # runs of the same cell on other seeds of the same forty are joined (the later run of a seed counts)
+        k = (r["modem"].split(":")[-1], r["channel"], r["snr"]); e = {t["seed"]: t for t in L.get(k, {"each": []})["each"]}; e.update({t["seed"]: dict(t, work=t.get("work", r["work"])) for t in r["each"]}); e = [e[i] for i in sorted(e)]
+        a = np.array([t["airtime"] for t in e]); L[k] = dict(each=e, trials=len(e), read=sum(t["read"] for t in e), mean=a.mean(), se=a.std(ddof=1) / len(a) ** .5 if len(a) > 1 else 0., bps=1024 / a.mean(), work=float(np.mean([t["work"] for t in e])))
 RULE = [(c, s) for s in (-12., -6., 0., 6.) for c in ("awgn", "measured", "moderate", "disturbed")]; name = lambda c, s: f"{'white' if c == 'awgn' else c} {s:+.0f}"
 
 

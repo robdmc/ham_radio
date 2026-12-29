@@ -7,3 +7,5 @@ assert "snap" in M.__file__ and "snap" in M.stream.__file__ and "snap" in M.turb
 sys.path.remove(str(HERE / "snap"))
 claimed, newer = M.final_weak, M.final
 today, patient = bench.today, bench.patient
+def turn(size, at): return M.Modem(size, 40., rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("8hs2", at), ("2rc3", None)))
+def scaled(size): return turn(size, 4.5 * (8 * size + 24) / 1048)      # the claimed stream with the turn moved in step with the message length; the same thing at 128 bytes
