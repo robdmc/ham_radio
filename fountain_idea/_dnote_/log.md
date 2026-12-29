@@ -3504,3 +3504,54 @@ What the files do not say:
 - Documents only. The template and script are unchanged, so the newest step's Next button reads "Start over". Not yet tried on a real page.
 
 refs: .claude/skills/dexplain/SKILL.md ("Making a page"), .claude/skills/dexplain/references/building-blocks.md, .claude/skills/dexplain/references/page-shape.md, 2026-12-29.82590659
+
+<!-- dnote:entry 2026-12-29.85111836
+timestamp: 2026-12-29T18:38:31-05:00
+marker: finding
+parent_commit: "362a0b7"
+headline: "Prompting on how to explain made dexplain's pages worse than the first walkthrough, written with no skill; both trial pages thrown away"
+-->
+## 2026-12-29.85111836 · [finding] · Prompting on how to explain made dexplain's pages worse than the first walkthrough, written with no skill; both trial pages thrown away · 362a0b7
+
+Guidance on how to explain made the explanation pages worse. On 2026-12-29 the dexplain skill, with its building-blocks method, was tried on a new page about our signal; Rob judged the result "way worse" than the first walkthrough (explain/modulation/), which was written in one go with no skill at all.
+
+What was tried, in order, all the same evening:
+- One step per "next" from a private tree of what the reader knows: three rounds left one usable step. Rob: "way too slow", "not happy with this flow".
+- Iterating a text outline in chat, then slide descriptions, then building five slides at once: quicker, but the page was still thin and Rob threw it away.
+
+Why it was worse (Claude's reading after comparing the two pages; Rob agreed the explaining guidance was the cause):
+- The old page follows the real thing: three named symbols carried through 23 steps in fixed colours, with the modem's numbers. The new one drifted to general ideas (two tones, an FT8 comparison).
+- "One claim to a step" and "start from what the reader knows" made each slide carry one small idea, where the old page puts a dial, a curve and a spectrum together.
+- Claude rebuilt the story each time Rob reacted, so nobody held the whole.
+- The rules sat in two places: references/building-blocks.md and, mixed in with styling, references/page-shape.md.
+
+Not tested: a fresh agent with the stripped skill. The two trial pages (explain/signal/) and their records were deleted and are not in git.
+
+Measured on the way, from explore/cpm.py:wave on 60,000 random symbols, 26 dB down by power density: 434 Hz with our glide, 619 Hz with the pitch stepped once a symbol (381 and 582 by total power).
+
+refs: 2026-12-29.83210185, 2026-12-29.81326032, explain/modulation/index.html, signal width
+
+<!-- dnote:entry 2026-12-29.85112326
+timestamp: 2026-12-29T18:38:32-05:00
+marker: decision
+parent_commit: "362a0b7"
+headline: "dexplain stripped to comments and styling: no guidance on how to explain, no interview, outline or step-per-next flow"
+supersedes: ["2026-12-29.83210185"]
+-->
+## 2026-12-29.85112326 · [decision] · dexplain stripped to comments and styling: no guidance on how to explain, no interview, outline or step-per-next flow · 362a0b7
+
+dexplain no longer says anything about how to explain. It keeps the comment machinery and the styling; which ideas, in what order, how many to a step and in what words are left to the agent's judgment, and SKILL.md says so. The block-by-block flow of 2026-12-29.83210185 and the outline-first step before it are both gone.
+
+Why: the trial in the finding logged beside this entry. Rob's call: he likes the sidecar as a skill that works on any page and the prompting on how a page is styled; the explaining prompts were the harm. Rejected: going back to sidecar/ as it was at b88cf42, which would lose `check`, the id line and the fixes below.
+
+Removed: references/building-blocks.md; the interview, the outline and its format, one step per "next"; from page-shape.md: one claim to a step, write for a newcomer, every step rests on earlier ones, build then combine, ask then reveal.
+
+Kept from the trial:
+- A comment on a step that was later removed: the panel now says the step is gone and leaves the page where it is. Before, it jumped to step 1 and marked the wrong thing. The session side (show, replay, reply) already worked from the saved copy.
+- SKILL.md warns that the template's own steps are not a model.
+
+Left in: the template's sample still has an ask-then-reveal pair. Rob's way of explaining stays on record in 2026-12-29.83210185, out of the instructions.
+
+Rob also said dnote is the canonical memory for this project, not Claude's own memory files; not yet a ground rule.
+
+refs: .claude/skills/dexplain/SKILL.md ("Making a page"), .claude/skills/dexplain/references/page-shape.md, .claude/skills/dexplain/scripts/client.js:gone, .claude/skills/dexplain/references/contract.md
