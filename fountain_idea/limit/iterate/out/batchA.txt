@@ -1,0 +1,12 @@
+RESULT turbo1 gray quiet | SNR -15.0: 0.251 bit/data symbol (59% of whole 0.429), 24 of 24 read, symbols needed mean 4172 sd 228, 0.3 s of work a message
+RESULT turboL gray quiet | SNR -15.0: 0.330 bit/data symbol (77% of whole 0.429), 24 of 24 read, symbols needed mean 3173 sd 124, 1.0 s of work a message
+RESULT turbo1 gray quiet | SNR -12.0: 0.454 bit/data symbol (62% of whole 0.735), 24 of 24 read, symbols needed mean 2308 sd 141, 0.3 s of work a message
+RESULT turboL gray quiet | SNR -12.0: 0.580 bit/data symbol (79% of whole 0.735), 24 of 24 read, symbols needed mean 1806 sd 99, 0.8 s of work a message
+RESULT turbo1 gray quiet | SNR -9.0: 0.798 bit/data symbol (69% of whole 1.149), 24 of 24 read, symbols needed mean 1314 sd 49, 0.2 s of work a message
+RESULT turboL gray quiet | SNR -9.0: 0.966 bit/data symbol (84% of whole 1.149), 24 of 24 read, symbols needed mean 1085 sd 42, 0.5 s of work a message
+RESULT turbo1 gray quiet | SNR 0.0: 2.089 bit/data symbol (86% of whole 2.416), 24 of 24 read, symbols needed mean 502 sd 15, 0.1 s of work a message
+RESULT turboL gray quiet | SNR 0.0: 2.244 bit/data symbol (93% of whole 2.416), 24 of 24 read, symbols needed mean 467 sd 16, 0.3 s of work a message
+RESULT turboL natural quiet | SNR -15.0: 0.251 bit/data symbol (59% of whole 0.429), 24 of 24 read, symbols needed mean 4168 sd 284, 1.3 s of work a message
+RESULT turboL msp quiet | SNR -15.0: 0.232 bit/data symbol (54% of whole 0.429), 24 of 24 read, symbols needed mean 4520 sd 263, 1.5 s of work a message
+RESULT turboL anti quiet | SNR -15.0: 0.150 bit/data symbol (35% of whole 0.429), 23 of 24 read, symbols needed mean 7009 sd 367, 2.9 s of work a message
+RESULT turboL natural quiet | SNR -12.0: 0.431 bit/data symbol (59% of whole 0.735), 24 of 24 read, symbols needed mean 2434 sd 95, 1.3 s of work a message

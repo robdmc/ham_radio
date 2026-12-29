@@ -1,0 +1,10 @@
+RESULT rep gray 3:.456,10:.344,20:.116,2:.037,8:.025,1:.02 quiet | SNR -15.0: 0.353 bit/data symbol (82% of whole 0.429), 24 of 24 read, symbols needed mean 2972 sd 207, 2.1 s of work a message
+RESULT rep gray 2:.212,3:.265,6:.372,8:.151 quiet | SNR -12.0: 0.564 bit/data symbol (77% of whole 0.735), 24 of 24 read, symbols needed mean 1857 sd 193, 1.0 s of work a message
+RESULT rep natural 2:.469,3:.111,6:.034,8:.386 quiet | SNR -12.0: 0.585 bit/data symbol (80% of whole 0.735), 24 of 24 read, symbols needed mean 1791 sd 88, 0.9 s of work a message
+RESULT rep gray 1:.012,3:.849,4:.139 quiet | SNR -9.0: 0.938 bit/data symbol (82% of whole 1.149), 24 of 24 read, symbols needed mean 1118 sd 47, 0.6 s of work a message
+RESULT rep natural 2:.482,4:.514 quiet | SNR -9.0: 0.926 bit/data symbol (81% of whole 1.149), 24 of 24 read, symbols needed mean 1132 sd 45, 0.5 s of work a message
+RESULT rep natural 2:.19,3:.09,8:.15,20:.075,24:.03 quiet | SNR -15.0: 0.347 bit/data symbol (81% of whole 0.429), 24 of 24 read, symbols needed mean 3020 sd 190, 2.6 s of work a message
+RESULT rep gray 3:.456,10:.344,20:.116,2:.037,8:.025,1:.02 quiet | SNR -12.0: 0.413 bit/data symbol (56% of whole 0.735), 24 of 24 read, symbols needed mean 2540 sd 195, 2.4 s of work a message
+RESULT rep gray 3:.456,10:.344,20:.116,2:.037,8:.025,1:.02 quiet | SNR -9.0: 0.429 bit/data symbol (37% of whole 1.149), 24 of 24 read, symbols needed mean 2444 sd 202, 2.7 s of work a message
+RESULT rep gray 1:1 quiet | SNR -15.0: 0.298 bit/data symbol (69% of whole 0.429), 24 of 24 read, symbols needed mean 3522 sd 222, 2.5 s of work a message
+RESULT rep gray 1:1 quiet | SNR -12.0: 0.604 bit/data symbol (82% of whole 0.735), 24 of 24 read, symbols needed mean 1736 sd 94, 1.2 s of work a message

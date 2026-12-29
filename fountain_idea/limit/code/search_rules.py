@@ -1,0 +1,13 @@
+"""Best trade of airtime against work over a family of rules, on recorded traces: python search_rules.py PASSES EVERY FILE..."""
+import sys, itertools, numpy as np, replay, rules
+loops, every = int(sys.argv[1]), int(sys.argv[2]); s = replay.load(sys.argv[3:]); T = {}
+for k, v in s.items():
+    if any(r["ok"] for r in v[:-3]): T.setdefault(k[:2], []).append(v)
+run = lambda r, t, l=loops, e=every: np.mean([replay.play(t, r, l, e, i) for i in range(e)], 0)
+base = {g: np.array([run(rules.third, t) for t in v]).mean(0) for g, v in T.items()}; R = {("old",): rules.old, ("off",): rules.third}
+for p in itertools.product((.5, .8, .85, .9, .95), (0, .9, 1, 1.05, 1.1), (-9, .02, .04, .07, .1), (2, 3, 4)): R[p] = rules.steps(*p)
+rows = []
+for n, r in R.items(): z = [np.array([run(r, t) for t in v]).mean(0) / base[g] for g, v in T.items()]; rows.append((np.mean([q[0] for q in z]), np.mean([q[1] for q in z]), n, z))
+rows.sort(key=lambda r: r[1]); best = 9; print(list(T), "airtime and work against thrifty off")
+for a, w, n, z in rows:
+    if a < best - 1e-4 or n in (("old",), ("off",)): best = min(a, best); print(n, *(f"{q[0]:.3f} {q[1]:.2f} |" for q in z))
