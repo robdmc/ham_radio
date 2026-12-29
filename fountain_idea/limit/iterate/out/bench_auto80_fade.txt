@@ -6,3 +6,11 @@ iterate.fixed:auto80 measured -12 dB: read 16/16, airtime 10.70 s +-0.84, 96 bit
   for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
 /Users/rob/rob/repos/ham_radio/fountain_idea/explore/gmsk.py:222: RuntimeWarning: invalid value encountered in divide
   for j in range(3): ab[j * D] += (Q[j][:, None] / power).ravel()
+iterate.fixed:auto80 disturbed -12 dB: read 16/16, airtime 13.80 s +-2.17, 74 bit/s = 32% white, 35% ergodic, 34% path; peak/avg 0.00 dB; 29 s work/trial
+    10.60 11.13 12.88 39.56 8.30 31.00 11.68 12.88 12.88 8.30 9.61 8.30 9.61 12.27 10.60 11.13
+iterate.fixed:auto80 moderate -12 dB: read 16/16, airtime 9.68 s +-0.50, 106 bit/s = 46% white, 50% ergodic, 51% path; peak/avg 0.00 dB; 16 s work/trial
+    11.13 7.53 12.27 9.15 7.91 12.88 8.72 11.68 12.88 6.83 8.30 7.17 9.15 9.61 10.09 9.61
+iterate.fixed:auto80 measured -6 dB: read 16/16, airtime 4.30 s +-0.34, 238 bit/s = 36% white, 40% ergodic, 46% path; peak/avg 0.00 dB; 7 s work/trial
+    3.13 3.13 5.62 3.80 2.84 6.19 6.51 2.58 5.35 3.13 4.86 3.45 3.45 4.40 6.51 3.80
+iterate.fixed:auto80 disturbed -6 dB: read 16/16, airtime 5.81 s +-0.87, 176 bit/s = 27% white, 31% ergodic, 31% path; peak/avg 0.00 dB; 13 s work/trial
+    5.62 5.10 5.10 14.20 3.45 14.91 3.80 5.35 4.62 3.28 4.62 4.86 4.86 4.40 3.62 5.10

@@ -1,0 +1,9 @@
+measured   -12 kno3+pre0          read 24/24 airtime  10.67 +-0.47 median 9.81 ->   96 bit/s
+measured   -12 kno3+pre0+own0     read 24/24 airtime  10.30 +-0.45 median 9.57 ->   99 bit/s
+measured   -12 own0               read 24/24 airtime  10.36 +-0.48 median 9.57 ->   99 bit/s
+moderate   -12 kno3+pre0          read 24/24 airtime  10.84 +-0.45 median 10.81 ->   94 bit/s
+moderate   -12 kno3+pre0+own0     read 24/24 airtime  10.39 +-0.43 median 10.30 ->   99 bit/s
+moderate   -12 own0               read 24/24 airtime  10.52 +-0.46 median 10.30 ->   97 bit/s
+disturbed  -12 kno3+pre0          read 24/24 airtime  12.13 +-0.48 median 12.52 ->   84 bit/s
+disturbed  -12 kno3+pre0+own0     read 24/24 airtime  11.54 +-0.41 median 11.92 ->   89 bit/s
+disturbed  -12 own0               read 24/24 airtime  11.30 +-0.39 median 11.64 ->   91 bit/s

@@ -11,7 +11,7 @@
   damp                  what the decoder feeds back is scaled by this; pre: path refinements before the first decode (as built 2); run, every: known symbols
 usage: probe.py SNR SINCE TRIALS variant [variant ...]     variant = name:key=value,key=value   e.g.  built  free:thrifty=0  genie:thrifty=0,genie=1
 """
-import os, sys, time, numpy as np
+import os, sys, time, numba as nb, numpy as np
 sys.path.insert(0, "/Users/rob/rob/repos/ham_radio/fountain_idea/explore")
 import cpm, pad
 from cpm import crc24, known_bits, loud
@@ -73,13 +73,75 @@ class Probe(cpm.Cpm):
         return None
 
 
+EDGE = cpm.EDGE
+
+
+@nb.njit(cache=True, fastmath=True)
+def search2(y, H, w, X, prior, old, new, spr, d0):
+    """explore/cpm.py search, plus `loo`: the believed signal, sample by sample, from everything EXCEPT the samples of that symbol interval itself
+    (forward message into the interval x prior of its new symbol x backward message out of it, the interval's own likelihood left out)."""
+    n, M = prior.shape; K = X.shape[0]; D = H.shape[1]; G = np.empty((n, M, K), np.float32); A = np.zeros((n + 1, K)); A[0] = 1 / K; B = np.full(K, 1. / K); C = np.zeros(K); out = np.zeros((n, M)); rot = np.exp(-2j * np.pi * np.arange(M) / M)
+    c = np.zeros(K, np.complex128); e = np.zeros(K); loo = np.zeros(n * spr, np.complex128); acc = np.zeros(spr, np.complex128)
+    for k in range(n):
+        c[:] = 0; e[:] = 0; top = -1e300
+        for j in range(spr):
+            m = k * spr + j
+            if m >= len(y): continue
+            for i in range(K):
+                s = 0j
+                for d in range(D): s += H[m, d] * X[i, j - d - d0 + EDGE]
+                c[i] += w[m] * y[m] * s.conjugate(); e[i] += w[m] * (s.real ** 2 + s.imag ** 2)
+        for r in range(M):
+            for i in range(K): g = 2 * (c[i] * rot[r]).real - e[i]; G[k, r, i] = g; top = max(top, g)
+        for r in range(M):
+            for i in range(K): g = G[k, r, i] - top; G[k, r, i] = np.exp(g) if g > -70 else 0.; t = new[r, i]; A[k + 1, t] += A[k, old[r, i]] * G[k, r, i] * prior[k, t % M]
+        A[k + 1] /= A[k + 1].sum() + 1e-300; A[k + 1] += 1e-25
+    for k in range(n - 1, -1, -1):
+        C[:] = 0; tot = 1e-300
+        for r in range(M):
+            acc[:] = 0
+            for i in range(K):
+                t = new[r, i]; a = A[k, old[r, i]]; p = prior[k, t % M]; g = G[k, r, i] * B[t]; out[k, t % M] += a * g; C[old[r, i]] += g * p; wl = a * p * B[t]; tot += wl
+                for j in range(spr): acc[j] += wl * X[i, EDGE + j]
+            zr = rot[r].conjugate()
+            for j in range(spr): loo[k * spr + j] += acc[j] * zr
+        for j in range(spr): loo[k * spr + j] /= tot
+        out[k] /= out[k].sum() + 1e-300; B[:] = C / (C.sum() + 1e-300) + 1e-25
+    return out, loo
+
+
+class Loo(Probe):
+    """Probe whose path and noise fits use, for every sample, the signal believed from everything except that symbol interval's own samples (search2),
+    in place of beliefs that contain the sample's own noise. relook: search once more after the decoder's news before fitting (no lag, twice the search work)."""
+    def __init__(self, *a, loo=True, relook=False, **k): super().__init__(*a, **k); self.use_loo, self.relook, self.loo, self.prev = loo, relook, None, None
+
+    def begin(self, y, n): self.loo = self.prev = None; return super().begin(y, n)
+
+    def listen(self, z, P, prior, now=None, heard=True):
+        if not self.use_loo: return super().listen(z, P, prior, now, heard)
+        from cpm import table, believed, moved, fit_path, smooth, maps, TAPS, NEAR
+        N, X = len(z), table(self.kind); D = len(TAPS); total = np.mean(abs(z) ** 2); have = self.loo is not None and len(self.loo) == len(P) * self.spr
+        noise, strength, power = now or (np.full(N, total / 2), np.full(N, total / 2), np.full(D, total / D / 2))
+        if have and self.relook and self.prev is not None:      # the decoder has spoken since the last search: bring the leave-one-out beliefs up to date before fitting
+            Hn, wn = self.prev; _, self.loo = search2(z, Hn, wn, X, prior, *maps(self.M, self.L), self.spr, TAPS[NEAR][0])
+        if have: s, heard = self.loo, False
+        else: s = believed(P, X, self.L, self.spr)
+        s = np.r_[s, np.zeros(N + 8)][:N + 8]; S = np.array([moved(s, v)[:N] for v in TAPS]).T; var = np.maximum(0, 1 - abs(s[:N]) ** 2)
+        H = fit_path(z, S, 1 / (noise + strength * var), power, self.R); power = np.mean(abs(H) ** 2, 0); power = np.maximum(power, 1e-3 * power.sum())
+        strength = np.sum(abs(H) ** 2, 1); left = abs(z - np.sum(H * S, 1)) ** 2 + (strength * var if heard else -strength * var); sure = np.ones(N) if heard else (1 - var) ** 2 + .02
+        floor = .02 * total; mean = max(floor, np.sum(left * sure) / np.sum(sure)); noise = np.maximum((smooth(left * sure, 16) * 33 + mean * 4) / (smooth(sure, 16) * 33 + 4), .3 * mean) + .003 * strength
+        seen = np.array([smooth(abs(S[:, i]) ** 2 / (noise + strength * var), self.reach) * (2 * self.reach + 1) for i in range(D)]).T; doubt = np.sum(1 / (1 / power + seen), 1)
+        w = self.wscale / (noise + doubt); Hn = H[:, NEAR].copy(); self.prev = (Hn, w)
+        Q, self.loo = search2(z, Hn, w, X, prior, *maps(self.M, self.L), self.spr, TAPS[NEAR][0]); self.heard = np.sum(H * S, 1); return Q, (noise, strength, power)
+
+
 if __name__ == "__main__":
     snr, since, trials = float(sys.argv[1]), float(sys.argv[2]), int(sys.argv[3]); seed0 = int(os.environ.get('SEED0', 100))
     for spec in sys.argv[4:]:
-        name, _, kv = spec.partition(":"); o = dict(thrifty=1., honest=.5, genie=0., loops=10., rounds=3., damp=1., step=0., pfit=1., pre=2., run=5., every=40., nheard=0., auto=0., wscale=1., more=0., stiff=1.)
+        name, _, kv = spec.partition(":"); o = dict(thrifty=1., honest=.5, genie=0., loops=10., rounds=3., damp=1., step=0., pfit=1., pre=2., run=5., every=40., nheard=0., auto=0., wscale=1., more=0., stiff=1., loo=0., relook=0.)
         if kv: o.update({a.split("=")[0]: float(a.split("=")[1]) for a in kv.split(",")})
         import gmsk; f = o['stiff']; gmsk.ALIKE = lambda d, f=f: .75 * np.exp(-2 * (np.pi * .25 * f * d) ** 2) + .25 * np.exp(-2 * (np.pi * .8 * f * d) ** 2); gmsk.drift.cache_clear()      # stiff: the fading rates the path fit expects, times this
-        m = Probe(128, 40., kind="8hs2", padding=False, thrifty=bool(o["thrifty"]), honest=o["honest"], genie=bool(o["genie"]), loops=int(o["loops"]), rounds=int(o["rounds"]), damp=o["damp"], pfit=o["pfit"], pre=int(o["pre"]), nheard=bool(o["nheard"]), auto=o["auto"], wscale=o["wscale"], more=int(o["more"]), run=int(o["run"]), every=int(o["every"])); share = 1 - m.known.mean(); out, loops, scales = [], [], []; t0 = time.time()
+        m = (Loo if o['loo'] else Probe)(128, 40., **(dict(relook=bool(o['relook'])) if o['loo'] else {}), kind="8hs2", padding=False, thrifty=bool(o["thrifty"]), honest=o["honest"], genie=bool(o["genie"]), loops=int(o["loops"]), rounds=int(o["rounds"]), damp=o["damp"], pfit=o["pfit"], pre=int(o["pre"]), nheard=bool(o["nheard"]), auto=o["auto"], wscale=o["wscale"], more=int(o["more"]), run=int(o["run"]), every=int(o["every"])); share = 1 - m.known.mean(); out, loops, scales = [], [], []; t0 = time.time()
         if o["step"]: m.tries = lambda step=o["step"], m=m: iter([round(t * m.rate) / m.rate for t in m.first * step ** np.arange(400) if t < m.seconds])
         for i in range(trials):
             rng = np.random.default_rng(seed0 + i); body = rng.bytes(128); m.truth = np.eye(8)[m.symbols(body)]; w = m.send(body); n = 2000 + len(w) + 400

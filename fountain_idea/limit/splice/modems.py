@@ -24,3 +24,6 @@ def x10_35(size): return make(size, ("16hs2", 1.), ("8hs2", 3.5), ("2rc3", None)
 
 
 def built(name, _={}): return _.setdefault(name, globals()[name](128)) if name not in _ else _[name]
+
+
+def x14_35(size): return make(size, ("16hs2", 1.4), ("8hs2", 3.5), ("2rc3", None))

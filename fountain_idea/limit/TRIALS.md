@@ -480,3 +480,104 @@ fits once, and never refits on the known symbols with what it learned. That cost
 Learning the weights in the receiver (`fix2.py look`, 10 trials): repeating the known-symbols-only fit three times (kno3) lifts the first look at -12 dB from 0.143 / 0.118 / 0.124 / 0.111 to 0.166 / 0.138 / 0.142 / 0.113
 (awgn / measured / moderate / disturbed), and at 0 dB from 0.708 / 0.600 / 0.623 / 0.567 to 0.730 / 0.625 / 0.637 / 0.599; at -12 dB the two built-in refinements then only take away (0.142 -> 0.128 on moderate).
 A likelihood search for the powers (mle) is no better than kno3. Next: airtime.
+
+## 23:28  splice  16 phases first, then 8, then 2 (tuning seeds 5000-5015, 16 trials a cell, white noise, turn to 2 phases at 2.5 s)
+`limit/splice/sweep.py 5000 16 limit/splice/out/tune16.jsonl x06_25,x10_25,x14_25 awgn:6,9,3,0`. Change in rate against 8 phases throughout:
+| 16 phases until | +9 dB | +6 dB | +3 dB | 0 dB |
+| 0.6 s | 0 | +1.6 | -3.3 | -2.7 |
+| 1.0 s | +13.2 | +3.8 | -2.7 | -3.0 |
+| 1.4 s | +16.5 | +4.4 | -0.3 | -2.1 |
+Verdict: a win only from about +5 dB, and it costs 2-3% at 0 dB (part of the 0 dB loss belongs to the turn at 2.5 s, not to the 16 phases). 8 phases are not far behind because
+the first try possible (rate .93) is at 1.61 s. 1.4 s is the best length tried. Next: fresh seeds with the turn at 3.5 s.
+## 23:26  code  real parity against repeats at -18 dB with the weak-signal loop (no gain)
+10 pairs, seeds 7000-7009, no rule, 2.5% steps: g11 29.68 s, repeats 29.77 s (-0.3% +-2.5; 4 shorter, 5 longer). With the loop as built it was a 5-6% loss (other seeds), so the better loop removes the loss, but the 5-7% the codes
+alone gain still does not show. Verdict on parity below rate 1/5: not worth adopting on this evidence.
+
+
+## 23:28  iterate  fresh seeds, shared benchmark, fading at -12 dB: the fixed loop holds (+8% over patient, +10 to +22% over as built); thinner known runs do not
+`limit/iterate/benchfade.sh auto 16`, `... auto80 16` (bench defaults, seeds 2000-2015), paired with the baseline by `pair.py`. Mean airtime, 16 signals a cell, all read:
+| -12 dB | as built | patient | auto (fixed loop, known runs every 40) | auto80 (every 80) |
+| measured paths | 11.47 s | 11.26 s | 10.40 s (+10% / +8%; paired s.e. to patient 0.12 s) | 10.70 s (s.e. 0.7 s) |
+| disturbed (2 ms, 1 Hz) | 13.84 s | 12.20 s | 11.34 s (+22% / +8%; paired s.e. 0.15 s) | 13.80 s (s.e. 1.9 s; some signals take far longer) |
+auto: 44% and 42% of the path's Shannon figure on measured and disturbed (as built 37% and 36% over 40 signals).
+Thin known runs on fading also provoke numeric warnings in the path fit (`power` reaching zero in `gmsk.py:fit_path` when a stretch has neither known
+symbols nor firm beliefs): a floor is needed there before anyone thins the runs.
+Verdict: the loop fix is a win on white noise, measured and disturbed paths alike at -12 dB. Thinner known runs are a steady-channel win only (+5-6%) and a
+loss on harsh fading: keep every 40 unless the spacing can follow the channel. Work per signal 18-23 s against 4-5 s as built (7-8 s patient).
+## 23:33  code  the new give-up rule and skipping on the shared benchmark, 40 paired trials a cell (win on weak signals, nothing lost elsewhere)
+`PYTHONPATH=limit/code uv run ... limit/bench.py --modem codemodems:nimble --trials 40 --seed0 2000`; `limit/code/verdict.py` pairs it with bench_runs/baseline.jsonl. 128 bytes, code and signal unchanged. nimble = new rule, up to 16 passes, hopeless tries skipped, 5% steps.
+| cell | today | nimble | change, shorter/longer of 40 | rule off | work a trial, s: today, nimble |
+| white -15 | 17.65 | 15.92 | -9.8% +-3.3, 19/1 | 15.89 | 4.2, 5.4 |
+| white -12 | 8.86 | 8.69 | -1.9% +-0.6, 12/1 | 8.62 | 2.6, 2.8 |
+| white -9 / -6 / -3 / 0 | 5.14 / 3.42 / 2.60 / 2.13 | 5.11 / 3.40 / 2.59 / 2.14 | -0.6 / -0.6 / -0.6 / +0.6% (+-0.3 to 0.8) | - | 1.6, 2.1 / 1.1, 1.4 / 0.8, 1.1 / 0.6, 0.8 |
+| quiet -12 | 13.30 (39 read) | 11.80 (40) | -11.3% +-4.9, 16/2 | 11.73 | 4.3, 3.2 |
+| moderate -12 | 11.50 | 11.11 | -3.4% +-2.2, 12/2 | 11.13 | 4.1, 4.5 |
+| disturbed -12 | 13.77 | 12.05 | -12.5% +-3.8, 20/2 | 12.10 | 4.1, 5.0 |
+| measured -12 | 12.10 (39) | 12.04 (39) | -0.5% +-1.1, 9/3 | 11.91 | 5.7, 5.1 |
+`ladder` (rule only, 10 passes, no skipping): white -15 15.93 (17/0), -12 8.72 (10/0). `eager` (rule, 16 passes, 2.5% steps): white -15 15.51 (-12.1%, 35/5), -12 8.52 (-3.8%, 40/0), at 2.7x the work of today.
+Work is wall time on a shared machine, so rough.
+
+
+## 23:38  iterate  fading, the rest of the cells: moderate -12 dB wins; at -6 dB the fixed loop costs 2-4% on fading paths (switch set too high), thin known runs fail on disturbed
+Same runs as the last entry (16 signals a cell, seeds 2000-2015, paired). Mean airtime:
+| cell | as built | patient | auto | auto80 |
+| moderate -12 dB | 11.86 s | 11.12 s | 10.35 s (+15% / +7.5%; paired s.e. to patient 0.23 s) | 9.68 s (+22% / +15%) |
+| measured -6 dB | 4.39 s | 4.34 s | 4.41 s (-0.5% / -1.6%; s.e. 0.04 s) | 4.30 s (+2% / +1%) |
+| disturbed -6 dB | 4.49 s | 4.45 s | 4.65 s (-3.4% / -4.4%; s.e. 0.12 s) | 5.81 s (-23%) |
+Reading: on fading paths at -6 dB mean strength the first soft bits often claim under 0.33 bit each, so the weak-signal loop is chosen where it does not help
+(on white noise it is never chosen at -6 dB and costs nothing). Verdict: loss of 2-4% at -6 dB on fading as the switch stands; trying the switch at 0.25
+(`iterate.fixed:auto25`). Known runs every 80: -23% on disturbed at -6 dB, so that part is withdrawn for anything but calm channels.
+
+## 23:43  budget  receiver changes aimed at the path fit, airtime on fading (24 paired trials, seeds 2000-2023, give-up rule off everywhere)
+`limit/budget/fix2.py air ...`, `fix3.py`; table by `pair2.py`. kno3: known-symbols-only fit repeated three times so it learns noise level and power per copy; pre0 / pre2: refinements from guesses before the first
+decode; own0: iterate's refit without a symbol's own evidence (pfit=0); half: pfit=.5; em: a guess's uncertainty counted as signal power, not as noise. Airtime saved against the give-up-off receiver:
+| | measured -12 | moderate -12 | measured -6 | moderate -6 | disturbed -6 |
+| kno3+pre0 | +4.0+-0.9% | +3.5+-0.8% | | | |
+| own0 | +6.7+-0.8% | +6.4+-1.5% | | | |
+| kno3+pre0+own0 | +7.3+-1.1% | +7.4+-1.5% | -4.7+-1.5% | -7.0+-1.1% | -8.8+-2.1% |
+| kno3+pre2 | | | -1.2+-1.1% | +1.1+-1.7% | -1.1+-1.1% |
+| kno3+pre2+half | | | | +0.2+-1.7% | -2.0+-1.0% |
+| kno3+pre2+em | | | | | -5.4+-2.4% |
+| em | +2.8+-0.8% | | | | |
+| (true path, for scale) | +18.3 | +18.4 | +9.0 | +7.7 | +14.3 |
+Verdict: own0 is a win at -12 dB on fading as in white noise, a loss at -6 dB. The better start is a small win at -12 dB alone and adds about nothing on top of own0; nothing here helps at -6 dB. Clearly less than the
+12-20% more information at the first look promised: the refits inside the loop undo it. At -12 dB these close about 40% of the gap to the true path.
+What separates the true-path receiver from the ideal code (`extras.py`, 20 trials, -6 dB): awgn 313 bit/s; trying every 1% instead of 5%: 319; 512-byte messages: 332 (ideal 370 long run); one pass only: 248. moderate: 246, 251 with 1% tries,
+194 with one pass. Undoing the front end's over-sharp weights (x 0.72) changes nothing (312, 247). The 512-byte run on moderate was not completed.
+
+## 23:45  iterate  the switch at 0.25: weak-signal gain kept, the -6 dB fading cost gone (recommended form: `iterate.fixed:auto25`)
+`limit/bench.py --modem iterate.fixed:auto25 --channel C --snr=S --trials N --seed0 2000 --jobs 1`, paired with the baseline (`pair.py`). Mean airtime:
+| cell (signals) | as built | patient | auto25 |
+| white noise -12 dB (20) | 8.65 s | 8.53 s | 8.14 s (+6% / +5%) |
+| white noise -9 dB (20) | 5.09 s | - | 5.04 s (+1%) |
+| disturbed -12 dB (16) | 13.84 s | 12.20 s | 11.34 s (+22% / +8%) |
+| measured -6 dB (16) | 4.39 s | 4.34 s | 4.34 s (+1% / 0%) |
+| disturbed -6 dB (16) | 4.49 s | 4.45 s | 4.47 s (+0.6% / -0.3%) |
+Not rerun with 0.25: white noise -15 dB and measured / moderate -12 dB (the first soft bits there claim 0.06-0.2 bit, far under either switch, so the `auto`
+figures stand: 14.80 s against 17.84 / 15.84; 10.40 against 11.47 / 11.26; 10.35 against 11.86 / 11.12), and white noise -6 / 0 dB (never weak; as built).
+Caution: 0.25 was chosen after seeing these same -6 dB fading signals with 0.33, so those two cells are not fresh for that one number.
+Verdict: win. Today's code and labels with the repaired loop: +5 to +8% over patient and +6 to +22% over as built at -15 / -12 dB on white noise, measured,
+moderate and disturbed paths; nothing lost from -9 dB up. Work at weak signal 3-5 times as built (2-3 times patient). Not ported to Rust; give-up rule not re-tuned.
+What is left between this and the model's looped figure (0.330 / 0.580 bit per data symbol at -15 / -12 dB; receiver now 0.304 / 0.553): path knowledge before
+the first decode, and the decoder's over-claiming at its edge.
+## 23:48  code  everything together: weak-signal loop + rule + skipping, with and without real parity below rate 1/5 (win at -12 and -15 dB, small loss at -9)
+Benchmark, 40 paired trials a cell, seeds 2000-2039, against today's modem. joined = `lowcode.Cpm(variant="g11", rule=rules.weak, loops=16, skip=4., weakfix=.33)`; joined5 = the same with repeats (variant="now").
+| cell | today | joined | shorter/longer | joined5 |
+| white -15 | 17.65 | 14.73 (-16.6% +-3.6) | 36/2 | 15.02 (-14.9%, 35/1) |
+| white -12 | 8.86 | 8.28 (-6.6% +-1.3) | 33/2 | 8.34 (-5.9%, 33/3) |
+| white -9 | 5.14 | 5.25 (+2.1% +-0.6) | 6/22 | not run |
+| white -6 | 3.42 | 3.42 (+0.1% +-1.3) | 11/2 | not run |
+| white 0 | 2.13 | 2.15 (+1.2% +-0.8) | 2/5 | not run |
+| disturbed -12 | 13.77 | 11.56 (-16.0% +-3.6) | 31/1 | not run |
+The -9 dB loss is not the parity (those bits are never reached there; nimble gains 0.6%), so it is the switch to the weak-signal loop at 0.33 claimed bit, which looks too high. Try 0.25. Not run.
+Real parity against repeats in this loop (`parity.py`), -15 dB, 80 pairs (seeds 2000-2039 and 5000-5039): 14.69 against 15.05 s, -2.4% +-0.9 (39 shorter, 21 longer); -12 dB, 40 pairs: -0.7% +-0.4 (9, 3).
+This replaces the earlier "not worth adopting" (12 pairs): a small win at -15 dB with the better loop. At -18 dB still nothing (10 pairs), and with the loop as built a loss there. Do not adopt the parity without the loop.
+
+
+## 23:49  budget  disturbed at -12 dB: the last cells, and the budget's conclusion
+`fix2.py air`, `fix4.py air disturbed -12 24 every20`; 24 paired trials, seeds 2000-2023, airtime saved against the give-up-off receiver (85 bit/s):
+own0 +5.9+-1.1% (91 bit/s), kno3+pre0+own0 +3.9+-1.3%, kno3+pre0 -1.0+-1.5%, twice as many known symbols (runs every 20 symbols, not 40) -5.7+-1.8% (81 bit/s: LOSS).
+True path before the first decode only +16.0+-1.4%, after it only +22.9+-1.8%, throughout +23.3+-1.8%. The give-up rule costs 16+-6% here (a few trials that run on), 2-5% on the other fading channels at -12 dB, under 1% above.
+Verdict on kno3 (better start): win of 4% on measured / moderate, nothing on disturbed, nothing on top of own0. On fading own0 at -12 dB is worth 6-7%, about a third of the gap to the true path (18-23%).
+Budget: at -6 and 0 dB the signal's alphabet is the largest step on every channel; at -12 dB alphabet, code/loop with the path known, and path fit each take about a fifth.
+Caveats: the variants above were chosen and measured on the same seeds, so confirm on fresh ones before adopting; "true path" rows still pay for the front end and the 5% try step.

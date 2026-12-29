@@ -1,0 +1,4 @@
+disturbed   -6 kno3+pre2+half     read 24/24 airtime   4.67 +-0.18 median 4.60 ->  219 bit/s
+disturbed   -6 kno3+pre2+em       read 24/24 airtime   4.82 +-0.21 median 4.49 ->  212 bit/s
+moderate    -6 kno3+pre2+half     read 24/24 airtime   4.57 +-0.23 median 4.49 ->  224 bit/s
+moderate    -6 kno3+pre2+em       read 24/24 airtime   4.61 +-0.25 median 4.49 ->  222 bit/s

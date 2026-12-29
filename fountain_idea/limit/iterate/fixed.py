@@ -5,6 +5,7 @@
            Strong signal: the loop as built. Give-up rule off.
   auto60 / auto80 / auto120   the same with a run of 5 known symbols every 60 / 80 / 120 symbols instead of 40 (8.5% / 6.4% / 4.3% known, against 12.7%)
   patient80                   the as-built loop, give-up rule off, known runs every 80: separates the two effects
+  auto25   RECOMMENDED: as auto with the switch at 0.25 bit. Keeps the weak-signal gain and, unlike auto, costs nothing on fading paths at -6 dB.
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,3 +31,6 @@ def auto120(size): return make(size, every=120, **WEAK)
 
 
 def patient80(size): return make(size, thrifty=False, every=80)
+
+
+def auto25(size): return make(size, **{**WEAK, "auto": .25})      # the switch set lower: weak-signal loop only when the first soft bits claim under 0.25 bit each

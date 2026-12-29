@@ -40,3 +40,18 @@
 - Still running from round 1: `code` (deadline 23:55), `iterate` (deadline 00:20).
 - Next when cores free: merge (iterate's loop fix + code's low-rate code and give-up rule + splice) into `limit/final/`;
   known-symbol density sweep on fading once the loop fix lands; strong end (16 phases / filtered 8) if time.
+- 23:45 iterate round 1 done: `iterate.fixed:auto25` (loop repaired: path refit excludes a symbol's own evidence, weak signal only):
+  white -15 dB 14.80 s vs 17.84 built / 15.84 patient; -12 dB 8.14 vs 8.65 / 8.53; fading -12 dB measured 10.40 vs 11.47,
+  disturbed 11.34 vs 13.84; unchanged from -9 dB up; 3-5x compute. Codes are a +7% lever at most. Round 2 sent 23:46
+  (path knowledge on fading, thinner known runs, `iterate.fixed:best` + CHANGES.md), deadline 01:15.
+- 23:48 code round 1 done: `codemodems:nimble` (new give-up rule + skip hopeless tries; -9.8% at -15 dB, -12.5% disturbed -12 dB,
+  compute about as today) and `:joined` (+ weak loop + rate-1/11 parity: -16.6% / -6.6% at -15 / -12, +2.1% loss at -9).
+  Real parity below 1/5 is worth only 2.4% at -15 dB. Round 2 sent 23:52: code is now the INTEGRATOR, owns `limit/final/`
+  (modem.py with a switch per change, README.md, GRID.md), deadline 02:00.
+- 23:49 budget done (`limit/budget/`): ladder at -12 / -6 / 0 dB, measured paths: Shannon 220/555/1102, signal with ideal code
+  173/359/550, known symbols paid 153/303/467, receiver with true path 113/256/412, give-up off 92/233/385, shipped 90/231/384.
+  At -6 and 0 dB the alphabet is the largest loss on every channel; at -12 dB alphabet, code/loop and path fit are each about a fifth.
+- 23:55 calc round 2 sent: the dense opening for strong listeners (`limit/dense/`), deadline 01:30.
+- Running at 23:55: iterate (r2), splice (deadline 00:30), code (integrator), calc (dense).
+- Remaining plan: about 02:00 read `limit/final/GRID.md`; one more improvement round 02:00-04:30 aimed by the grid; final grid
+  and write-up 04:30-05:45; stop by 06:00.
