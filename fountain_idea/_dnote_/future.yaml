@@ -12,15 +12,15 @@ open:
   - thread: "Simulate our own constant-power modem: work through the try-list (ceiling tool with memory, GMSK baseline, linked frequency paths with a middle tone, N-tone sweep), then score survivors on the test-bed (compare.py, measured and simulated paths) against VARA and Data2G"
     see: "2026-12-26.58564182"
     last_reviewed: 2026-12-26
-  - thread: "Try SNR in the ack: the 8 'done' versions mean 3 dB steps instead of a length hint, and text replies carry 3-4 bits; open question is who tells the other senders when several send the same message"
+  - thread: "Try SNR in the ack, for one-to-one contacts only: the 8 'done' versions mean 3 dB steps instead of a length hint, and an answer to a CQ carries it as 3-4 bits; several senders stay at full power and get no report"
     see: "2026-12-28.11349601"
-    last_reviewed: 2026-12-27
+    last_reviewed: 2026-12-28
   - thread: "Try the sending-length rule in the full exchange simulation: predicted need times about 1.6, aiming for 85% before listening, against today's pause timetable"
     see: "2026-12-28.11349172"
     last_reviewed: 2026-12-27
-  - thread: "Try the contact opening: short full-power call, SNRs traded in the first replies; CQ has no ack, so the operator sets its length by how deep to dig (suggested default 5 s, then listen and repeat)"
+  - thread: "Try the contact opening: short full-power call, SNRs traded in the first replies; a CQ has no ack, so its length is automatic, the longer of a minimum and what a -10 or -12 dB decode takes (no operator setting), then listen and repeat"
     see: "2026-12-28.11349601"
-    last_reviewed: 2026-12-27
+    last_reviewed: 2026-12-28
   - thread: "Try setting power every turn, capped: aim to arrive at about -3 dB, full power after a missed ack, one save-battery to be-quick setting; replay whole conversations and measure a real radio's current draw"
     see: "2026-12-28.11349601"
     last_reviewed: 2026-12-27

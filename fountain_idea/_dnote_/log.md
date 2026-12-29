@@ -2605,3 +2605,188 @@ Why: a calculation over 15 shapes puts it within about 0.3% of the best two-symb
 Rejected: a half sine over 1.75 symbols. About 1% more rate on weak signals, but twice the power outside 500 Hz (-32 dB against -35), and above about -13 dB the code's fixed rate, not the signal, is the limit.
 Reopen only with a different modulation or a different band width, not another shape.
 refs: 2026-12-28.79582974, explore/cpm.py:KINDS, native/tx/src/cpm.rs:pulse, native/rx/src/search.rs:phase, 2026-12-28.75939039
+
+<!-- dnote:entry 2026-12-28.82113976
+timestamp: 2026-12-28T17:48:33-05:00
+marker: decision
+parent_commit: "804636f"
+headline: "Power and length by flow: full power except in one-to-one contacts; calls to nobody in particular get an automatic length"
+-->
+## 2026-12-28.82113976 · [decision] · Power and length by flow: full power except in one-to-one contacts; calls to nobody in particular get an automatic length · 804636f
+
+Rob's calls on 2026-12-28, sorting every flow by who must hear the transmission. Power is adjusted only in a one-to-one contact; everything else goes out at full power.
+
+| who it is for | flows | power | length |
+|---|---|---|---|
+| nobody in particular | CQ, bulletin, first call | full | automatic: the longer of a minimum and what a decode at -10 or -12 dB takes |
+| one known station | contact, mailbox | set from reported SNR | until "done" |
+| any one of several | query to the network | full | until "done" |
+| all of several | net, group | full | until "done" |
+
+- No operator setting for length. This replaces "the operator sets CQ length by how deep to dig" in 2026-12-28.11349601.
+- The SNR report: the 8 versions of "done" mean SNR in 3 dB steps; an answer to a CQ carries it as 3-4 bits, since a CQ gets no "done". Rob: "yes. i like it".
+- Full power for several stations answers who tells the other senders their SNR: nobody. The network can still pick senders by how well each hears the query.
+
+Why full power there: the off-grid side sends only short queries and "done", and the network stations are on mains.
+Rejected: Claude's first table, with power set for the best station in the third row and the worst in the fourth.
+
+Not fixed: the minimum, and -10 against -12 dB. A CQ-sized message, 95% of the time: 4.5 s at -12 dB (simulated), about 3.5-4 s at -10 by interpolation, so at that depth the minimum never applies.
+Claude's ideas, not taken up: a "heard you, could not read you, send longer" reply; one remembered number per station (the SNR it would hear at full power); software turning down at most about 15 dB below the radio's own setting (a guess).
+Nothing built; no new simulation.
+refs: 2026-12-28.11349601, 2026-12-28.11349172, 2026-12-28.11355068, explore/stop.py:HINTS
+
+<!-- dnote:entry 2026-12-28.82114440
+timestamp: 2026-12-28T17:48:34-05:00
+parent_commit: "804636f"
+headline: "Packet schema proposed by Claude: plain-bit envelope plus three fountain fields; Rob not convinced, awaiting his critique"
+-->
+## 2026-12-28.82114440 · Packet schema proposed by Claude: plain-bit envelope plus three fountain fields; Rob not convinced, awaiting his critique · 804636f
+
+Claude's proposal for what a packet carries, 2026-12-28. Rob: "not sure i agree with all these"; it waits for his critique. Nothing is decided or built.
+
+Envelope at the start of every packet, in plain bits ahead of the compressed text:
+
+| field | bits | meaning |
+|---|---|---|
+| kind | 4 | CQ, direct message, bulletin, query, fountain packet, spare values |
+| from | 28 | sender's full callsign, so every packet identifies itself |
+| to | 28 | recipient's full callsign; left out of CQs and bulletins |
+| SNR heard | 4 | how well the sender last heard the recipient, 3 dB steps |
+| message counter | 4 | tells a resend from a new identical message |
+| compressor version | 4 | a mismatch is reported, not shown as nonsense |
+
+In fountain packets only: message number (16), piece count (12, how many pieces the message was cut into), packet number (16, which mix of pieces; below the piece count = the plain pieces). Stations must not repeat each other's packet numbers. Names are Rob's and Claude's: "packet number" (Rob), "message counter" so it is not read as one.
+
+Header: 44 bits for a CQ or bulletin, 72 for a direct message, 116 for a fountain packet. Size stays out (told by the signal); "done" unchanged.
+
+Reasoning, none of it tested:
+- Cost about 0.15 s on a short message at -6 dB, interpolated from 2026-12-28.00047143 (9 bytes 1.3 s, 31 bytes 1.6 s). In a contact the receiver could treat the expected envelope as known bits, as with padding.
+- Pieces help only above roughly 1,000 characters (500-character pieces cost no airtime, 100-character ones about 50% more). A chat line gains from several senders only if their signals are combined: each sends a different part of the same endless code. That is a signal question, undesigned.
+- A fountain packet would be the one exception to 2026-12-27.79736847.
+refs: 2026-12-28.08750271, 2026-12-27.63480894, 2026-12-27.58837773, native/app/src/text.rs
+
+<!-- dnote:entry 2026-12-29.03169594
+timestamp: 2026-12-28T19:52:49-05:00
+marker: finding
+parent_commit: "804636f"
+headline: "Scaled to 2.8 kHz: a 6x clock with longer echo reach beats six signals side by side at equal PEP; ceiling 3.8 kbit/s"
+-->
+## 2026-12-29.03169594 · [finding] · Scaled to 2.8 kHz: a 6x clock with longer echo reach beats six signals side by side at equal PEP; ceiling 3.8 kbit/s · 804636f
+
+The 500 Hz mode fills the US HF limit (2.8 kHz by the 26 dB rule) best as one carrier with the clock 6x faster: 1,600 symbols/s, about 2.6-2.7 kHz wide, still constant power, with the receiver's echo reach stretched. At equal peak power it carries 15-50% more than six of today's signals side by side from 5 to 15 dB SNR and about 3x at 0 dB; they meet at 20 dB. Ceiling 3.8 kbit/s net (2.37 bits per symbol), reached near 15 dB.
+
+Why: six added signals peak 7.1 dB (1 sample in 1,000) to 8.6 dB (worst) over their average. Clipping at 6 dB costs nothing measurable (own distortion 33 dB down, 26 dB width unchanged), so they run 6 dB down. Rejected: the 6x clock with today's receiver. Echoes land up to 3 symbols late, it reaches 2/3 of a symbol, and it stalls at 1.2-1.7 kbit/s. Tested fix: 23 delayed copies instead of 5, path points 0.9 s apart in modem time.
+
+Net kbit/s at equal PEP, SNR in 3 kHz 0/5/10/15/20 dB:
+
+| path | 6x, long reach | 6x, today's receiver | six side by side |
+|---|---|---|---|
+| steady | 1.4/2.4/3.3/3.8/3.8 | same | 0.46/1.2/2.2/3.1/3.8 |
+| good | 0.63/1.2/1.8/2.8/3.5 | 0.67/1.3/2.0/2.7/3.0 | 0.23/0.81/1.6/2.3/3.0 |
+| moderate | 0.42/1.0/2.4/3.2/3.6 | 0.38/0.85/1.4/1.6/1.7 | 0.19/0.86/1.7/2.5/3.2 |
+| poor | 0.52/1.3/2.4/3.1/3.4 | 0.34/0.75/1.0/1.2/1.3 | 0.14/0.81/1.7/2.5/3.3 |
+
+Method: Python modem unchanged, path stretched instead (delays x6, fading /6); two equal echoes 0.5 ms/0.1 Hz, 1 ms/0.5 Hz, 2 ms/1 Hz; 20 packets of 128 bytes a cell; each gives up after 16 s of modem time (2.7 s real), which cost the fast clock packets at -5 dB. Not tested: Rust, computing cost of the reach, real recordings (path library is 500 Hz only), one message coded across six carriers, other sizes, a radio.
+
+refs: explore/cpm.py:TAPS,NEAR; explore/gmsk.py:KNOT,ALIKE; scripts in session scratch wide6/ (exp.py, exp2.py, papr.py), not in git; 47 CFR 97.307(f), FCC 23-93
+
+<!-- dnote:entry 2026-12-29.03170018
+timestamp: 2026-12-28T19:52:50-05:00
+marker: finding
+parent_commit: "804636f"
+headline: "At equal PEP the 2.8 kHz mode carries 2-5x VARA HF 2750 up to 15 dB SNR; VARA passes it above 20 dB"
+-->
+## 2026-12-29.03170018 · [finding] · At equal PEP the 2.8 kHz mode carries 2-5x VARA HF 2750 up to 15 dB SNR; VARA passes it above 20 dB · 804636f
+
+At equal peak power the 2.8 kHz version of our mode (6x clock, long echo reach) carries 2-5 times what VARA HF's 2750 Hz levels do up to 15 dB SNR. VARA draws level near 20 dB on a steady path and wins above: 7.1 kbit/s at 25 dB, where ours stops at 3.8.
+
+Why: VARA's fast levels (11-17, 2.4 kbit/s and up, many carriers) have peaks 9.9-10.4 dB over average; ours has none. VARA peak over average by level 4-10: 0, 3.4, 4.5, 7.8, 8.5, 9.2, 9.2 dB. VARA's top frame rates: 8.5 kbit/s in 2750 Hz, 7.0 in 2300 Hz (bytes per frame over frame length, no ack time). PACTOR 4: 5.5 kbit/s uncompressed in 2.4 kHz (maker's figure, not simulated).
+
+Net kbit/s, SNR in 3 kHz with the highest peak at that level, -5/0/5/10/15/20/25 dB (ours not run at 25):
+
+| path | ours | VARA, best level in hindsight |
+|---|---|---|
+| steady | 0.59/1.4/2.4/3.3/3.8/3.8 | 0.12/0.30/0.43/1.1/2.4/4.7/7.1 |
+| good | 0.24/0.63/1.2/1.8/2.8/3.5 | 0.08/0.18/0.26/0.43/0.92/2.0/3.1 |
+| moderate | 0.04/0.42/1.0/2.4/3.2/3.6 | 0.10/0.16/0.36/0.49/1.1/2.4/4.4 |
+| poor | 0.12/0.52/1.3/2.4/3.1/3.4 | 0.10/0.14/0.35/0.49/1.2/2.3/4.0 |
+
+What tilts it: towards VARA, the level is picked with hindsight; towards ours, VARA is read by our own receiver (explore/vara.py, maybe weaker than the real program) and gets no clipping. Both are handed their place. 30 frames per level and cell for VARA, 20 packets for ours; same simulated two-echo paths as the scaling test. Our -5 dB moderate cell (2 of 20) is probably the 2.7 s give-up limit, not the modulation.
+
+refs: explore/vara.py:modulate,decode,levels; scripts in session scratch wide6/ (vexp.py, final.py), not in git; scaling result in the entry just before this one
+
+<!-- dnote:entry 2026-12-29.03472388
+timestamp: 2026-12-28T19:57:52-05:00
+marker: finding
+parent_commit: "804636f"
+headline: "Correction: 6x is 2.9-3.0 kHz, over the HF limit; a 5.5x clock fits, rates about 8% lower (ceiling 3.5 kbit/s), rankings unchanged"
+supersedes: ["2026-12-29.03169594"]
+-->
+## 2026-12-29.03472388 · [finding] · Correction: 6x is 2.9-3.0 kHz, over the HF limit; a 5.5x clock fits, rates about 8% lower (ceiling 3.5 kbit/s), rankings unchanged · 804636f
+
+Correction: the 6x clock does not fit the 2.8 kHz HF limit. Today's signal is 484-500 Hz wide by the 26 dB rule (explore/compare.py:shape's rule: 500 Hz on six real frames, 484 on random symbols), not the 450 Hz the 6x choice assumed, so 6x is 2.9-3.0 kHz. A 5.5x clock fits: 1,467 symbols/s, 2.75 kHz, ceiling 3.5 kbit/s. Six of today's signals side by side do not fit either; five do.
+
+What is now true: every rate in the superseded entry, and the "ours" rates in the VARA comparison (2026-12-29.03170018), stands about 8% lower at a clock that fits (rate follows the clock; the SNR scale moves 0.4 dB). This is arithmetic, not a rerun: Rob chose not to rerun. The rankings hold: the fast clock with longer echo reach leads six (now five) side by side at equal PEP, today's receiver stalls on echoey paths, and both lead VARA up to 15 dB.
+
+Unchanged and still measured: side-by-side peaks 7.1-8.6 dB over average, clipping at 6 dB free; the long reach (23 copies, path points 0.9 s apart in modem time) is what lets the fast clock through 1-2 ms echoes; net 2.37 bits per symbol at best.
+
+Why it was missed: the width was taken from memory of an earlier calculation done by a different measure (434 and 450 Hz) instead of the test bed's rule. explore/wide.py now sets each band's clock from 500 Hz with 2.5% to spare and prints the check (`uv run explore/wide.py rules`).
+
+refs: explore/wide.py:BANDS,rules; explore/compare.py:shape; explore/cpm.py docstring ("500 Hz wide by the 26 dB rule")
+
+<!-- dnote:entry 2026-12-29.07357699
+timestamp: 2026-12-28T21:02:37-05:00
+marker: finding
+parent_commit: "804636f"
+headline: "On VHF/UHF the mode fits the limits at a 39x clock (2 m, 6 m: 24.7 kbit/s) and 195x (70 cm: 123 kbit/s); 70 cm smoke test only"
+-->
+## 2026-12-29.07357699 · [finding] · On VHF/UHF the mode fits the limits at a 39x clock (2 m, 6 m: 24.7 kbit/s) and 195x (70 cm: 123 kbit/s); 70 cm smoke test only · 804636f
+
+The mode with a faster clock fits the US VHF/UHF limits on both width and symbol rate: x39 on 6 m and 2 m (10,400 symbols/s, 19.5 kHz, at best 24.7 kbit/s) and x195 on 1.25 m and 70 cm (52,000 symbols/s, 97.5 kHz, at best 123.3 kbit/s). Only a 2-packet smoke test on 70 cm has been run; the full grid in explore/wide.py is coded and not started.
+
+Why: clocks are set from the 500 Hz width by the 26 dB rule with 2.5% to spare. The first choice (x44, x220) was over on width (21.3 and 106.6 kHz), and x220 was over the 56 kilobaud limit (58,667).
+
+70 cm smoke, 28 Dec 2026, run at x220 before the fix: 2 packets per cell, white noise, 0.5 ppm tuning error, 32 packets, all read, no wrong answers. Net kbit/s at -113 / -103 dBm (noise figure 6 dB assumed), today's receiver, as run:
+- steady 89.7 / 139.1
+- town, parked 79.3 / 135.8
+- town, driving 100 km/h 45.1 / 106.3
+- hills, driving 100 km/h 90.6 / 122.2
+At the legal x195 multiply by 0.886. That is arithmetic, not a rerun (Rob: do not rerun).
+
+The receiver with longer echo reach (11 copies, path points x3.9 apart) matched today's within noise: echoes of 5 to 17 us sit inside one 19 us symbol, so what HF needed is not needed here.
+
+Not shown, and the likely problems:
+- Tuning: the +-6.5 Hz search allows 2.9 ppm on 70 cm and 1.7 ppm on 2 m, both stations together.
+- Real-time decoding at 52,000 symbols/s: by rough arithmetic from logged Rust timings, 8 to 15 times too slow on one core for weak signals.
+- Man-made noise: `--noise impulses` (clicks at 120 Hz, 25 dB over; a guess) is coded, not run.
+- Paths are COST 207 cellular models (town, hills); no recordings exist above 30 MHz.
+- Needs an I/Q transmitter, not an FM radio's audio port.
+
+refs: explore/wide.py:BANDS,rules,fitted,one,fade; 2026-12-29.03472388 (the HF width correction); 47 CFR 97.307(f)
+
+<!-- dnote:entry 2026-12-29.07358130
+timestamp: 2026-12-28T21:02:38-05:00
+marker: finding
+parent_commit: "804636f"
+headline: "Against VHF/UHF modes, on paper: about 2x NPR-70's US-legal rate on 70 cm, level with VARA FM wide on 2 m; none simulated"
+-->
+## 2026-12-29.07358130 · [finding] · Against VHF/UHF modes, on paper: about 2x NPR-70's US-legal rate on 70 cm, level with VARA FM wide on 2 m; none simulated · 804636f
+
+On paper the VHF/UHF version of the mode would carry about twice the fastest US-legal ham mode on 70 cm and match VARA FM's top speed on 2 m, while reaching weaker signals. Nothing here was simulated for the other modes: these are their published top rates against our ceiling.
+
+Why it is only on paper: no models of the other modes were built, and no sensitivity figures for them were found by search.
+
+Top rates, kbit/s:
+- 1200 baud packet (APRS): 1.2, any FM radio (from memory)
+- 9600 baud packet (G3RUH): 9.6, FM radio with a data port (from memory)
+- VARA FM narrow / wide: 12.75 / 25.21, FM channel; wide needs the data port (SEAPAC 2025 setup deck)
+- NPR-70 modulation 20: 100 raw, 65 usable, in 100 kHz at 50,000 symbols/s; the only setting that looks legal on US 70 cm. Elsewhere up to 500
+- Ours: 24.7 in 19.5 kHz (2 m, 6 m); 123.3 in 97.5 kHz (70 cm, 1.25 m)
+
+What differs from the HF comparison: every mode in the list is constant power, so the peak-power edge over VARA HF does not carry over. Ours would gain by reading phase with a strong code whose rate adapts; plain FSK needs a strong signal and has one speed. Claude's estimate of that gain is 10 to 15 dB at the same bit rate, from how those receivers work, not measured.
+
+Also from memory and not checked: D-STAR DD at 128 kbit/s on 23 cm only; WA4DSY 56 kilobaud modems.
+
+Sources: seapac.org workshop deck "SEAPAC 2025 VARA FM SETUP"; hackaday.io/project/164092-npr-newpacket-radio and its NPR advanced guide v2.16.
+
+refs: the VHF scaling entry just before this one; explore/wide.py:rules; 2026-12-29.03170018 (the HF comparison with VARA)
