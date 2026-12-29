@@ -54,7 +54,7 @@ pub struct Begun { pub raw: Vec<C32>, pub p: Vec<[f32; M]>, pub prior: Vec<[f32;
 pub struct Receiver {
     fit: PathFit, search: Search, pub turbo: Turbo, loud_a: Loud, loud_r: Loud, kept: Settled, pub last: [f64; 6],
     pub piecewise: bool, // a first look on a growing signal goes over the last few seconds only
-    pub honest: f32,     // how firmly soft bits that claim too much are scaled down before decoding (0: left as they are, as the Python receiver has it)
+    pub honest: f32,     // how firmly soft bits that claim too much are scaled down before decoding (0: left as they are)
     pub thrifty: bool,   // give a full try up early when it is not getting anywhere
     pub pad: Pad,        // what the decoder is told of the padding (Guess: it works out where the padding starts)
     pub sent: Vec<u8>,   // the block really sent: only for Pad's oracle and checks

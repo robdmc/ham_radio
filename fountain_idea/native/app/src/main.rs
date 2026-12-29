@@ -28,7 +28,7 @@ fn corpus(dir: &str, args: &[String]) {
     let only: Option<String> = args.iter().position(|a| a == "--what").map(|i| args[i + 1].clone());
     let jobs: usize = args.iter().position(|a| a == "--jobs").map(|i| args[i + 1].parse().unwrap()).unwrap_or(6);
     let exact = args.iter().any(|a| a == "--exact"); let grow = args.iter().any(|a| a == "--grow"); let track = args.iter().any(|a| a == "--track"); let whole = args.iter().any(|a| a == "--whole"); let plain = args.iter().any(|a| a == "--python"); let file: Option<String> = args.iter().position(|a| a == "--file").map(|i| args[i + 1].clone());
-    let pad = if plain { Pad::Off } else { pad_arg(args) }; let loose = loose_arg(args); /* --python: as the Python receiver, which knows nothing of padding */ let step: f64 = args.iter().position(|a| a == "--step").map_or(1.05, |i| args[i + 1].parse().unwrap()); let eager = args.iter().any(|a| a == "--eager");
+    let pad = if plain { Pad::Off } else { pad_arg(args) }; let loose = loose_arg(args); /* --python: as the Python receiver was first built, which knew nothing of padding */ let step: f64 = args.iter().position(|a| a == "--step").map_or(1.05, |i| args[i + 1].parse().unwrap()); let eager = args.iter().any(|a| a == "--eager");
     let py = if track { "blind" } else { "told" };
     let next = std::sync::atomic::AtomicUsize::new(0); let rows = std::sync::Mutex::new(vec![]);
     std::thread::scope(|sc| {

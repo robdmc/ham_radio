@@ -22,22 +22,17 @@ from functools import lru_cache
 from pathlib import Path as File
 import numpy as np, scipy.fft as sf
 import cpm, datac, find, gmsk, paths
+from pad import SIZES, mask
 HERE = File(__file__).parent; sys.path.append(str(HERE / "squeeze"))
 import made, pred
 from case import natural
 
 FS = 8000
-SIZES = (8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512, 768, 1024, 1536)      # useful bytes per block
 LEAD = 3.                                                    # s of band before the earliest start
 
 
 @lru_cache
 def model(size): return cpm.Cpm(size, max(16., size / 8.))
-
-
-def mask(b):
-    """Scrambles a block, differently for each size; twice gives it back. Without it the zeros added at the end make a wrong size look right: all zeros is a message at every size."""
-    return (np.frombuffer(b, np.uint8) ^ np.random.default_rng(len(b)).integers(0, 256, len(b), np.uint8)).tobytes()
 
 
 # ---------------------------------------------------------------- the path and the band
@@ -80,14 +75,13 @@ def band(rec, rng, secs, off, clear=True):
 
 def fits(m, l):
     """l: soft bits of the unknown symbols. How surely are they a block of m's size? The two halves of the code and the plain bits each say something about the message; for the wrong size they do not agree. (Standard deviations above chance, bits known so far)"""
-    d = len(l); x = l * (1 - 2 * m.flip[:d]); k = m.code.k; L = np.bincount(m.code.order[:d * m.b], x.ravel(), 5 * k); u = L[:k]; pm = m.code.perm
-    a = gmsk.siso(u, L[k:3 * k].reshape(2, k), gmsk.NXT, gmsk.OUT)[0] - u; b = np.empty(k); b[pm] = gmsk.siso(u[pm], L[3 * k:].reshape(2, k), gmsk.NXT, gmsk.OUT)[0]; b -= u; u, a, b = (np.tanh(v / 2) for v in (u, a, b))
+    d = len(l); x = l * (1 - 2 * m.flip[:d]); u, a, b = (np.tanh(v / 2) for v in m.code.halves(np.bincount(m.code.order[:d * m.b], x.ravel(), 5 * m.code.k)))
     return sum(np.sum(p * q) / np.sqrt(np.sum(p * p * q * q) + 1e-9) for p, q in ((u, a), (u, b), (a, b))) / np.sqrt(3), gmsk.known_bits(x)
 
 
 def worth(g, have, size):
-    """Is a full try worth the computing? g: sureness of the size; have: bits heard / bits needed. Large blocks never decode much below 1, and the right size, once heard three times over, is never in doubt."""
-    return g > 3 and have > (.7 if size < 200 else .88) and (have < 3 or g > 6)
+    """Is a full try worth the computing? g: sureness of the size; have: bits heard / bits needed. Large blocks never decode much below 1 and show their size plainly well before that, small ones hardly at all; the right size, once heard three times over, is never in doubt."""
+    return g > max(0, .06 * np.sqrt(8 * size + 24) - 1) and have > (.7 if size < 200 else .88) and (have < 3 or g > 6)
 
 
 def hear(y, longest):
@@ -99,7 +93,7 @@ def hear(y, longest):
         while t <= longest and int((.264 + t) * FS) <= len(z):
             c = time.process_time(); n = round(t * big.rate); begun = big.begin(z[:int((.264 + t) * FS) - 120], n); known = big.known[:n]; l = np.clip(big.bits(begun[3][~known], begun[2][~known]), -40, 40); body = None
             G = sorted(((*fits(model(s), l), s) for s in sizes if model(s).first <= t <= model(s).seconds), reverse=True)
-            for g, info, s in G[:2]:
+            for g, info, s in G[:3]:
                 if worth(g, info / (8 * s + 24), s): body = model(s).attempt(None, n, begun=begun)
                 if body: break
             c = time.process_time() - c; spent += c

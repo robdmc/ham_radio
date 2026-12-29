@@ -5,12 +5,14 @@ names one of M phases, and the tone is whatever carries the phase there, so one 
 Default: 8 tones, 267 symbols/s, 3 bits each, pulse a half sine over two symbols; 500 Hz wide by the 26 dB rule.
 Receiver: as gmsk.py, except that soft bits come from a search over all recent phase histories (512 per symbol). Echoes within
 about a symbol are part of that search; later ones are subtracted using what the decoder already believes.
+Three things more, kept in step with the Rust receiver (native/rx/src/recv.rs): soft bits that claim too much are scaled down before
+decoding (honest), padding is treated as known bits (pad.py), and a try that is getting nowhere is given up early (thrifty).
 """
 from functools import lru_cache
 import numba as nb, numpy as np
 from scipy.ndimage import median_filter
 from scipy.signal import firwin
-import gmsk
+import gmsk, pad
 from gmsk import Code, crc24, fit_path, known_bits, smooth
 
 FS = 8000
@@ -116,9 +118,11 @@ def loud(e, fs, over=8.):
 
 
 class Cpm:
-    def __init__(self, size=128, longest=16., kind="8hs2", fixed=False, run=5, every=40, opening=20, notch=True, alike=(0, 3, 1, 1, 1)):
+    def __init__(self, size=128, longest=16., kind="8hs2", fixed=False, run=5, every=40, opening=20, notch=True, alike=(0, 3, 1, 1, 1), honest=.5, thrifty=True, padding=True):
         """size: useful bytes; longest: seconds until the sender gives up; fixed: one frame, one try; run, every: known symbols and their spacing;
-        alike: these symbols in every known run, and over and over in the opening, so that a blind search (find.py) has one pattern to look for; chosen to resemble no steady tone. None: every run different, as first built."""
+        alike: these symbols in every known run, and over and over in the opening, so that a blind search (find.py) has one pattern to look for; chosen to resemble no steady tone. None: every run different, as first built.
+        honest: how firmly soft bits that claim too much are scaled down (0: not at all); thrifty: give a try up early; padding: lean bits after the text's end toward the mask's (pad.py). 0, False, False: the receiver as first built."""
+        self.honest, self.thrifty, self.padding = honest, thrifty, padding
         self.M, self.sps, self.dec, _, self.L = KINDS[kind]; M = self.M; self.kind, self.fixed, self.rate, self.R, self.spr = kind, fixed, FS / self.sps, FS / self.dec, self.sps // self.dec; self.b = b = M.bit_length() - 1
         n = int(longest * self.rate); self.notch, self.bytes, self.seconds = notch, size, n / self.rate; rng = np.random.default_rng(5); known = np.zeros(n, bool); known[:opening] = True; k = opening
         while k < n: k += every - run + int(rng.integers(-every // 4, every // 4 + 1)); known[k:k + run] = True; k += run
@@ -194,13 +198,31 @@ class Cpm:
         for _ in range(2): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)      # refine the path from half-trusted guesses before the first decode
         return raw, P, prior, Q, state, self.heard
 
+    def honesty(self, c):
+        """How often the code's two halves and the plain bits agree, against how often they claim to. 1: the soft bits are as sure as they say; less: they claim too much."""
+        u, a, b = (np.tanh(v / 2) for v in self.code.halves(c)); s = [p * q for p, q in ((u, a), (u, b), (a, b))]; return np.sum(s) / (np.sum(np.square(s)) + 1e-9)
+
     def attempt(self, y, n, loops=10, begun=None):
-        code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; ext, before = np.zeros(code.k), 0
+        code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); known = self.known[:n]; d = int((~known).sum()); slot = code.order[:d * self.b].reshape(d, self.b); sign = 1 - 2 * self.flip[:d]; k = code.k; ext, before = np.zeros(k), np.zeros(slot.shape)
+        count = lambda x: np.bincount(slot.ravel(), x.ravel(), 5 * k); scale, hx, hf = 1., [], []; guess = pad.Prior(self.bytes) if self.padding else None; need = lambda: guess.need() if guess else k
+        if guess: before = np.r_[guess.l, np.zeros(4 * k)][slot]; some = np.flatnonzero(before.any(1)); at = np.flatnonzero(~known)[some]; prior[at] = P[at] = self.phases((before * sign)[some])      # the other bits of a symbol gain from a padding bit in it at once
         for loop in range(loops):
             if loop: Q, state = self.listen(raw - loud(raw - self.heard, self.R) if self.notch else raw, P, prior, state)      # take out only what our own signal does not explain
             x = np.clip(self.bits(Q[~known], prior[~known]) * sign - before, -40, 40)
-            if loop == 2 and known_bits(x) < .8 * code.k: return None              # far too little so far: wait for more signal
-            c = np.bincount(slot.ravel(), x.ravel(), 5 * code.k); full, ext = code.soft(c, ext, 3); b = np.packbits(full[:code.k] < 0).tobytes()
+            if self.honest:
+                for _ in range(2): scale = float(np.clip(scale * max(self.honesty(count(x * scale)), .05) ** self.honest, .3, 1))
+                x = x * scale
+            if loop == 2 and known_bits(x) < .8 * need(): return None              # far too little so far: wait for more signal
+            c = count(x)
+            if guess:
+                heard = c[:k] + ext
+                for _ in range(3): guess.weigh(heard); full, ext = code.soft(np.r_[c[:k] + guess.l, c[k:]], ext, 1); heard = full[:k] - guess.l
+            else: full, ext = code.soft(c, ext, 3)
+            b = np.packbits(full[:k] < 0).tobytes()
             if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
+            hx.append(known_bits(x) / k); hf.append(known_bits(full[:k]) / k)
+            if loop == 0: enough = hx[0] * k >= .75 * need() and scale >= .35
+            # another listen is not worth it if the bits honestly held too little to begin with, nor once the decoder has stopped getting surer
+            if self.thrifty and not (enough and (loop < 2 or hf[-1] >= .85 or hf[-1] - min(hf[-3:]) >= .05 and hf[-1] >= max(hf) or hx[-1] - hx[-3] >= .05)): return None
             now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30); prior[~known] = self.phases(before * sign); P[~known] = self.phases(now * sign)
         return None

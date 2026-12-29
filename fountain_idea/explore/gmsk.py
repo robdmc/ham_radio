@@ -122,6 +122,10 @@ class Code:
             b = siso((L[:k] + e1)[self.perm], p2, NXT, OUT); t = np.empty(k); t[self.perm] = b[0]; e2 = t - L[:k] - e1
         return np.r_[t, a[1:].ravel(), b[1:].ravel()], e2
 
+    def halves(self, L):
+        """The plain message bits as heard, and what each half of the code, alone, makes of them: three separate opinions, as soft values."""
+        k = self.k; u = L[:k]; b = np.empty(k); b[self.perm] = siso(u[self.perm], L[3 * k:].reshape(2, k), NXT, OUT)[0]; return u, siso(u, L[k:3 * k].reshape(2, k), NXT, OUT)[0] - u, b - u
+
 
 # ---------------------------------------------------------------- signal
 
