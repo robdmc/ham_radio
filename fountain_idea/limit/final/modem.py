@@ -1,7 +1,8 @@
 """The combined modem: every adopted change behind a named switch. python limit/bench.py --modem final.modem:final ...
 
 SWITCHES names the changes, ALL the ones in `final`. Factories: plain (none: equals bench's 8hs2), patient (rule off: equals 8hs2-patient), final (all of ALL),
-one per switch (rule, passes, skip, dense, weak, parity, splice: that change alone on `patient`), and no_<switch> (final without it).
+final_weak (the same with the stream plan for the weak end), one per switch
+(rule, passes, skip, dense, weak, parity, splice, opening: that change alone on `patient`), and no_<switch> (final_weak without it).
 stream.py and turbo.py are snapshots of the tracks' work (README.md says whose).
 """
 import sys
@@ -44,9 +45,9 @@ STRONG, WEAK = ladder(.4, .8, .9, -9, 2), ladder(.4, .8, .9, .02, 4)      # for 
 def half_sine(t): return np.where(abs(t) < 1, np.cos(np.pi * t / 2), 0)
 
 
-# limit/dense: 4 phases at 363.6 symbols/s through a 2-symbol low-pass at the sender (the receiver takes it for an echo); and the 2 phases at the same symbol rate, so that one receiver rate (727 Hz) serves both
-stream.KINDS["4hs22"] = (4, 22, 11, half_sine, 2); stream.KINDS["4hs30"] = (4, 30, 10, stream.KINDS["8hs2"][3], 2); stream.KINDS["2rc3s"] = (2, 22, 11, stream.KINDS["2rc3"][3], 3); stream.ALIKE[4] = (0, 3, 1, 1, 1)
-FILTER = {"4hs22": firwin(45, .4 * 8000 / 22, fs=8000)}
+# limit/dense: 8 and 4 phases at 363.6 symbols/s through a 2-symbol low-pass at the sender (the receiver takes it for an echo); and the 2 phases at the same symbol rate, so that one receiver rate (727 Hz) serves both
+stream.KINDS["8hs22"] = (8, 22, 11, half_sine, 2); stream.KINDS["4hs22"] = (4, 22, 11, half_sine, 2); stream.KINDS["4hs30"] = (4, 30, 10, stream.KINDS["8hs2"][3], 2); stream.KINDS["2rc3s"] = (2, 22, 11, stream.KINDS["2rc3"][3], 3); stream.ALIKE[4] = (0, 3, 1, 1, 1)
+FILTERED, FILTER = ("8hs22", "4hs22"), firwin(45, .4 * 8000 / 22, fs=8000)
 
 
 class Modem(stream.Cpm):
@@ -56,14 +57,16 @@ class Modem(stream.Cpm):
     def __init__(self, size=128, longest=40., rule="as_built", passes=10, skip=0., step=1.05, weak=0., parity="now", plan=(("8hs2", None),), twice=False, **k):
         super().__init__(size, longest, plan=plan, **k); self.rule, self.passes, self.skip, self.step, self.weak, self.twice = rule, passes, skip, step, weak, twice; self.code = turbo.Code(8 * size + 24, len(self.flip), parity)
 
-        fir = FILTER.get(self.parts[0].kind); self.fir_out = fir
-        if fir is not None:                                  # level of the filtered part: its peak over long random runs meets the constant-power part's
-            v = np.random.default_rng(1).integers(0, self.parts[0].M, 60000); x = stream.wave(self.parts[0].kind, v); self.level = 1 / abs(np.convolve(x, fir, "same")).max()
+        kinds = [p.kind for p in self.parts]; self.filtered = next((i for i, q in enumerate(kinds) if q not in FILTERED), len(kinds))      # leading parts that pass the filter
+        if self.filtered:                                    # their level: the highest peak over long random runs meets the constant-power part's
+            rng = np.random.default_rng(1); self.level = 1 / max(abs(np.convolve(stream.wave(q, rng.integers(0, stream.KINDS[q][0], 60000)), FILTER, "same")).max() for q in sorted(set(kinds[:self.filtered])))
 
     def send(self, body):
         x = super().send(body)
-        if self.fir_out is None: return x
-        end = self.parts[1].at if len(self.parts) > 1 else len(x); f = np.convolve(x, self.fir_out, "same") * self.level; m = np.clip((end + 22 - np.arange(len(x))) / 44, 0, 1); m = m * m * (3 - 2 * m); return f * m + x * (1 - m)      # hand over within two known symbols
+        if not self.filtered: return x
+        f = np.convolve(x, FILTER, "same") * self.level
+        if self.filtered == len(self.parts): return f
+        end = self.parts[self.filtered].at; m = np.clip((end + 22 - np.arange(len(x))) / 44, 0, 1); m = m * m * (3 - 2 * m); return f * m + x * (1 - m)      # hand over within two known symbols
 
     def tries(self):
         t = self.first
@@ -116,8 +119,8 @@ class Modem(stream.Cpm):
 
 # ---------------------------------------------------------------- factories
 
-SWITCHES = {"rule": dict(rule="ladder"), "passes": dict(passes=16), "skip": dict(skip=4.), "dense": dict(step=1.025), "weak": dict(weak=200.), "parity": dict(parity="g11"), "twice": dict(twice=True), "splice": dict(plan=(("8hs2", 4.5), ("2rc3", None)))}
-ALL = ("rule", "passes", "skip", "weak", "parity", "splice")
+SWITCHES = {"rule": dict(rule="ladder"), "passes": dict(passes=16), "skip": dict(skip=4.), "dense": dict(step=1.025), "weak": dict(weak=200.), "parity": dict(parity="g11"), "twice": dict(twice=True), "splice": dict(plan=(("8hs2", 4.5), ("2rc3", None))), "opening": dict(plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s", None)))}
+BASE = ("rule", "passes", "skip", "weak", "parity"); ALL = (*BASE, "opening"); WEAK_END = (*BASE, "splice")      # opening and splice are two plans for the stream: the last named counts
 
 
 def build(size, *on):
@@ -129,16 +132,17 @@ def build(size, *on):
 def plain(size): return Modem(size, 40.)
 def patient(size): return build(size)
 def final(size): return build(size, *ALL)
+def final_weak(size): return build(size, *WEAK_END)          # the plan for the weak end: today's 8 phases to 4.5 s, then 2
 def final35(size): return Modem(size, 40., **{**dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11"), "plan": (("8hs2", 3.5), ("2rc3", None))})      # the turn to 2 phases a second earlier, as the splice track has it
 def four(size, until=4.5): return Modem(size, 40., rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("4hs22", until), ("2rc3s", None)))      # 4 phases, filtered, in place of the 8
 def four27(size): return four(size, 2.7)
-def final_twice(size): return build(size, *ALL, "twice")
+def final_twice(size): return build(size, *WEAK_END, "twice")
 def mid(size, a=2.7, b=4.5, **k): return Modem(size, 40., **{**dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=(("8hs2", a), ("4hs30", b), ("2rc3", None))), **k})      # 4 phases at 267 symbols/s between the 8 and the 2
 def mid65(size): return mid(size, 2.7, 6.5)
 def four35(size): return four(size, 3.5)
 def four25(size): return four(size, 2.5)
 def four99(size): return Modem(size, 40., rule="off", plan=(("4hs22", None),))      # equals dense.modems:g22p4
-def final_dense(size): return build(size, *ALL, "dense")
+def final_dense(size): return build(size, *WEAK_END, "dense")
 
 
 def rule(size): return build(size, "rule")
@@ -148,10 +152,12 @@ def dense(size): return build(size, "dense")
 def weak(size): return build(size, "weak")
 def parity(size): return build(size, "parity")
 def splice(size): return build(size, "splice")
+def opening(size): return build(size, "opening")
 def splice35(size): return Modem(size, 40., rule="off", plan=(("8hs2", 3.5), ("2rc3", None)))      # equals splice.modems:t35
 
 
-def no_rule(size): return build(size, *(s for s in ALL if s not in ("rule", "skip")))
-def no_weak(size): return build(size, *(s for s in ALL if s != "weak"))
-def no_parity(size): return build(size, *(s for s in ALL if s != "parity"))
-def no_splice(size): return build(size, *(s for s in ALL if s != "splice"))
+# final_weak without one change
+def no_rule(size): return build(size, *(s for s in WEAK_END if s not in ("rule", "skip")))
+def no_weak(size): return build(size, *(s for s in WEAK_END if s != "weak"))
+def no_parity(size): return build(size, *(s for s in WEAK_END if s != "parity"))
+def no_splice(size): return build(size, *(s for s in WEAK_END if s != "splice"))

@@ -1,0 +1,2 @@
+nonbin.modems:nb64_w awgn -12 dB: read 12/12, airtime 7.52 s +-0.08, 136 bit/s = 59% white, 59% ergodic, 59% path; peak/avg 0.00 dB; 35 s work/trial
+    7.45 7.45 7.83 7.64 7.09 8.03 7.45 7.27 7.83 7.09 7.45 7.64

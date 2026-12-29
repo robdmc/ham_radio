@@ -1,0 +1,10 @@
+nonbin.modems:turbo_f awgn -12 dB: read 16/16, airtime 8.01 s +-0.09, 128 bit/s = 55% white, 55% ergodic, 55% path; peak/avg 0.00 dB; 27 s work/trial
+    7.83 7.64 8.23 7.64 8.03 8.23 7.27 8.64 8.03 8.03 8.43 8.23 8.03 8.03 7.64 8.23
+nonbin.modems:turbo_f awgn -9 dB: read 16/16, airtime 4.99 s +-0.07, 205 bit/s = 51% white, 51% ergodic, 51% path; peak/avg 0.00 dB; 19 s work/trial
+    4.90 4.55 5.54 5.02 5.02 4.55 4.78 5.41 5.02 4.78 5.02 5.28 5.15 4.90 4.90 5.02
+nonbin.modems:turbo_f awgn -6 dB: read 16/16, airtime 3.33 s +-0.03, 307 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 15 s work/trial
+    3.30 3.06 3.30 3.38 3.30 3.30 3.22 3.38 3.38 3.22 3.47 3.47 3.47 3.30 3.38 3.38
+nonbin.modems:turbo_f awgn 0 dB: read 16/16, airtime 2.11 s +-0.02, 484 bit/s = 35% white, 35% ergodic, 35% path; peak/avg 0.00 dB; 5 s work/trial
+    2.11 2.07 2.11 2.01 2.17 2.28 2.22 2.11 2.11 1.96 2.11 2.22 2.11 2.07 2.01 2.11
+nonbin.modems:turbo_f awgn -15 dB: read 6/6, airtime 14.01 s +-0.33, 73 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 38 s work/trial
+    14.52 12.83 15.25 13.82 13.82 13.82

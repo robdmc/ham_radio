@@ -1,0 +1,8 @@
+dense.stream3:c06_25_45 awgn -6 dB: read 24/24, airtime 3.41 s +-0.03, 301 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.05
+dense.stream3:c06_25_45 measured -6 dB: read 24/24, airtime 4.52 s +-0.27, 227 bit/s = 34% white, 38% ergodic, 41% path; peak/avg 
+dense.stream3:c06_25_45 moderate -6 dB: read 24/24, airtime 4.79 s +-0.29, 214 bit/s = 32% white, 38% ergodic, 43% path; peak/avg 
+dense.stream3:c06_25_45 disturbed -6 dB: read 24/24, airtime 4.67 s +-0.21, 219 bit/s = 33% white, 39% ergodic, 39% path; peak/avg
+dense.stream3:c06_25_45 awgn 6 dB: read 24/24, airtime 1.58 s +-0.01, 650 bit/s = 28% white, 28% ergodic, 28% path; peak/avg 0.05 
+dense.stream3:c06_25_45 measured 6 dB: read 24/24, airtime 1.87 s +-0.09, 546 bit/s = 24% white, 26% ergodic, 31% path; peak/avg 0
+dense.stream3:c06_25_45 moderate 6 dB: read 24/24, airtime 1.83 s +-0.05, 560 bit/s = 24% white, 28% ergodic, 32% path; peak/avg 0
+dense.stream3:c06_25_45 disturbed 6 dB: read 24/24, airtime 1.78 s +-0.03, 576 bit/s = 25% white, 29% ergodic, 30% path; peak/avg 

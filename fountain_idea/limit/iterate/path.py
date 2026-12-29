@@ -68,10 +68,13 @@ FINAL = dict(rule="ladder", passes=16, skip=4., weak=200., parity="g11", plan=((
 
 class Path(fm.Modem):
     """genie: the path fit, noise estimate and echo removal are given the true symbols (set .truth = phases of the whole stream before receive)."""
-    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., **k):
+    def __init__(self, *a, genie=False, pre=2, kno=1, trust=None, nda=0, ndaw=.5, lags=(0,), modes=False, stiff=1., adapt=False, cands=(.15, .3, .6, 1.), margin=3., after=False, more=4, own2=False, **k):
         """pre: path refinements from guesses before the first decode (as built 2); kno: known-symbols-only fits (as built 1); trust: power the guesses are raised to, by alphabet size (as built .5 for all);
-        nda: in every path fit, this many further fits that also use the 2-phase samples multiplied by themselves (0: as built); ndaw: weight of those equations."""
+        nda: in every path fit, this many further fits that also use the 2-phase samples multiplied by themselves and by their neighbours `lags` samples on (0: as built); ndaw: weight of those equations;
+        stiff: the fading rates the fit expects, times this; adapt: stiff chosen per try from `cands` by how well each predicts known runs it was not shown (it must beat 1 by `margin`);
+        after: every try is first made exactly as the integrator's `final` makes it; only if that does not read is it made again with the changes here. So no signal is read later than `final` reads it."""
         super().__init__(*a, **k); self.genie, self.truth, self.pre, self.kno, self.trust, self.nda, self.ndaw, self.lags, self.modes, self.stiff = genie, None, pre, kno, trust or {}, nda, ndaw, tuple(lags), modes, stiff
+        self.adapt, self.cands, self.margin, self.after, self.stiff0, self.chosen, self.more, self.own2 = adapt, cands, margin, after, stiff, [], more, own2
 
     def products(self, z, H, noise, var, nsym):
         """For every sample of a 2-phase part whose symbol is not known, and every lag u in self.lags: the equation that z[m] z[m + u] gives for the path, made linear about the path H in hand.
@@ -138,10 +141,60 @@ class Path(fm.Modem):
 
     def begin(self, y, n):
         quiet = y - stream.loud(y, stream.FS) if self.notch else y; tuning = self.tune(quiet, n); raw = self.cut(y, n, tuning); z = self.cut(quiet, n, tuning)
-        P = self.certain(n); prior = P.copy(); Q, state = self.listen(z, P, prior, None, False)
+        P = self.certain(n); prior = P.copy(); self.stiff = self.stiff0; Q, state = self.listen(z, P, prior, None, False)
         for _ in range(self.kno - 1): Q, state = self.listen(z, P, prior, state, False)      # the same fit again with the noise level and the strengths it found
+        if self.adapt:
+            e, _ = self.rates(z, P, state, self.cands); f = min(e, key=e.get)
+            if f != 1. and e[f] < e[1.] - self.margin:
+                self.stiff = f
+                for _ in range(2): Q, state = self.listen(z, P, prior, state, False)
+            self.chosen.append(self.stiff)
+        self.same = self.stiff == 1. and not (self.nda and any(p.M == 2 for p, _, _ in self.heard_parts(n)))      # nothing here differs from `final` but the repeated first fit
         for _ in range(self.pre): Q, state = self.listen(z, self.trusted(Q, prior), prior, state)
         return raw, P, prior, Q, state, self.heard
+
+
+    def loop(self, y, n, begun=None, may=True):
+        """limit/final/modem.py Modem.loop, with two settings for the weak-signal loop: more (path refinements from guesses before its first decode; final: 4) and
+        own2 (the refit keeps a 2-phase symbol's own soft bits; final: no symbol's)."""
+        if self.more == 4 and not self.own2: return super().loop(y, n, begun, may)
+        from gmsk import crc24, known_bits
+        code = self.code; raw, P, prior, Q, state, self.heard = begun or self.begin(y, n); P, prior = P.copy(), prior.copy(); k = code.k; ext = None; self.trace = h = []; weak = False; most = self.passes; scale = 1.
+        parts = [(p, int((~self.known[s]).sum())) for p, s, _ in self.heard_parts(n)]; d = sum(p.b * m for p, m in parts); lasts = sum(m / p.rate for p, m in parts); slot = code.order[:d]; sign = 1 - 2 * self.flip[:d]; before = np.zeros(d)
+        count = lambda x: np.bincount(slot, x, code.N); look = lambda: raw - stream.loud(raw - self.heard, self.R) if self.notch else raw; two = np.concatenate([np.full(p.b * m, p.M == 2) for p, m in parts])
+
+        def soft(scale):
+            x = np.clip(self.bits(Q, prior) * sign - before, -40, 40)
+            if self.honest:
+                for _ in range(2): scale = float(np.clip(scale * max(self.honesty(count(x * scale)), .05) ** self.honest, .3, 1))
+                x = x * scale
+            return x, scale
+
+        while len(h) < most:
+            if h: Q, state = self.listen(look(), P, prior, state)
+            x, scale = soft(scale)
+            if not h: self.faint = known_bits(x) / lasts < self.weak
+            if not h and self.faint and may:
+                weak, most = True, max(most, 20)
+                for _ in range(self.more): g = Q ** .5 * prior; Q, state = self.listen(look(), g / g.sum(1, keepdims=True), prior, state)
+                if self.more: x, scale = soft(scale)
+            full, ext = code.soft(count(x), ext, 3); b = np.packbits(full[:k] < 0).tobytes(); h.append((known_bits(x) / k, known_bits(full[:k]) / k, scale))
+            if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
+            if {"as_built": fm.as_built, "off": fm.off, "ladder": fm.WEAK if weak else fm.STRONG}[self.rule](h): return None
+            now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * (.8 if weak else 1.); self.phases(before * sign, prior)
+            self.phases((np.where(two, now, before) if self.own2 else before) * sign if weak else now * sign, P)
+        return None
+
+    def attempt(self, y, n, begun=None):
+        if not self.after: return super().attempt(y, n, begun)
+        on = (self.nda, self.kno, self.adapt, self.pre, self.stiff0); self.nda, self.kno, self.adapt, self.pre, self.stiff0 = 0, 1, False, 2, 1.
+        try: r = super().attempt(y, n)                        # the try as `final` makes it
+        finally: self.nda, self.kno, self.adapt, self.pre, self.stiff0 = on
+        h = self.trace
+        if r: return r
+        begun = self.begin(y, n)
+        if not self.same: r = self.loop(y, n, begun)
+        self.trace = h; return r                              # what `final` heard decides which tries are skipped, so the tries are final's
 
 
 def final(size): return Path(size, 40., **FINAL)                # must equal final.modem:final
@@ -167,3 +220,11 @@ def t_nda_s03(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": .3, *
 def t_nda_s25(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": 2.5, **NDA})
 def t_s03(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": .3})
 def t_s25(size): return Path(size, 40., **{**FINAL, "kno": 3, "stiff": 2.5})
+def t_adapt(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, **NDA})                 # the changes alone
+def t_m0(size): return Path(size, 40., **{**FINAL, "kno": 3, "pre": 0, "more": 0, "adapt": True, **NDA})      # no refinements from guesses at all
+def t_own2(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "own2": True, **NDA})
+def t_m0own2(size): return Path(size, 40., **{**FINAL, "kno": 3, "pre": 0, "more": 0, "adapt": True, "own2": True, **NDA})
+def t_adapt0(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True})                      # fading rate chosen, no squares
+def best(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "after": True, **NDA})      # final's try first, then the changes
+def t_e60(size): return Path(size, 40., **{**FINAL, "kno": 3, "adapt": True, "every": (60,), **NDA})      # known runs every 60 symbols in both parts (8.5% known), with the changes; a different stream
+def f_e60(size): return Path(size, 40., **{**FINAL, "every": (60,)})                                      # the same stream with final's receiver

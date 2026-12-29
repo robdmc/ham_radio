@@ -19,5 +19,8 @@ A switch's own name is a factory with that change alone on top of `patient`; `no
 
 `rule`, `passes`, `skip`, `dense` and `weak` change only the receiver. `parity` and `splice` change what is sent.
 
+Alternatives, measured but not in `final`: `four35` (4 filtered phases to 3.5 s, then 2: better at 0 dB, worse at -12 dB), `final35` (turn at 3.5 s), `final_dense`
+(a try every 2.5%), `final_twice` (iterate's two loops one after the other), `mid` (4 phases between the 8 and the 2). The three-part stream of `limit/dense/stream3.py` runs on this module but lives there.
+
 Files: `stream.py` and `turbo.py` are snapshots of `limit/splice/cpms.py` and of the code in `limit/code/lowcode.py`; `same.py` checks the switches against the tracks' own modems;
-`run.sh` adds cells to `out/grid.jsonl`; `grid.py` rewrites `GRID.md`.
+`tune.sh` runs the tuning seeds; `run.sh` adds cells to `out/grid.jsonl`; `grid.py` rewrites `GRID.md`; `out/fresh.jsonl` holds cells on seeds 5000-5039, which chose nothing.

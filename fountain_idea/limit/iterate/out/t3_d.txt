@@ -1,0 +1,3 @@
+iterate.path:t_m0 disturbed -12 dB: read 12/12, airtime 11.33 s +-0.39, 90 bit/s = 39% white, 43% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial
+iterate.path:t_own2 disturbed -12 dB: read 12/12, airtime 12.30 s +-0.55, 83 bit/s = 36% white, 40% ergodic, 42% path; peak/avg 0.00 dB; 16 s work/trial
+sh: line 1: 12305 Terminated: 15          limit/iterate/tune3.sh 12 "disturbed -12 5.0" t_m0 t_own2 t_m0own2

@@ -1,2 +1,5 @@
 iterate.path:final awgn -12 dB: read 12/12, airtime 7.75 s +-0.09, 132 bit/s = 57% white, 57% ergodic, 57% path; peak/avg 0.00 dB; 4 s work/trial
 iterate.path:t_kno awgn -12 dB: read 12/12, airtime 7.85 s +-0.10, 130 bit/s = 56% white, 56% ergodic, 56% path; peak/avg 0.00 dB; 4 s work/trial
+iterate.path:t_nda awgn -12 dB: read 12/12, airtime 7.72 s +-0.09, 133 bit/s = 57% white, 57% ergodic, 57% path; peak/avg 0.00 dB; 6 s work/trial
+iterate.path:t_nda_s03 awgn -12 dB: read 12/12, airtime 7.63 s +-0.09, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 4 s work/trial
+iterate.path:t_s03 awgn -12 dB: read 12/12, airtime 7.66 s +-0.10, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 3 s work/trial

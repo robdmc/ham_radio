@@ -1,0 +1,10 @@
+nonbin.modems:nb12 awgn -12 dB: read 16/16, airtime 7.43 s +-0.08, 138 bit/s = 60% white, 60% ergodic, 60% path; peak/avg 0.00 dB; 35 s work/trial
+    7.09 7.09 7.09 7.45 7.83 7.09 7.83 7.09 7.27 7.83 7.64 7.45 7.45 7.64 7.09 7.83
+nonbin.modems:nb12 awgn -9 dB: read 16/16, airtime 4.80 s +-0.03, 213 bit/s = 53% white, 53% ergodic, 53% path; peak/avg 0.00 dB; 25 s work/trial
+    4.78 4.67 4.78 4.78 4.78 4.78 4.67 4.67 5.02 5.02 4.90 4.78 4.90 4.90 4.67 4.78
+nonbin.modems:nb12 awgn -6 dB: read 16/16, airtime 3.36 s +-0.03, 304 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 18 s work/trial
+    3.22 3.47 3.22 3.30 3.30 3.30 3.38 3.30 3.47 3.30 3.47 3.38 3.55 3.55 3.38 3.22
+nonbin.modems:nb12 awgn 0 dB: read 16/16, airtime 2.13 s +-0.01, 482 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 5 s work/trial
+    2.07 2.11 2.11 2.17 2.07 2.11 2.11 2.07 2.22 2.11 2.22 2.11 2.17 2.11 2.07 2.17
+nonbin.modems:nb12 awgn -15 dB: read 6/6, airtime 12.80 s +-0.32, 80 bit/s = 64% white, 64% ergodic, 64% path; peak/avg 0.00 dB; 45 s work/trial
+    12.83 12.22 12.83 12.83 14.17 11.92

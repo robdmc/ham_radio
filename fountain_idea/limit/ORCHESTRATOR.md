@@ -73,3 +73,14 @@
 - Plan: 02:45-03:30 read GRID; decide last merges (iterate.path, nonbin if it wins); referee check of `final` (separate
   sender/receiver objects, false reads, width and peak of every part and join, small mistuning) by a fresh agent about 03:00;
   final grid by 05:00; write-up and last commit by 05:45; stop by 06:00.
+- 01:32 calc r3 done: `dense.stream3:b06_45` (8 filtered to 0.6 s, 4 filtered to 4.5 s, 2 phases) mean +4.3% over 16 cells vs
+  +3.8% for `final` (about one s.e.): -12 dB +6.7 vs +13.2, 0 dB +5.9 vs +0.6, +6 dB +5.1 vs +0.3. Width caution on the 8-filtered
+  opening (510 Hz by density on its own half second). Round 4 sent 01:35: four-part plan (8f to 0.6, 4f to ~2.5, unfiltered 8 to
+  4.5, then 2 phases), deadline 02:20; message `code` only if it wins by more than one s.e.
+- 01:52 integrator report: `final.modem:final` = rule + 16 passes + skip + weak loop + parity + 8 phases to 4.5 s then 2 phases.
+  % of ergodic: white -15 / -12 dB 60 / 58 (was 46 / 50), white -9..0 50..34, fading -12 dB 46-49 (was 35-42), fading -6 dB 37-41,
+  fading 0 dB 31-35. Fresh seeds: moderate -6 dB +1.0% +-0.6 worse than patient (not proven "never worse"). Integrator idle,
+  waiting for: calc r4 plan, nonbin, iterate.path.
+- 01:55 launched `referee` (opus): leak check, false reads, width/peak, mistuning and timing shift, fresh seeds, other sizes;
+  `limit/referee/REPORT.md`; deadline 03:20.
+- Running at 01:55: iterate (r3, to 03:15), nonbin (to 02:20), calc (r4, to 02:20), referee (to 03:20).

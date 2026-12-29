@@ -1,0 +1,6 @@
+iterate.path:t_adapt awgn -12 dB: read 12/12, airtime 7.63 s +-0.09, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 4 s work/trial
+iterate.path:best awgn -12 dB: read 12/12, airtime 7.63 s +-0.09, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 7 s work/trial
+iterate.path:final awgn -6 dB: read 12/12, airtime 3.38 s +-0.05, 303 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 2 s work/trial
+iterate.path:t_adapt awgn -6 dB: read 12/12, airtime 3.34 s +-0.05, 306 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 3 s work/trial
+iterate.path:final measured -12 dB: read 12/12, airtime 9.58 s +-0.41, 107 bit/s = 46% white, 49% ergodic, 48% path; peak/avg 0.00 dB; 5 s work/trial
+iterate.path:t_adapt measured -12 dB: read 12/12, airtime 9.50 s +-0.39, 108 bit/s = 47% white, 50% ergodic, 49% path; peak/avg 0.00 dB; 7 s work/trial

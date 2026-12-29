@@ -27,3 +27,4 @@ def turbo_g(size): _steady(); return turbo_f(size)
 def nb64_g(size): _steady(); return nb64_f(size)
 def nb64_w(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025, weakmost=40)                         # weak-signal loop judged on the scaled likelihoods (as the turbo receiver does), up to 40 passes in it
 def nb64_w20(size): return rx.NbCpm(size, 40., g=2, loops=16, step=1.025, weakmost=20)                       # the same, 20 passes as the turbo receiver
+def nb12(size): return rx.NbCpm(size, 40., g=2, loops=24, step=1.025, weakmost=40, rounds=8, base=12)       # the nested family (checks on 12 symbols split down to 3): one stream for strong and weak listeners

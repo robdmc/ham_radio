@@ -1,1 +1,5 @@
 iterate.path:final disturbed -12 dB: read 12/12, airtime 11.15 s +-0.49, 92 bit/s = 40% white, 44% ergodic, 46% path; peak/avg 0.00 dB; 7 s work/trial
+iterate.path:t_kno disturbed -12 dB: read 12/12, airtime 11.08 s +-0.53, 92 bit/s = 40% white, 44% ergodic, 46% path; peak/avg 0.00 dB; 8 s work/trial
+iterate.path:t_nda disturbed -12 dB: read 12/12, airtime 11.04 s +-0.54, 93 bit/s = 40% white, 44% ergodic, 46% path; peak/avg 0.00 dB; 10 s work/trial
+iterate.path:t_nda_s25 disturbed -12 dB: read 12/12, airtime 11.45 s +-0.55, 89 bit/s = 39% white, 43% ergodic, 45% path; peak/avg 0.00 dB; 10 s work/trial
+iterate.path:t_s25 disturbed -12 dB: read 12/12, airtime 11.53 s +-0.53, 89 bit/s = 38% white, 42% ergodic, 44% path; peak/avg 0.00 dB; 7 s work/trial

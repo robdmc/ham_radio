@@ -63,3 +63,22 @@ def patient(size): return modem.patient(size)
 def two_s(size): return make(("2rc3s", None))(size)           # 2 phases at 22 samples a symbol (363.6/s) throughout, the integrator's receiver
 def two_400(size): return make(("2rc3", None))(size)          # 2 phases at 20 samples a symbol (400/s) throughout, the same receiver
 def b06_40(size): return _b(.6, 4.0)(size)
+
+
+# round 4: four parts. The machinery wants one receiver rate, so "today's unfiltered 8 phases" in the middle goes at 33 samples a symbol
+# (242.4 symbols/s, constant power, no filter; today's shape 9% slower, 452 Hz by density) to share the 727 Hz of the 22-sample parts.
+stream.KINDS["8hs33"] = (8, 33, 11, modem.half_sine, 2)
+def _c(t1, t2, t3, **k): return make(("8hs22", t1), ("4hs22", t2), ("8hs33", t3), ("2rc3s", None), **k)
+def c06_20_45(size): return _c(.6, 2.0, 4.5)(size)
+def c06_25_45(size): return _c(.6, 2.5, 4.5)(size)
+def c06_30_45(size): return _c(.6, 3.0, 4.5)(size)
+def d25_45(size): return make(("4hs22", 2.5), ("8hs33", 4.5), ("2rc3s", None))(size)      # the same without the 8-phase opening
+def e33_45(size): return make(("8hs33", 4.5), ("2rc3s", None))(size)                       # the bar's shape of stream on this receiver rate: what the slower 8 phases cost
+def e06_45(size): return make(("8hs22", .6), ("8hs33", 4.5), ("2rc3s", None))(size)        # 8 filtered opening, then unfiltered 8 phases, then 2 phases: no 4-phase body at all
+
+
+# the middle part as UNfiltered constant-power 4 phases at 33 samples a symbol (242.4 symbols/s, 440 Hz): in the receiver as built, 4 phases
+# with today's pulse read 6-16% faster than 8 phases from -6 to -12 dB (CONTEXT.md), and a weak listener pays nothing for a filter
+stream.KINDS["4hs33"] = (4, 33, 11, modem.half_sine, 2)
+def f06_25_45(size): return make(("8hs22", .6), ("4hs22", 2.5), ("4hs33", 4.5), ("2rc3s", None))(size)
+def f06_25_60(size): return make(("8hs22", .6), ("4hs22", 2.5), ("4hs33", 6.0), ("2rc3s", None))(size)

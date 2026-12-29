@@ -39,8 +39,8 @@ GRID = np.arange(.3, 1.01, .1)
 
 
 class NbCpm(lc.Cpm):
-    def __init__(self, size=128, longest=40., kind="8hs2", g=2, rounds=4, weak=.25, scale=True, weakmost=20, weakback=.8, **kw):
-        super().__init__(size, longest, kind=kind, **kw); self.g = g; self.nb = nb.Code(8 * size + 24, g * self.b); self.nbrounds, self.weak, self.scaling, self.weakmost, self.weakback = rounds, weak, scale, weakmost, weakback
+    def __init__(self, size=128, longest=40., kind="8hs2", g=2, rounds=4, weak=.25, scale=True, weakmost=20, weakback=.8, base=0, **kw):
+        super().__init__(size, longest, kind=kind, **kw); self.g = g; self.nb = nb.Code(8 * size + 24, g * self.b, base=base); self.nbrounds, self.weak, self.scaling, self.weakmost, self.weakback = rounds, weak, scale, weakmost, weakback
         d = len(self.data); self.T = d // g; self.sym, self.mulr = self.nb.stream(self.T); self.off = np.random.default_rng(11).integers(0, self.M, d); self.pw = self.M ** np.arange(g - 1, -1, -1)
 
     def symbols(self, body):

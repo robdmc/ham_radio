@@ -1,95 +1,79 @@
-# `iterate.fixed:best`: what differs from `explore/cpm.py`, and where
+# `iterate.path:best` (round 3): what differs from `limit/final/modem.py`, and where
 
-`best` is today's signal, stream, code, known symbols and search. Only `Cpm.attempt` differs, and only on weak signal:
-a weak try runs the pass loop twice from the same start, first exactly as built, then (if that did not read) in a
-weak-signal form. So every try the patient receiver reads, `best` reads: its airtime is never longer, signal by signal.
-Nothing outside `limit/` was edited: `limit/iterate/both.py:Both` subclasses `probe.Probe`, which subclasses `cpm.Cpm`;
-`Both.attempt` and `Both.loop` (45 lines) are the whole change.
+`best` sends exactly what the integrator's `final` sends (same stream, code, known symbols) and makes every try
+exactly as `final` makes it first. Only when that try does not read is the try made a second time with three
+changes to the path fit. So no signal is read later than `final` reads it; the tries fall at the same airtimes,
+because what `final` heard still decides which tries are skipped.
 
-Run: `uv run --with numba --with numpy --with scipy python limit/bench.py --modem iterate.fixed:best ...`
+Nothing in `limit/final/` was edited. `limit/iterate/fsnap/` is a copy of `limit/final/{modem,stream,turbo}.py`
+taken at 00:57 on 2026-12-29 (three import lines changed); `iterate.path:final` built from it reproduces the
+grid's `final` trial for trial (moderate 0 dB, 40 signals, none differ). `limit/iterate/path.py:Path` subclasses
+`fsnap.modem.Modem`.
 
-## The change, in `Cpm.attempt` (explore/cpm.py lines 205-228)
+Run: `uv run --with numba --with numpy --with scipy python limit/bench.py --modem iterate.path:best ...`
 
-0. **Two runs of the pass loop per weak try.** `begin` is called once. The loop of lines 209-227 runs as built
-   (`Both.loop(begun, n, False)`). If it reads, or the try is not weak (step 1), that is the result. Otherwise the loop
-   runs again from what `begin` returned (fresh copies of `P` and `prior`, `ext` and `before` zeroed, `scale = 1`,
-   `self.heard` put back to its value after `begin`) in the weak form of steps 2-4 (`Both.loop(begun, n, True)`).
+Settings of `best`: `Path(size, 40., **FINAL, kno=3, adapt=True, after=True, nda=2, lags=(0, 1, 2), ndaw=.5)`,
+`FINAL` being `final`'s own settings (rule ladder, 16 passes, skip 4, weak 200, parity g11, 8hs2 to 4.5 s then 2rc3).
 
-1. **The switch, taken once per try, after line 214** (the first soft bits `x`, already scaled by `honest`, `loop == 0`):
+## The second try: three changes, all in the path fit
 
-       weak = known_bits(x) / x.size < 0.25
+### 1. The known-symbols fit is made three times before anything else (`kno=3`), in `begin`
 
-   `known_bits(x) / x.size` is what the soft bits claim, in bits per sent bit. Measured on white noise: 0.06-0.11 at
-   -15 dB, 0.14-0.27 at -12, 0.26-0.30 at -9, 0.39-0.45 at -6, 0.60 at -3. If `weak` is false the try is over after the as-built run.
+`stream.py Cpm.begin` fits the path once to the known symbols, starting from "noise = signal = half of what
+arrives, power spread evenly over the five copies". `Path.begin` calls the same `listen(z, P, prior, state, False)`
+twice more with the state it returned, so the fit that the search uses was made with the noise level and the power
+per copy the first fit found. (The budget track's `kno3`.) Then the two refinements from guesses, as in `final`.
 
-2. **Weak form, straight after its first soft bits: four more path refinements before the first decode**, the same step
-   `begin` already does twice (line 200), then the soft bits again:
+### 2. The fading rate the fit expects is chosen per try from the known runs (`adapt=True`), in `begin`
 
-       z = raw - loud(raw - self.heard, self.R) if self.notch else raw
-       for _ in range(4): g = Q ** .5 * prior; Q, state = self.listen(z, g / g.sum(1, keepdims=True), prior, state)
-       x = ... lines 211-214 again (same `scale` carried on)
+`explore/gmsk.py fit_path` expects each copy to fade as `ALIKE` says (0.25 Hz and 0.8 Hz parts). `path.py drift(K, h, f)`
+is `gmsk.drift` with both rates multiplied by `f`; `path.py fit2(..., f=)` is `fit_path` using it.
+After the three known-symbols fits, `Path.rates` scores `f` in (0.15, 0.3, 0.6, 1): the path is fitted to every other
+known run and its squared error, in units of the noise, is summed over the runs left out, both ways round. The lowest
+score wins if it beats `f = 1` by more than 3 (`margin`); then two more known-symbols fits are made with it, and every
+later fit of the try uses it (`self.stiff`). Rates faster than built are not offered: on `disturbed` they improved the
+first look and cost 3% of airtime.
 
-3. **Weak form: up to 20 passes** instead of 10 (line 209, `for loop in range(loops)`).
+### 3. The 2-phase samples multiplied by themselves give the fit more equations (`nda=2`), in `listen`
 
-4. **Weak form: the last line of the pass (line 227).** As built:
+For a 2-phase part the mean of `s[m] * s[m + u]` over the data is not zero (`path.py rho`: 0.39-0.61 for u = 0, 1; for
+8 phases 0.005), and noise adds nothing to the mean of `z[m] * z[m + u]`, whatever its colour. So for every sample of
+a 2-phase part whose symbol is not known, and u = 0, 1, 2 (`lags`):
 
-       now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30)
-       prior[~known] = self.phases(before * sign); P[~known] = self.phases(now * sign)
+    z[m] * z[m + u]  ~  sum over copies d, e of  H[d] * H[e] * R[d, e],     R[d, e] = turn * turn * rho[position, u + d - e]
 
-   Weak form:
+`Path.products` makes that linear about the path `H` in hand (`A2 . H ~ z z + H R H`), with weight
+`ndaw * sqrt(var[m] var[m + u]) / ((4 or 2) P noise + (2 or 1) noise^2 + P^2)` (P: fitted power; `var`: how unknown the
+symbol is, so known symbols add nothing twice). `path.py gather2` is `gmsk._gather` taking these further equations;
+`Path.listen` fits as built, then twice more with them (`nda=2`). The rest of `listen` is `stream.py Cpm.listen`
+unchanged (noise, doubt, one search per part).
 
-       now = np.clip(full[slot], -30, 30); before = np.clip(now - x, -30, 30) * .8
-       prior[~known] = self.phases(before * sign); P[~known] = self.phases(before * sign)
+`Path.listen` falls back to the original `listen` whenever none of this applies (no 2-phase samples wanted, `f = 1`),
+and the second try is skipped altogether when it would differ from `final`'s only by the repeated first fit
+(`self.same`: rate chosen is 1 and the try holds no 2-phase symbols).
 
-   `P` is what `listen` fits the path and the noise to. As built it is the decoder's full belief, which contains each
-   symbol's own soft bits and so agrees with the noise in that symbol's own samples. Weak, it is only what the decoder
-   says of the symbol from elsewhere, scaled by 0.8 (the same scaling goes to the search's `prior`).
+## Where to find each piece in `limit/iterate/path.py`
 
-That is all. `listen`, `search`, `begin`, `tune`, `send`, `symbols`, `tries`, the code and its order are untouched.
+| piece | function | replaces / extends |
+|---|---|---|
+| second try, final's first | `Path.attempt` | `Modem.attempt` |
+| three known-symbols fits, rate choice | `Path.begin`, `Path.rates` | `Cpm.begin` |
+| fit with a rate factor and further equations | `drift`, `gather2`, `fit2` | `gmsk.drift`, `gmsk._gather`, `gmsk.fit_path` |
+| squares of 2-phase samples | `rho`, `Path.products` | new |
+| the fit inside a look | `Path.listen` | `Cpm.listen` (same lines after the fit) |
 
-## Settings `best` runs with
+Switches of `Path` that are OFF in `best` (trials that lost or measuring tools; TRIALS.md 01:24-01:33): `genie`,
+`pre`, `trust`, `modes`, `stiff` (fixed rate), `more`, `own2`, and `Path.loop` (used only by `more` / `own2`).
 
-`both.Both(size, 40., kind="8hs2", padding=False, thrifty=False, auto=.25, damp=.8, loops=20, more=4)`
+## For merging into `limit/final/modem.py`
 
-| setting | meaning | weak form | as-built run |
-|---|---|---|---|
-| `auto=.25` | the switch | | |
-| share of a symbol's own soft bits in `P` | | 0 | 1 |
-| `damp` | scaling of `before` | 0.8 | 1 |
-| `loops` | passes | 20 | 10 |
-| `more` | extra refinements before the first decode | 4 | 0 |
-
-`iterate.fixed:auto25` (round 1) is the weak form alone on weak tries, without the as-built run first; it was 0.5-1.1%
-slower than patient in two fading cells (moderate -6 dB, measured 0 dB), which is why `best` runs both.
-
-Every other option of `Probe` (`genie`, `wscale`, `nheard`, `kno`, `temper`, `trust`, `stiff`, class `Loo`) is a
-measuring tool or a trial that lost; all are off in `best`.
-
-## For merging
-
-- **Give-up rules (`code` track).** `best` runs with no give-up rule at all (`Both.loop` has none). A rule goes where the
-  original has it (after the soft bits at `loop == 2`; after the decoder each pass), in each of the two runs; a rule that
-  ends the as-built run early on a weak try costs nothing in airtime, since the weak form follows. Two things a rule must allow for on weak tries: there are up to 20 passes, and
-  the decoder's sureness climbs more slowly and more steadily than as built (no late collapse), so "has stopped
-  getting surer" thresholds tuned on the as-built loop will fire too early. The switch value `claim` is available
-  from pass 0 and is a natural input to a rule.
-- **Two-alphabet stream (`splice` track).** The change does not look at the alphabet: `x`, `before`, `now`, `prior`, `P`
-  are per data symbol and per bit, whatever `M` is. With two alphabets in one try, compute `claim` over all soft bits
-  of the try (as here) or per section; the 0.25 was set on 8 phases only and should be rechecked for 2 phases, whose
-  soft bits claim more per bit at the same strength.
-- **Padding.** `Both.loop` drops the `guess` (padding) branch of the original; all runs were `padding=False`. When
-  merging, keep the original branch: the change touches only the switch, the pass count and line 227.
-- **Rust (`native/rx/src/recv.rs`).** Not ported.
-- **Work.** A weak try that fails costs a patient try plus the weak form (up to 20 passes and 4 more looks): about 3-4
-  times a patient try. The weak form alone (`auto25`) measured 12 s a signal at -15 dB against 7 s patient and 4 s as
-  shipped, and 18-23 s against 7-8 s on fading at -12 dB; `best` adds the patient's own work to that. Strong tries cost
-  what patient costs.
-
-## What it does not do
-
-- It does not change the first look (known symbols only, as built). Budget's better first look (`kno3`) and a
-  0.7 scaling of strong-signal beliefs were tried on top and added nothing (TRIALS.md, 00:02).
-- It does not help from -9 dB up: there a symbol's own soft bits are most of what is known about it, and leaving
-  them out costs 4-11%. A refit that leaves out only each interval's own samples was tried (`Loo`) and failed,
-  because neighbouring samples share noise (TRIALS.md, 23:56).
-- Known runs stay every 40 symbols. Every 80 gains 5-6% on white noise and loses up to 23% on `disturbed`.
+- Put the three changes behind one switch and keep the second-try form (`after`): it is what makes the result
+  never later than `final`. Work: a try that fails costs up to twice `final`'s (measured 7 s a signal against 4 s on
+  white noise at -12 dB). To save that, the changes alone (`iterate.path:t_adapt`) measured the same airtimes as
+  `best` on the tuning cells, but are not guaranteed.
+- If the stream changes (4-phase body, filtered opening): change 3 needs `rho(kind)` for each new alphabet; it is
+  worth having only where that mean is large (2 phases). A filtered part changes `rho`: compute it from the filtered
+  signal. Changes 1 and 2 do not look at the alphabet.
+- The snapshot must be refreshed if `final` changes: `best` is "never later than the `final` of 00:57".
+- Round 2's change (two loops on a weak try) is already in `final` as `weak` (and `twice`, off); nothing of it is
+  repeated here.

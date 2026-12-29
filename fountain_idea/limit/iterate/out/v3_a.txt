@@ -1,0 +1,5 @@
+iterate.path:final moderate 0 dB: read 40/40, airtime 2.51 s +-0.08, 408 bit/s = 29% white, 35% ergodic, 39% path; peak/avg 0.00 dB; 2 s work/trial
+true symbols for the fit, awgn -12 dB: read 24/24, airtime 7.24 s, 142 bit/s
+true symbols for the fit, moderate -12 dB: read 24/24, airtime 8.61 s, 119 bit/s
+true symbols for the fit, disturbed -12 dB: read 24/24, airtime 8.51 s, 120 bit/s
+true symbols for the fit, measured -12 dB: read 24/24, airtime 8.13 s, 126 bit/s
