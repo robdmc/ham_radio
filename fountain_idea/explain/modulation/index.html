@@ -147,13 +147,13 @@ if (typeof module !== 'undefined') module.exports = { reader, samples, noisePowe
 // show: which pictures are up and where [x, y, width, height]. ctl: which controls. The rest are switches the pictures read.
 const STEPS = [
   { h:'Phase is how far a wave runs ahead of a steady one.', part:'Sending', short:'Phase',
-    c:'Gray is a plain carrier. Black is the same carrier, pushed ahead by the angle on the dial. Drag the hand.',
-    show:{ dial:[30, 90, 340], wave:[420, 120, 550, 280] }, dial:'drag', wave:'drag', ctl:['phase'] },
+    c:'Gray is a plain carrier. Black is the same carrier, pushed ahead by the angle on the dial. Drag the hand; Play sets it sweeping again.',
+    show:{ dial:[30, 90, 340], wave:[420, 120, 550, 280] }, dial:'drag', wave:'drag', ctl:['phase', 'pause'] },
   { h:'Three bits pick one of eight phases.', short:'Eight phases',
     c:'That choice is one symbol. Neighbors on the dial differ in only one bit, so the likeliest misreading spoils one bit, not three.',
     show:{ dial:[60, 40, 440], pick:[560, 110, 400, 300] }, dial:'pick', ctl:[] },
   { h:'Ordinary phase modulation jumps to the next phase.', short:'Jumping',
-    c:'Each jump puts a break in the wave, and breaks spray power far to both sides. At our speed it would be more than 20 kHz wide by the legal rule. Other modes filter that away, which makes the power rise and fall.',
+    c:'Three symbols go out one after another: A, B and C. Each jump to the next one puts a break in the wave, and breaks spray power far to both sides: over 20 kHz wide at our speed, by the legal rule. Other modes filter that away, which makes the power rise and fall.',
     show:{ sum:[30, 15, 510, 260], wave:[30, 290, 510, 205], spec:[590, 30, 385, 455] }, sum:'jump', wave:'jump', spec:1, ctl:['syms', 'pause'] },
   { h:'Ours glides there instead.', short:'One glide',
     c:'One symbol makes one glide. It starts gently, moves fastest halfway, and lands gently. It takes 7.5 ms, which is two symbols long.',
@@ -313,7 +313,8 @@ const DRAW = {
     if (!free) faded(0.16, () => line(curve(tmax, f), INK, 2.5));
     line(curve(free ? tmax : clamp(S.tau, 0.001, 4), f), INK, 3);
     if (free) { const k = 3, a = X(k / CYCLES), b = X((k - S.hand / 360) / CYCLES), top = mid - amp - 20; line([[a, top - 8], [a, mid - amp]], '#9aa3ad', 1.5, [4, 4]); line([[b, top - 8], [b, mid - amp]], INK, 1.5, [4, 4]); arrow(a, top, b, top, COL[0], 3, 13); text(Math.round(S.hand) + '° ahead', (a + b) / 2, top - 20, 20, COL[0], 'center', 700); text('time →', x + w, y + h - 4, 16, SOFT, 'right'); }
-    else { needle(X(Math.min(S.tau, 4)), y, h); text('transmitted wave', x + left + 6, y + 11, 16, INK, 'left', 600); text(mode === 'jump' ? 'breaks at each jump' : 'plain carrier, dashed (cycles slowed to be seen)', x + w - 6, y + 11, 15, SOFT, 'right'); }
+    else { if (mode === 'jump') NAME.forEach((k, i) => text(k, X(i + 1.5), y + h - 11, 17, COL[i], 'center', 700));
+      needle(X(Math.min(S.tau, 4)), y, h); text('transmitted wave', x + left + 6, y + 11, 16, INK, 'left', 600); text(mode === 'jump' ? 'breaks at each jump' : 'plain carrier, dashed (cycles slowed to be seen)', x + w - 6, y + 11, 15, SOFT, 'right'); }
   },
   lanes(x, y, w, h) {
     const n = step().lanes || S.lastLanes, tmax = S.tmaxNow, X = t => x + left + (w - left) * t / tmax, left = n === 1 ? 0 : h > 300 ? 170 : 52, big = h > 300, foot = big ? 42 : 4, lane = (h - foot) / (n === 1 ? 1 : 3), k = lane * (n === 1 ? 0.62 : 0.7) / 157.5;
@@ -348,7 +349,8 @@ const DRAW = {
         dot(X(at), Y(e), 11, '#fff', COL[i], 4); text(`${NAME[i]}’s end point, ${bits(S.v[i])}`, X(at) - 20, Y(e) + (miss >= 0 ? -12 : 14), 20, COL[i], 'right', 700, true);
       });
     });
-    else { needle(X(now), y, h - foot); dot(X(now), Y(f(Math.max(0, now - 0.001))), 6, INK); text(mode === 'jump' ? 'phase, jumping' : 'phase of the signal', x + left + 6, y + 11, 16, INK, 'left', 600); }
+    else { if (mode === 'jump') NAME.forEach((k, i) => text(`${k}: ${bits(S.v[i])}`, X(i + 1.5), Y(stair(i + 1)) - 16, 17, COL[i], 'center', 700, true));
+      needle(X(now), y, h - foot); dot(X(now), Y(f(Math.max(0, now - 0.001))), 6, INK); text(mode === 'jump' ? 'phase, jumping' : 'phase of the signal', x + left + 6, y + 11, 16, INK, 'left', 600); }
     for (let i = 0; i <= 4; i++) text(String(i), X(i), y + h - foot + 13, 15, SOFT, 'center'); if (mode === 'ends') text('time, in symbols', x + w, y + h - foot + 33, 15, SOFT, 'right');
   },
   add(x, y, w) {
@@ -555,21 +557,22 @@ function goTo(n, quiet) {
   document.querySelectorAll('nav button').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (!quiet) history.replaceState(null, '', '#' + (n + 1)); sync();
 }
+const stopped = () => S.paused || STEPS[S.now].dial === 'drag' && S.touched;
 function sync() {
   NAME.forEach((k, i) => { $('sym' + k).textContent = k + ': ' + bits(S.v[i]); $('sym' + k).setAttribute('aria-label', `Symbol ${k}, bits ${bits(S.v[i])}. Press for the next choice.`); });
   $('snr').value = S.snr; $('snrOut').textContent = (S.snr < 0 ? '−' : '') + Math.abs(S.snr) + ' dB'; $('phase').value = S.hand;
-  $('alone').setAttribute('aria-pressed', !S.chained); $('chain').setAttribute('aria-pressed', S.chained); $('pause').textContent = S.paused ? 'Play' : 'Pause';
+  $('alone').setAttribute('aria-pressed', !S.chained); $('chain').setAttribute('aria-pressed', S.chained); $('pause').textContent = stopped() ? 'Play' : 'Pause';
   if (STEPS[S.now].short === 'Chaining') $('say').textContent = S.chained ? 'Evidence now flows both ways along the signal, so a clear stretch helps settle an unclear one next to it. The result isn’t a decision. It’s the odds for each of the eight phases (darker is likelier; green boxes are what was sent).'
     : 'Each column is one symbol, judged only from its own glide. The boxes give the odds for each of the eight phases (darker is likelier; green boxes are what was sent).';
 }
 NAME.forEach((k, i) => $('sym' + k).onclick = () => { S.v[i] = (S.v[i] + 1) % 8; sync(); });
-$('phase').oninput = e => { S.hand = +e.target.value; S.touched = true; };
+$('phase').oninput = e => { S.hand = +e.target.value; S.touched = true; sync(); };
 $('snr').oninput = e => { S.snr = +e.target.value; S.snrSet = true; receive(); sync(); };
 $('again').onclick = () => { S.seed++; receive(); };
 $('alone').onclick = () => { S.chained = false; sync(); }; $('chain').onclick = () => { S.chained = true; sync(); };
 $('another').onclick = () => { S.pick++; };
 $('pass').onclick = () => { S.pass = (S.pass + 1) % 6; S.passAge = 0; S.paused = true; sync(); };
-const pause = () => { S.paused = !S.paused; sync(); };
+const pause = () => { if (stopped()) S.paused = S.touched = false; else S.paused = true; sync(); };      // on the first step Play also lets go of a hand that was dragged
 $('pause').onclick = pause; $('back').onclick = () => goTo(S.now - 1); $('go').onclick = () => goTo((S.now + 1) % STEPS.length);
 STEPS.forEach((s, i) => { if (s.part) { const e = document.createElement('span'); e.textContent = s.part; $('nav').append(e); } const b = document.createElement('button'); b.textContent = i + 1; b.title = s.short; b.setAttribute('aria-label', `Step ${i + 1}: ${s.short}`); b.onclick = () => goTo(i); $('nav').append(b); });
 RECAP.forEach(([to, name, what], i) => { const b = document.createElement('button'), t = document.createElement('b'), p = document.createElement('span'); t.textContent = `${i + 1}. ${name}`; p.textContent = what; b.style.setProperty('--at', i < 4 ? COL[0] : PURPLE); b.append(t, p); b.onclick = () => goTo(STEPS.findIndex(z => z.short === to)); $('recap').append(b); });
@@ -596,12 +599,61 @@ function advance(dt) {
   for (const [k, p] of Object.entries(S.panels)) { const on = k in s.show; p.a = clamp(p.a + (on ? dt / 0.6 : -dt / 0.25), 0, 1); if (on) p.r = p.r.map((v, i) => v + (p.goal[i] - v) * ease); if (!on && p.a === 0) delete S.panels[k]; }
   if (S.paused) return;
   S.since += dt; S.passAge += dt;
-  if (!S.touched) S.hand = 60 + 45 * Math.sin(S.since * 0.9);
+  if (!S.touched) { const d = mod(60 + 45 * Math.sin(S.since * 0.9) - S.hand + 180, 360) - 180; S.hand = mod(S.hand + d * Math.min(1, dt * 8), 360); }      // eased, so a dragged hand swings back without a jump
   S.tau += dt * (tmax > 5 ? 1.5 : 0.62); if (S.tau > tmax + (tmax > 5 ? 2.5 : 1.1)) S.tau = 0;
   if (s.ctl.includes('passes') && S.passAge > (S.pass === 5 ? 4.5 : S.pass ? 1.8 : 2.6)) { S.pass = (S.pass + 1) % 6; S.passAge = 0; }
 }
 function render() { g.clearRect(0, 0, W, H); for (const [k, p] of Object.entries(S.panels)) if (p.a > 0) faded(smooth(p.a), () => DRAW[k](...p.r)); }
 function size() { const d = Math.max(2, window.devicePixelRatio || 1); view.width = W * d; view.height = H * d; view.style.aspectRatio = W + ' / ' + H; g = view.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); }
+/* ---------- for comments on this page: sidecar/CONTRACT.md ---------- */
+// What each picture shows at a point: its name in words, and the data there. px, py: from the panel's corner. The offsets are those DRAW uses.
+const along = (px, left, w, max, digits = 2) => px < left || px > w ? undefined : +(max * (px - left) / (w - left)).toFixed(digits);
+const cell = (p, size, n) => p >= 0 && p < size * n ? Math.floor(p / size) : -1, percent = p => Math.round(p * 100) + '%';
+const PROBE = {
+  dial:['dial', (px, py, w) => ({ angle:Math.round(mod(Math.atan2(w / 2 - py, px - w / 2) * 180 / Math.PI, 360)) })],
+  pick:['the three bits', () => ({ symbol:bits(S.chosen ?? 6) })],
+  wave:['transmitted wave', (px, py, w) => step().wave === 'drag' ? { time:along(px, 0, w, 2.4) } : { time:along(px, 52, w, 4) }],
+  lanes:['glides', (px, py, w, h) => step().lanes === 1 ? { glide:'A', time:along(px, 0, w, S.tmaxNow) } : { glide:NAME[cell(py, (h - (h > 300 ? 42 : 4)) / 3, 3)], time:along(px, h > 300 ? 170 : 52, w, S.tmaxNow) }],
+  sum:['phase line', (px, py, w) => ({ time:along(px, 52, w, 4) })],
+  add:['running sum', (px, py) => ({ row:py > 137 ? 'phase' : NAME[cell(py - 8, 40, 3)] })],
+  spec:['spectrum', (px, py, w) => { const half = step().spec === 1 ? 2000 : 1500, f = along(px, 54, w, 2 * half, 0); return { hz:f === undefined ? f : f - half }; }],
+  rx:['received dots', (px, py, w, h) => { const t = along(px, h < 250 ? 0 : 52, w, SHOWN); return { time:t, symbol:t === undefined ? t : Math.min(SHOWN, Math.floor(t) + 1) }; }],
+  pitch:['pitch', (px, py, w) => ({ time:step().pitch === 'one' ? along(px, 84, w, 2.6) : along(px, 52, w, 4) })],
+  moves:['the eight moves', (px, py, w) => ({ time:along(px, 150, w - 300, 2) })],
+  four:['four routes to one spot', (px, py, w) => ({ time:along(px, 50, w, 4.35) })],
+  path:['path', (px, py, w) => ({ seconds:along(px, 62, w, DATA.path.seconds) })],
+  fan:['512 curves', (px, py, w, h) => ({ time:along(px, 52, w, 1), phase:Math.round(clamp(360 * (1 - (py - 4) / (h - 50)), 0, 360)) })],
+  fits:['best fits', (px, py) => { const i = cell(py - 57, 42, 7), f = R.fits[i]; return f ? { rank:i + 1, points:f.v.map(bits).join(' '), odds:percent(f.w) } : {}; }],
+  odds:['odds for each phase', (px, py, w, h) => { const k = cell(px, w / SHOWN, SHOWN), v = cell(py, (h - 48) / M, M); return { symbol:k < 0 ? undefined : k + 1, ...(v >= 0 && { phase:bits(v), ...(k >= 0 && { odds:percent((S.chained ? R.chain : R.alone)[k][v]) }) }) }; }],
+  soft:['soft bits', (px, py) => { const v = cell(py - 66, 46, M); return { symbol:S.pick % SHOWN + 1, ...(px < 440 && v >= 0 && { phase:bits(v), odds:percent(R.chain[S.pick % SHOWN][v]) }) }; }],
+  code:['check bits', () => ({})],
+  cycle:['one pass', (px, py, w) => ({ station:['Fit the path', 'Read', 'Decode', 'Check'][py < 62 || py > 212 ? -1 : cell(px, (w - 178) / 3, 4)] })],
+  loop:['the loop', (px, py, w, h) => ({ station:['Fit the path', 'Read', 'Decode'][cell(py, h / 3, 3)], pass:S.pass })],
+  heat:['beliefs heat map', (px, py, w, h) => { const r = DATA.run, k = cell(px, w / r.true.length, r.true.length), v = cell(py, h / M, M); return { pass:S.pass, ...(k >= 0 && { symbol:k + 1 }), ...(k >= 0 && v >= 0 && { phase:bits(v), odds:Math.round((S.pass ? r.after[S.pass - 1] : r.first)[k][v]) + '%' }) }; }],
+  wrong:['bits still wrong', (px, py, w) => { const i = cell(px, (w - 40) / 5 + 10, 5); return { pass:i + 1 || undefined, wrong:S.pass > i ? DATA.run.wrong[i] : undefined }; }],
+  tries:['tries', (px, py, w, h) => { const k = ['0', '-3', '-6', '-9', '-12'][cell(py - 28, (h - 90) / 5, 5)]; return { signal:k && k + ' dB', seconds:along(px, 90, w - 250, 10) }; }],
+};
+const SPILL = { heat:[54, 20], loop:[0, 45] };   // titles drawn above or below their panel
+window.pageContext = {
+  id:'modulation',
+  getState:() => JSON.parse(JSON.stringify({ short:step().short, ...S })),
+  setState(saved, { hold = false } = {}) {       // hold: stay at that moment instead of playing on
+    const { short, ...was } = JSON.parse(JSON.stringify(saved)), named = STEPS.findIndex(s => s.short === short), n = named < 0 ? clamp(was.now || 0, 0, STEPS.length - 1) : named;
+    goTo(n); for (const k in S) if (/^(last|chosen)/.test(k)) delete S[k];
+    Object.assign(S, was, { now:n, held:false }); if (hold) S.paused = true;
+    for (const k in S.panels) if (!DRAW[k]) delete S.panels[k];
+    for (const [k, r] of Object.entries(step().show)) S.panels[k] = S.panels[k] ? { ...S.panels[k], goal:r } : { a:0, r:[...r], goal:r };
+    receive(); sync();
+  },
+  describe(clientX, clientY) {
+    const title = `step ${S.now + 1}, ${step().short}`, [x, y] = at({ clientX, clientY });
+    if (step().recap || x < 0 || y < 0 || x > W || y > H) { const e = document.elementFromPoint(clientX, clientY), id = e?.closest('[id]')?.id || 'page', words = (e?.closest('button, label')?.innerText || '').replace(/\s+/g, ' ').trim(); return { region:id, label:`${title}: ${words || { head:'title', say:'text' }[id] || id}`, data:{ step:S.now + 1, short:step().short }, order:S.now + 1 }; }
+    const near = Object.keys(step().show).map(k => { const [a, b, w, h = w] = S.panels[k].r, [up, down] = SPILL[k] || [0, 0]; return { k, a, b, w, h, off:Math.hypot(Math.max(a - x, 0, x - a - w), Math.max(b - up - y, 0, y - b - h - down)) }; }).sort((p, q) => p.off - q.off)[0];
+    const { k, a, b, w, h } = near, [name, read] = PROBE[k], found = Object.entries(read(x - a, y - b, w, h)).filter(([, v]) => v !== undefined);
+    return { region:k, label:`${title}: ${[name, ...found.map(([key, v]) => `${key} ${v}`)].join(', ')}`, data:{ step:S.now + 1, short:step().short, ...Object.fromEntries(found), across:+((x - a) / w).toFixed(3), down:+((y - b) / h).toFixed(3) }, order:S.now + 1 };
+  },
+};
+
 let before = performance.now();
 function frame(now) { advance(Math.min(0.1, Math.max(0, now - before) / 1000)); before = now; render(); requestAnimationFrame(frame); }
 window.addEventListener('resize', size); size(); receive(); goTo(clamp((parseInt(location.hash.slice(1)) || 1) - 1, 0, STEPS.length - 1), true); requestAnimationFrame(frame);
