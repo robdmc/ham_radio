@@ -1,0 +1,2 @@
+shape.kinds:g28 awgn -6 dB: read 24/24, airtime 3.43 s +-0.03, 299 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 13 
+shape.kinds:g28 measured -6 dB: read 24/24, airtime 4.36 s +-0.24, 235 bit/s = 35% white, 40% ergodic, 42% path; peak/avg 0.00 dB;

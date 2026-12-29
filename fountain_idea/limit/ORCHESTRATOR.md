@@ -140,3 +140,11 @@
   iterate r5: residual path state.
 - Orchestrator end game: 05:10 read GRID.md; write "Summary" at the bottom of TRIALS.md (what was tried, verdict table,
   final numbers, what is untested, what to do next); last commit; report to the owner by 05:45. Offer (do not do) dnote checkpoint.
+- 03:34 splice: blind finding (`explore/find.py`, 8 s window): every-60 runs break it at -15 dB (23 -> 1 of 40) and on disturbed
+  -12 dB (27 -> 8); opening 10 is safe but worth only +0.4%; the turn to 2 phases itself hurts finding (27 -> 11).
+  DECISION: `final` keeps today's layout (opening 20, every 40); logged in TRIALS.md for the integrator (03:36, 04:02).
+- 03:45 calc r5 done: no constant-power shape beats today's 8 phases with the new code (`limit/shape/RESULTS.md`).
+- 03:48 iterate r5 (residual path state) no-go; r6 (honesty of the new code's beliefs) no-go. iterate finished.
+- 03:50 referee r2 sent: the new default (leak, false reads, off-centre, sizes), hard stop 04:45.
+- Running at 04:02: code (integrator; final grid from 04:30 on seed0 20000; due 05:10), nonbin r3 (sizes, compute; 04:30),
+  referee r2 (04:45). Everyone else finished.

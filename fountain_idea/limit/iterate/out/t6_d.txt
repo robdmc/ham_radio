@@ -1,0 +1,2 @@
+sh: line 0: kill: (37186) - No such process
+iterate.nbh:v5 moderate -12 dB: read 16/16, airtime 10.18 s +-0.77, 101 bit/s = 43% white, 48% ergodic, 49% path; peak/avg 0.00 dB; 8 s work/trial

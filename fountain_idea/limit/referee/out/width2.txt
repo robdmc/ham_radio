@@ -1,0 +1,18 @@
+final: 64 messages of 40.00 s; envelope min 1.000000 max 1.000000; peak/average 0.0000 dB; largest phase step between samples 130 Hz
+today: 64 messages of 40.00 s; envelope min 1.000000 max 1.000000; peak/average 0.0000 dB; largest phase step between samples 130 Hz
+width Hz: density/total/99%, 1024-sample segments; fine: 4096-sample segments, density/total
+0 - 4.42 s                        final: 500/391/328  fine 504/387 | today: 500/391/312  fine 504/387
+4.45 - 15 s                       final: 500/391/312  fine 500/387 | today: 500/391/312  fine 500/387
+15 - 38 s                         final: 500/391/312  fine 504/387 | today: 500/391/312  fine 504/387
+message cut at 5 s, 64 messages   final: 500/391/312  fine 504/387 | today: 500/391/312  fine 504/387
+message cut at 20 s, 64 messages  final: 500/391/312  fine 500/387 | today: 500/391/312  fine 500/387
+message cut at 40 s, 64 messages  final: 500/391/312  fine 504/387 | today: 500/391/312  fine 504/387
+with the hard start and stop, 5 s final: 500/391/328  fine 504/391 | today: 500/391/328  fine 504/387
+with the hard start and stop, 20 sfinal: 500/391/312  fine 500/387 | today: 500/391/312  fine 504/387
+one message at a time, cut at 5/20/40 s: range of the density / total reading over messages
+  final 5 s: 484-516, median 500 / 391-391, median 391; over 500: 2%
+  final 20 s: 484-500, median 500 / 391-391, median 391; over 500: 0%
+  final 40 s: 500-500, median 500 / 391-391, median 391; over 500: 0%
+  today 5 s: 484-500, median 500 / 391-391, median 391; over 500: 0%
+  today 20 s: 484-500, median 500 / 391-391, median 391; over 500: 0%
+  today 40 s: 500-500, median 500 / 391-391, median 391; over 500: 0%

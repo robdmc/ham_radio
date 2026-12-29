@@ -95,3 +95,4 @@ v1 = make(bweak=BW, bplain=BP)                               # what goes back fo
 v2 = make(bweak=BW, bplain=BP, ingrid=FINE, insched=(1., 1., 1., .85))      # and the likelihoods: finer choice of power, x 0.85 from the fourth pass
 v3 = make(bweak=(1., .8))                                    # only the first pass of the weak-signal loop undamped
 v4 = make(ingrid=FINE)                                       # only the finer choice of power for the likelihoods
+v5 = make(bweak=BW)                                          # the weak-signal loop's schedule alone: the plain loop (strong signal) is as built

@@ -1,3 +1,6 @@
 iterate.nbh:nb awgn -6 dB: read 16/16, airtime 3.40 s +-0.03, 302 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial
 iterate.nbh:v1 awgn -6 dB: read 16/16, airtime 3.41 s +-0.03, 301 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial
 iterate.nbh:v2 awgn -6 dB: read 16/16, airtime 3.44 s +-0.03, 298 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 8 s work/trial
+iterate.nbh:nb moderate -12 dB: read 16/16, airtime 10.13 s +-0.77, 101 bit/s = 44% white, 48% ergodic, 50% path; peak/avg 0.00 dB; 12 s work/trial
+iterate.nbh:v1 moderate -12 dB: read 16/16, airtime 10.20 s +-0.76, 100 bit/s = 43% white, 48% ergodic, 49% path; peak/avg 0.00 dB; 9 s work/trial
+iterate.nbh:v2 moderate -12 dB: read 16/16, airtime 10.21 s +-0.75, 100 bit/s = 43% white, 48% ergodic, 49% path; peak/avg 0.00 dB; 8 s work/trial

@@ -1,0 +1,5 @@
+shape.kinds:g28 awgn 6 dB: read 24/24, airtime 1.59 s +-0.01, 646 bit/s = 28% white, 28% ergodic, 28% path; peak/avg 0.00 dB; 1 s 
+shape.kinds:g28 measured 6 dB: read 23/24, airtime 3.59 s +-1.59, 285 bit/s = 12% white, 14% ergodic, 16% path; peak/avg 0.00 dB; 
+shape.kinds:g28 moderate 6 dB: read 24/24, airtime 1.87 s +-0.06, 546 bit/s = 24% white, 28% ergodic, 31% path; peak/avg 0.00 dB; 
+shape.kinds:g28 disturbed 6 dB: read 24/24, airtime 1.82 s +-0.04, 564 bit/s = 24% white, 28% ergodic, 30% path; peak/avg 0.00 dB;
+shape.kinds:g28 awgn 0 dB: read 24/24, airtime 2.19 s +-0.01, 468 bit/s = 33% white, 33% ergodic, 33% path; peak/avg 0.00 dB; 7 s 

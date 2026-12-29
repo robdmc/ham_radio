@@ -1,0 +1,4 @@
+size 32: nonbin.modem:nb moderate -6 dB: read 12/12, airtime 1.24 s +-0.20, 206 bit/s = 31% white, 37% ergodic, 33% path; peak/avg 0.00 dB; 1 s work/trial
+size 256: nonbin.modem:nb awgn 0 dB: read 12/12, airtime 4.19 s +-0.03, 489 bit/s = 35% white, 35% ergodic, 35% path; peak/avg 0.00 dB; 5 s work/trial
+size 256: nonbin.modem:nb awgn -6 dB: read 12/12, airtime 6.55 s +-0.04, 313 bit/s = 47% white, 47% ergodic, 47% path; peak/avg 0.00 dB; 8 s work/trial
+size 256: nonbin.modem:nb awgn -12 dB: read 12/12, airtime 14.77 s +-0.14, 139 bit/s = 60% white, 60% ergodic, 60% path; peak/avg 0.00 dB; 13 s work/trial

@@ -1608,3 +1608,107 @@ All constant power. First looks, tuning seeds (seed0 1000), white noise: `g24` 2
 trials; nb 2.13-2.15 and 1.61): -2% and +3%, near the one-symbol-at-a-time figure, not the as-a-whole one. `g27` +6 dB
 1.53 s (16 trials). `g28` +6 dB 1.57 s (16 trials). Only `g28` is inside the width rule on short pieces, so it goes to
 the 16 cells.
+## 03:36  orchestrator  DECISION for the integrator: known symbols in `final`
+From splice's blind-finding entry (03:22): runs every 60 are NOT to go into `final`, `final_turbo` or `final_open`, whatever they
+gain on the bench, because the project's finder then misses most signals at -15 dB (23 -> 1 of 40 in white noise) and on
+`disturbed` at -12 dB (27 -> 8). Keep runs of 5 every 40. An opening of 10 instead of 20 does not hurt finding on 8 phases
+throughout: adopt it in `final` if it gains on the 16 cells with no cell worse than -3%, else keep 20. Every 60 may be kept only as
+a named variant (`final_thin`) with the finding loss stated beside it. Also for the README: the turn to 2 phases itself costs
+finding (27 -> 11 found on `disturbed` at -12 dB) until the finder is taught the 2-phase runs, so that is a cost of `final_turbo`
+that `final` does not have.
+
+
+## 03:45  calc  round 5: the long pulse on the bench with the 64-valued code: no win; today's 8 phases stay
+`limit/shape/t5.sh` -> `limit/shape/runs.jsonl`; `grid5.py`. `shape.kinds:g28` = 8 phases, step 1/8, Gaussian glide (BT 0.32)
+over 4 symbols, 28 samples a symbol (285.7 symbols/s), constant power, 512 histories, code `nb` with its give-up rule and
+skipping; the only long pulse inside the width rule on half-second pieces (03:33 entry). Against the same receiver on
+today's 8 phases (`nb_const`, `limit/nonbin/out/grid.jsonl`) on the same trials, seed0 2000, 24 trials a cell, percent
+gain in bit/s with paired standard error (airtime s, shape against today's):
+| white -12 dB | -0.4% +-1.2 (7.65 / 7.62) |
+| white -6 dB | -1.9% +-0.9 (3.43 / 3.36) |
+| white 0 dB | -1.5% +-0.8 (2.19 / 2.16) |
+| white +6 dB | +3.0% +-0.5 (1.59 / 1.63) |
+| measured -6 dB | -1.5% +-1.4 (4.36 / 4.30) |
+| measured +6 dB | -44% with one trial counted unread (40 s); +0.3% without it |
+| moderate +6 dB | +3.2% +-0.9 (1.87 / 1.93) |
+| disturbed +6 dB | +2.4% +-1.4 (1.82 / 1.86) |
+Eight of the 16 cells, 192 trials; stopped there because the answer was plain. The unread trial (measured, +6 dB, seed
+2007) is a claim the bench could not repeat: read at 1.74 s on the full audio, not read with the audio cut 20 ms later,
+read again with 100 ms more; the two runs see the same samples to the 16th decimal and part ways after the first pass.
+Once in 192 trials here, never in `nb`'s 720.
+Verdict: LOSS. The paper said +0.7 / +1.4 / +2.1 / +5.9% as a whole and -0.8 / +0.1 / +0.2 / +5.0% one symbol at a time for
+this shape; the receiver gives -0.4 / -1.9 / -1.5 / +3.0% in white noise, at or under the one-symbol figure. The code's
+loop starts from a one-symbol-at-a-time reading and every shape that carries more as a whole has more memory between
+symbols, so the gain stays on paper. No constant-power shape found beats today's 8 phases with this code; nothing was
+sent to the integrator. What would change it: a search that hands the code PAIRS of symbols (the `nonbin` track's group
+search, not built). Write-up: `limit/shape/RESULTS.md`.
+
+## 03:46  iterate  round 6: scales corrected to the measured best powers do not buy airtime (16 paired tuning signals a cell, seeds 1000-1015)
+`limit/iterate/tune6.sh "CHANNEL SNR SINCE" iterate.nbh:NAME ...`, paired with `iterate.nbh:nb` by `pairt.py` (ddata environment). `iterate.nbh:nb` gives `nonbin.modem:nb`'s
+airtimes signal for signal (white 0 dB, 16 of 16).
+- v1: what goes back follows the measured best power pass by pass: weak-signal loop 1.0, 0.85, 0.85, 0.7, 0.7, then 0.6 (as built 0.8 throughout); plain loop 1.0, 0.9, 0.9, 0.85 x 4, then 0.7 (as built 1.0).
+- v2: v1, and the likelihoods' power chosen in steps of 0.05 instead of 0.1 and multiplied by 0.85 from the fourth pass.
+- v5: the weak-signal loop's schedule alone.
+Airtime saved against `nb`, +- paired standard error (signals sooner / later):
+| | white -12 (nb 7.67 s) | moderate -12 (nb 10.13 s) | white -6 (nb 3.40 s) | white 0 (nb 2.15 s) |
+| v1 | +0.3 +-0.6% (2 / 1) | -0.7 +-0.4% (0 / 3) | -0.3 +-0.3% (0 / 1) | -0.3 +-0.3% (0 / 1) |
+| v2 | +0.3 +-0.5% (2 / 1) | -0.8 +-0.5% (0 / 3) | -1.2 +-0.6% (0 / 4) | -0.6 +-0.4% (0 / 2) |
+| v5 | +0.3 +-0.6% (2 / 1) | 10.18 s, about -0.5% | as nb by construction where no try is weak | |
+Verdict: no-go for the schedules. The claims are off by more than 10% in the places the 03:30 table shows, but mostly in tries that are failing anyway, and where the fixed
+powers are wrong early (first pass back, x0.8 for x1.0) the code does not care. Last variant running: the finer choice of power alone (v4).
+
+## 03:49  iterate  round 6 closed: no-go; the last variants
+v4 (only the finer choice of the power going into the code, steps of 0.05), 16 paired tuning signals a cell against `nb`: white -12: 7.65 s against 7.67 (+0.3 +-0.6%);
+moderate -12: 10.16 against 10.13 (-0.3%); white -6: 3.42 against 3.40 (-0.6%); white 0: 2.16 against 2.15 (-0.5%). v5 on moderate -12: 10.18 against 10.13 (-0.5%).
+Thirteen variant-cells in all: best +0.3 +-0.6%, ten on the wrong side of zero. No change to `loop_nb`; no message to the integrator; `limit/iterate/CHANGES.md` opens with
+"For the 64-valued code (round 6): nothing to change". No process of this track is left running.
+## 03:49  final  known runs every 60 on the 64-valued code: +1.4 to +5.8%, but kept out by the orchestrator's decision (finding)
+`final_thin` against `nonbin.modem:nb_const`, seeds 2000 on, 24 pairs a cell at -12 dB and 40 above, percent gain in bit/s, 13 of the 16 cells (measured 0 and +6, disturbed +6 stopped at the decision):
+-12 dB white +5.2, measured +2.1, moderate +5.8, disturbed +3.4; -6 dB +3.6, +3.5, +2.5, +1.4; 0 dB white +4.4, moderate +4.2, disturbed +2.0; +6 dB white +4.7, moderate +4.4. Mean +3.6 +-0.4, all read.
+Not adopted: the finder misses most signals at -15 dB and on disturbed at -12 dB (splice, 03:22). Stays as the named variant. An opening of 10 with runs every 40 is being measured now (`final10`).
+
+
+## 03:50  splice  blind finding: correction for -6 dB, and reading at the place found
+Correction to 03:22: on `final_weak` (8 then 2 phases) at -6 dB on disturbed the finder got 40 (20-40), 38 (10-40), 34 (20-60), 31 (10-60) of 40, not 40 throughout. White noise at -6 dB, and 8 phases throughout on both channels: 40 of 40 as written.
+Reading, 10 signals a cell (both streams; white -12, disturbed -12 and -6; `out/blind.jsonl`): every signal that was found was read. Airtime at the place found against placed exactly: 20-40 +0.2% (0.3), 10-40 -0.7% (0.6), 20-60 0.0% (0.6),
+10-60 -0.4% (0.6); told a place up to 5 Hz and 5 ms wrong: +0.4 / +0.1 / +0.5 / +0.9% (0.3-0.7), all read. So the loss is all in finding. Reading was not run at -15 dB, nor in white noise at -6 dB (stopped for time).
+
+## 03:52  nonbin  round 3: the cheaper receiver: same airtime on 16 paired signals a cell, 44-72% of the work
+`limit/bench.py --modem nonbin.modem:{nb_r2,nb_cheap,nb_cheap2} --channel C --snr=S --trials 16 --seed0 9100 --out limit/nonbin/out/cheap.jsonl` (fresh seeds 9100-9115;
+table by `limit/nonbin/cheap.py`). round2 = the modem as measured in round 2. cheap = bars .5 / .6 / .7; standstill by new highs (weak-signal loop: none within 4
+passes; plain loop: none within 6 passes while the belief is under .7); 8 decoder rounds a pass once every code symbol has been sent (24 before). cheap2 = cheap plus the
+turbo modem's bars at passes 3 and 5 (.5 / .8 / .9) inside the weak-signal loop, where tries that read had heard at least 0.99 and 1.14 by then (8 recorded reads).
+| cell | settings | airtime | against round 2, paired | shorter / longer | work a trial |
+| white -12 dB | round 2 | 7.64 s | | | 8.2 s |
+| white -12 dB | cheap | 7.60 s | -0.6% | 3 / 1 | 6.1 s (75%) |
+| white -12 dB | cheap2 | 7.60 s | -0.6% | 3 / 1 | 3.6 s (44%) |
+| moderate -12 dB | round 2 | 9.58 s | | | 8.1 s |
+| moderate -12 dB | cheap | 9.49 s | -0.9% | 2 / 0 | 5.5 s (68%) |
+| moderate -12 dB | cheap2 | 9.49 s | -0.9% | 2 / 0 | 4.3 s (52%) |
+| white -6 dB | round 2 | 3.36 s | | | 6.4 s |
+| white -6 dB | cheap (= cheap2 there) | 3.36 s | 0 (16 of 16 identical) | 0 / 0 | 4.7 s (72%) |
+Verdict: win; `nonbin.modem:nb` = cheap2. No airtime lost in any cell (the 4 trials that moved at -12 dB moved by one try, 3 earlier and 1 later: the 8-round
+schedule changes which try reads now and then). Where the saving comes from: at -12 dB, fewer decoder rounds (a pass's own cost 51 -> 33 ms) and hopeless tries ended
+at pass 3 or 5 instead of 7 to 11; at -6 dB, failed tries no longer run all 24 passes. What is left at -6 dB and up is the 24 decoder rounds a pass while part of the
+code is unsent (a decoder on the merged graph would need a third of them; not built). A bug on the way: my first edit reused the name `r` in `loop_nb` and broke the
+call that feeds the search (numba typing error, caught by the size runs at 03:30, fixed at 03:31; no result above was made with it).
+
+## 03:53  referee  round 2, the new default `final` (64-valued code): peak and width as today's; cannot be built at other sizes as pinned
+Pinned at 03:49: `limit/final/` modem.py sha1 dbfaff36, nb.py da96a6d2 (`limit/referee/snap2/`). `limit/referee/width2.py` -> `out/width2.txt`: 64 messages of 40 s, envelope 1.000000 throughout; density / total width 500/391 Hz cut at 5, 20 and 40 s,
+`8hs2` the same; same known symbols at the same places. One message of 64 reads 516 Hz by density on its own at 5 s (`8hs2` 500 at most). Holds.
+Fault: `final(32)`, `(64)`, `(256)` and `(512)` stop with an AssertionError in `final/nb.py:Code.__init__` (base 37 needs 2K divisible by 35; only 128 bytes was meant). `limit/nonbin/nb.py` as of 03:49 is mended
+and sends the same samples at 128 bytes; the size trials that follow use it (`mods2.py:mended`).
+
+## 04:02  splice  what the thinner layouts are worth on 8 phases throughout (place told, bench rules, seeds 2000-2023, 24 trials a cell, paired)
+`splice.eight:o20_40`, `o10_40`, `o10_60` -> `limit/splice/out/eight.jsonl`. Gain in bit/s over today's 20-40, percent (standard error), white / measured / disturbed:
+| layout | +6 dB | 0 dB | -6 dB | mean of 9 |
+| 10-40 | +1.0 (.9) / +1.5 (.7) / -0.8 (1.1) | +1.8 (.6) / -0.5 (1.3) / +0.7 (1.5) | -0.7 (1.2) / -0.1 (1.1) / +0.6 (2.6) | +0.4 |
+| 10-60 | +6.7 (.6) / +7.6 (1.0) / +3.5 (1.3) | +6.6 (.8) / +3.5 (1.4) / +1.4 (1.1) | +4.2 (1.1) / +3.5 (1.0) / -1.2 (2.3) | +4.0 |
+All read. Not run: -12 dB, moderate, 20-60. Verdict: with today's finder only 10-40 is safe and it is worth next to nothing; the 4% of every 60 is there on this stream too, but is paid for in finding at -12 dB and below.
+A finder that listens 16 s instead of 8 more than makes up for it at -12 dB (35-37 of 40 on disturbed against today's 27) and about matches today's at -15 dB in white noise (25 against 23), but on disturbed -15 dB 4 against 5; its false finds on real bands are not measured.
+## 04:02  orchestrator  DECISION for the integrator: keep today's known-symbol layout in `final`
+splice's last report: an opening of 10 with runs every 40 is worth only +0.4%, and every 60 breaks finding. So `final` keeps
+today's layout unchanged (opening 20, runs of 5 every 40). No time need be spent measuring opening 10. Every 60 with opening 10
+(+4.0% from -6 to +6 dB on 8 phases throughout, 9 cells, 24 trials) stays a named variant only, with its finding loss beside it;
+it becomes usable if the finder is given a 16 s window and its false finds are checked on real recordings.
+

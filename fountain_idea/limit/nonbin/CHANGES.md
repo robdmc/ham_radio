@@ -1,5 +1,38 @@
 # What the integrator must copy to get the 64-valued code
 
+## since 03:17
+
+Two things changed after the round-2 report. Both are needed for the default.
+
+**1. `nb.py`: any message size (required; the earlier file fails to build for every size but 128 bytes).**
+`peg` takes a degree per check, and the `base` branch of `Code.__init__` makes the first graph of round(2K/35) checks (at least 2),
+each on 37 symbols or one more or fewer. The 128-byte code is bit for bit as before. Copy the file again; nothing in `modem.py` is involved.
+
+**2. `modem.py`: the cheaper receiver (same airtime, 44-72% of the work). Five places, all on lines that contain `cheap`, `weak_bars`, `lastweak` or `st`:**
+
+| where | change |
+|---|---|
+| `Modem.__init__` | three new arguments `cheap=False, plain=(.02, 6, .7), weak_bars=None`; one line stores them and `self.lastweak` |
+| `receive` | the bars the skipping reads are `weak_bars` after a try that ran the weak-signal loop |
+| `loop_nb`, decode call | `8 if self.cheap and T >= code.N else self.rounds`: 8 decoder rounds a pass once every code symbol has been sent, 24 before |
+| `loop_nb`, rule block, first line | the bars are `weak_bars` inside the weak-signal loop; sets `self.lastweak` |
+| `loop_nb`, standstill | new `if self.cheap:` branch: stop when neither what is heard nor what is believed made a new high (by .02) within the last 4 passes (weak-signal loop) or 6 passes (plain loop, only while the belief is under .7). The round-2 test stays as the `elif` |
+
+The switch is now
+
+    SWITCHES["nb"] = dict(code="nb", passes=24, weak_passes=40, rounds=24, weak=200., rule="ladder", skip=4.,
+                          bars=(.5, .6, .7), weak_bars=(.5, .8, .9), still=(.02, 4), plain=(.02, 6, .7), cheap=True)
+
+`nonbin.modem:nb` is this; `nb_r2` is the modem as measured in round 2 (`cheap=False`, bars .5 / .65 / .75, standstill .02 over 6 in the weak loop only).
+New tools, not needed by the modem: `replay2.py`, `cost.py` (rules replayed on recorded tries), `prof.py` (where a pass spends its time),
+`cheap.py`, `sizes.py` (the two tables below, from `out/cheap.jsonl` and `out/sizes.jsonl`).
+
+CHEAPTABLE
+
+SIZETABLE
+
+Everything below is the round-2 text; where it names bars or a switch, the lines above replace it.
+
 Two files. Nothing outside `limit/nonbin/` was touched.
 
 ## 1. `limit/nonbin/nb.py`: copy as it is

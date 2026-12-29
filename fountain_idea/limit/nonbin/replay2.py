@@ -4,11 +4,13 @@ After a failed try that ended believing under `low`, the next try is passed over
 usage: replay2.py b1,b3,b5 weak:gain,look,ceil plain:gain,look,ceil low file..."""
 import json, sys
 import numpy as np
+import os
+WB = tuple(map(float, os.environ["WBARS"].split(","))) if os.environ.get("WBARS") else None
 bars = tuple(map(float, sys.argv[1].split(","))); W = tuple(map(float, sys.argv[2].split(","))); P = tuple(map(float, sys.argv[3].split(","))) if sys.argv[3] != "none" else None; low = float(sys.argv[4])
 
 
 def stops(h, c, weak):
-    b1, b3, b5 = bars
+    b1, b3, b5 = WB if weak and WB else bars
     if h[0][0] < b1 or c == 3 and h[2][0] < b3 or c == 5 and h[4][0] < b5: return True
     r = W if weak else P
     if not r: return False
@@ -36,7 +38,8 @@ for f in sys.argv[5:]:
             if t < wait: late += r["ok"]; continue
             used = next((c for c in range(1, len(h) + (not r["ok"])) if stops(h, c, w)), len(h)); left += (3 + 4 * w + used - 1) * t; cut += r["ok"] and used < len(h)
             if used < len(h) + (not r["ok"]) or not r["ok"]:
-                if used <= 3: wait = min(t * max(1, {1: bars[0], 3: bars[1]}.get(used, 0) / max(h[used - 1][0], .02)) ** .25 * .999, t * 1.12)
+                bb = WB if w and WB else bars
+                if used <= 3: wait = min(t * max(1, {1: bb[0], 3: bb[1]}.get(used, 0) / max(h[used - 1][0], .02)) ** .25 * .999, t * 1.12)
                 if low and h[used - 1][1] < low: wait = max(wait, t * 1.06)
     out.append(f"{f.split('/')[-1].replace('.jsonl', '')} {len(trials)} rec: cut {cut} late {late} cost {100 * left / base:.0f}%"); tot += cut, late, left, base
 print(f"cut {tot[0]:.0f} late {tot[1]:.0f} cost {100 * tot[2] / tot[3]:.0f}% of round 2 | " + "; ".join(out))

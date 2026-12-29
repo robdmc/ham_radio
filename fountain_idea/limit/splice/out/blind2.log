@@ -36,3 +36,13 @@ eight   20-60  awgn       -12 dB  found 40/40, first on the list 40, false 0; ov
 eight   10-60  awgn       -12 dB  found 39/40, first on the list 39, false 0; over 1.89, noticed after 5.0 s, time +0.0 rms 0.3 ms, freq rms 0.26 Hz | read exact/told/blind 10/10/9 airtime 7.76 7.89 7.76
 spliced 20-40  awgn       -12 dB  found 39/40, first on the list 39, false 0; over 2.00, noticed after 2.7 s, time +0.1 rms 0.3 ms, freq rms 0.29 Hz | read exact/told/blind 10/10/10 airtime 7.81 7.85 7.85
 spliced 10-40  awgn       -12 dB  found 35/40, first on the list 35, false 0; over 1.90, noticed after 3.0 s, time +0.1 rms 0.3 ms, freq rms 0.30 Hz | read exact/told/blind 10/10/8 airtime 7.89 7.84 7.84
+spliced 20-60  awgn       -12 dB  found 21/40, first on the list 21, false 0; over 1.51, noticed after 3.6 s, time +0.0 rms 0.3 ms, freq rms 0.24 Hz | read exact/told/blind 10/10/6 airtime 7.70 7.70 7.70
+spliced 10-60  awgn       -12 dB  found  8/40, first on the list  8, false 0; over 0.00, noticed after 3.6 s, time +0.0 rms 0.2 ms, freq rms 0.26 Hz | read exact/told/blind 10/10/3 airtime 7.42 7.42 7.43
+eight   20-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 3.43, noticed after 1.9 s, time +1.0 rms 0.5 ms, freq rms 0.28 Hz | read exact/told/blind 10/10/10 airtime 5.42 5.37 5.38
+eight   10-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 3.40, noticed after 2.1 s, time +1.0 rms 0.5 ms, freq rms 0.30 Hz | read exact/told/blind 10/10/10 airtime 5.46 5.49 5.38
+eight   20-60  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.52, noticed after 2.8 s, time +1.1 rms 0.5 ms, freq rms 0.29 Hz | read exact/told/blind 10/10/10 airtime 5.15 5.30 5.27
+eight   10-60  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.45, noticed after 3.2 s, time +1.0 rms 0.5 ms, freq rms 0.29 Hz | read exact/told/blind 10/10/10 airtime 5.34 5.22 5.25
+spliced 20-40  disturbed   -6 dB  found 40/40, first on the list 40, false 0; over 2.48, noticed after 1.9 s, time +1.0 rms 0.6 ms, freq rms 0.30 Hz | read exact/told/blind 10/10/10 airtime 5.32 5.26 5.29
+spliced 10-40  disturbed   -6 dB  found 38/40, first on the list 38, false 0; over 2.48, noticed after 1.9 s, time +1.1 rms 0.5 ms, freq rms 0.30 Hz | read exact/told/blind 10/10/10 airtime 5.30 5.27 5.27
+spliced 20-60  disturbed   -6 dB  found 34/40, first on the list 34, false 0; over 2.01, noticed after 2.3 s, time +1.0 rms 0.6 ms, freq rms 0.29 Hz | read exact/told/blind 10/10/9 airtime 5.11 5.13 5.03
+spliced 10-60  disturbed   -6 dB  found 31/40, first on the list 31, false 0; over 1.85, noticed after 2.8 s, time +0.8 rms 0.6 ms, freq rms 2.05 Hz | read exact/told/blind 10/10/7 airtime 5.13 5.27 5.13

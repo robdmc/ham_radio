@@ -209,10 +209,9 @@ final_weak = final_turbo                                     # the old name
 
 
 def final_verdict(size): return build(size, *FINAL, bars=(.5, .65, .75))      # equals nonbin.modem:nb_const, bars included
-def final60(size): return build(size, *FINAL, "every60")
-def final60s(size): return build(size, *FINAL, "every60", "short")
-def turbo60(size): return build(size, *TURBO, "every60")
-def open60(size): return build(size, *OPEN, "every60")
+def final_thin(size): return build(size, *FINAL, "every60")   # known runs every 60 symbols: 1-6% faster once found, but the project's finder then misses most signals at -15 dB and on disturbed paths at -12 dB
+def final10(size): return build(size, *FINAL, "short")
+def final20(size): return build(size, *FINAL, opening=20)
 
 
 # one switch alone on `patient`

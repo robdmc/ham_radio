@@ -1,0 +1,2 @@
+iterate.nbh:v4 awgn -6 dB: read 16/16, airtime 3.42 s +-0.03, 300 bit/s = 45% white, 45% ergodic, 45% path; peak/avg 0.00 dB; 6 s work/trial
+iterate.nbh:v4 awgn -12 dB: read 16/16, airtime 7.65 s +-0.11, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 5 s work/trial

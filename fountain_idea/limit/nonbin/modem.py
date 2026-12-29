@@ -56,9 +56,10 @@ class Modem(stream.Cpm):
     """rule: as_built, off or ladder; passes: most per try; skip: pass over tries that what was heard, growing as time ^ skip, cannot make, two at most (0: none); step: ratio between tries;
     weak: the weak-signal loop when the first soft bits claim less than this many bits per second of data (200 is 0.25 for each bit of the 8-phase signal; 0: never);
     twice: a weak try runs the loop as built first and the weak-signal loop after it, and reads if either does (limit/iterate/both.py); parity: a name from turbo.VARIANTS; plan: alphabets and the seconds at which each ends."""
-    def __init__(self, size=128, longest=40., rule="as_built", passes=10, skip=0., step=1.05, weak=0., parity="now", plan=(("8hs2", None),), twice=False, code="turbo", base=37, rounds=8, weak_passes=20, bars=(.4, .8, .9), still=(.02, 4), cheap=False, plain=(.02, 6, .7), **k):
+    def __init__(self, size=128, longest=40., rule="as_built", passes=10, skip=0., step=1.05, weak=0., parity="now", plan=(("8hs2", None),), twice=False, code="turbo", base=37, rounds=8, weak_passes=20, bars=(.4, .8, .9), still=(.02, 4), cheap=False, plain=(.02, 6, .7), weak_bars=None, **k):
         super().__init__(size, longest, plan=plan, **k); self.rule, self.passes, self.skip, self.step, self.weak, self.twice = rule, passes, skip, step, weak, twice; self.code = turbo.Code(8 * size + 24, len(self.flip), parity)
-        self.cheap, self.plain = cheap, plain                # NONBIN, round 3: cheap: standstill judged by new highs, in the plain loop too (plain: gain, passes, belief under which it applies), and 8 decoder rounds once every code symbol is out
+        self.cheap, self.plain, self.weak_bars, self.lastweak = cheap, plain, weak_bars, False      # NONBIN, round 3. cheap: standstill judged by new highs, in the plain loop too (plain: gain, passes, belief under which it applies), and 8 decoder
+                                                             # rounds a pass once every code symbol is out; weak_bars: the bars inside the weak-signal loop, where a try that will read climbs fast (None: as bars)
         self.weak_passes, self.bars, self.still, self.nb = weak_passes, bars, still, None      # NONBIN: weak_passes: most passes in the weak-signal loop (20 as built); bars: least share heard at passes 1, 3, 5; still: in the weak-signal loop only, (gain, over how many passes) or None
         if code == "nb":                                     # NONBIN: code="nb": the 64-valued code in place of the turbo code. base: symbols on a check of the coarsest graph; rounds: of the decoder a pass
             self.nb = nbc.Code(8 * size + 24, 6, base=base); self.rounds = rounds; self.units = []; u0 = 0; self.off = np.random.default_rng(11).integers(0, 8, len(self.known))      # off: a known turn of every data symbol
@@ -99,7 +100,7 @@ class Modem(stream.Cpm):
             r = self.attempt(y[:end], self.count(t)); h = self.trace
             if os.environ.get("NB_TRACE"): open(os.environ["NB_TRACE"], "a").write(json.dumps(dict(t=t, ok=bool(r), weak=bool(self.faint), h=[[round(float(v), 4) for v in e] for e in h])) + "\n")
             if r: return r, t
-            bar = {1: .4, 3: .8} if self.nb is None else {1: self.bars[0], 3: self.bars[1]}
+            bb = self.weak_bars if self.lastweak and self.weak_bars else self.bars; bar = {1: .4, 3: .8} if self.nb is None else {1: bb[0], 3: bb[1]}
             if self.skip and len(h) <= 3: wait = t * max(1, bar.get(len(h), 0) / max(h[-1][0], .02)) ** (1 / self.skip) * .999; wait = min(wait, t * 1.12)      # never far: now and then one try hears next to nothing by bad luck
 
     def attempt(self, y, n, begun=None):
@@ -173,7 +174,7 @@ class Modem(stream.Cpm):
                 b = np.packbits(code.message(hard)).tobytes()
                 if int.from_bytes(b[-3:], "big") == crc24(b[:-3]): return b[:-3]
             if self.rule != "off":                           # the ladder, with this code's own bars
-                c = len(h); b1, b3, b5 = self.bars
+                c = len(h); b1, b3, b5 = self.weak_bars if weak and self.weak_bars else self.bars; self.lastweak = weak
                 if h[0][0] < b1 or c == 3 and h[2][0] < b3 or c == 5 and h[4][0] < b5: return None
                 if self.cheap:                               # round 3: no new high (by `gain`) in what is heard or believed within the last `look` passes, while the belief is under the ceiling
                     st = (*self.still, .85) if weak else self.plain
@@ -257,4 +258,8 @@ def nb_open(size): return nbm(size, plan=(("8hs22", .6), ("4hs22", 4.5), ("2rc3s
 def nb_four(size): return nbm(size, plan=(("8hs22", .6), ("4hs22", None)), **RULED)                  # filtered throughout: 8 phases to 0.6 s, then 4 phases for good
 def nb_r2(size): return nb_const(size)                        # as measured in round 2 (limit/nonbin/GRID.md)
 CHEAP = dict(rule="ladder", skip=4., bars=(.5, .6, .7), still=(.02, 4), plain=(.02, 6, .7), cheap=True)      # round 3: safer bars, standstill in both loops, fewer decoder rounds at the weak end
-def nb(size): return nbm(size, **CHEAP)                           # the best plan found: 8 phases throughout (the filtered openings lose at -12 dB with this code; see limit/TRIALS.md)
+def nb_cheap(size): return nbm(size, **CHEAP)
+def nb_cheap2(size): return nbm(size, **CHEAP, weak_bars=(.5, .8, .9))      # and the turbo modem's bars at passes 3 and 5 inside the weak-signal loop
+def nb(size): return nb_cheap2(size)                          # round 3: same airtime as round 2 on 16 paired signals a cell, 44-72% of its work                           # the best plan found: 8 phases throughout (the filtered openings lose at -12 dB with this code; see limit/TRIALS.md)
+def nb_p4(size): return nbm(size, **{**CHEAP, "plain": (.02, 4, .7)}, weak_bars=(.5, .8, .9))      # tuning: the plain loop's standstill over 4 passes instead of 6
+def nb_p5(size): return nbm(size, **{**CHEAP, "plain": (.02, 5, .7)}, weak_bars=(.5, .8, .9))

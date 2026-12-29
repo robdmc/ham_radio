@@ -1,0 +1,16 @@
+nonbin.modem:nb_r2 awgn -12 dB: read 16/16, airtime 7.64 s +-0.07, 134 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 8 s work/trial
+    7.68 7.68 7.68 7.68 7.32 7.68 7.68 7.68 7.68 6.97 7.68 7.68 8.07 7.68 7.32 8.07
+nonbin.modem:nb awgn -12 dB: read 16/16, airtime 7.60 s +-0.06, 135 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 6 s work/trial
+    7.68 7.68 7.68 7.68 7.32 7.68 7.68 7.68 8.07 6.97 7.32 7.68 7.68 7.68 7.32 7.68
+nonbin.modem:nb_r2 awgn -6 dB: read 16/16, airtime 3.36 s +-0.03, 304 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 6 s work/trial
+    3.52 3.35 3.35 3.35 3.52 3.19 3.35 3.35 3.35 3.35 3.35 3.70 3.19 3.35 3.19 3.35
+nonbin.modem:nb awgn -6 dB: read 16/16, airtime 3.36 s +-0.03, 304 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 5 s work/trial
+    3.52 3.35 3.35 3.35 3.52 3.19 3.35 3.35 3.35 3.35 3.35 3.70 3.19 3.35 3.19 3.35
+nonbin.modem:nb_r2 moderate -12 dB: read 16/16, airtime 9.58 s +-0.63, 107 bit/s = 46% white, 51% ergodic, 54% path; peak/avg 0.00 dB; 8 s work/trial
+    9.81 9.81 11.36 13.80 6.64 6.02 9.81 8.89 10.81 10.30 6.97 10.81 11.92 11.92 10.30 4.08
+nonbin.modem:nb_cheap moderate -12 dB: read 16/16, airtime 9.49 s +-0.63, 108 bit/s = 47% white, 51% ergodic, 55% path; peak/avg 0.00 dB; 6 s work/trial
+    8.89 9.81 11.36 13.80 6.64 6.02 9.34 8.89 10.81 10.30 6.97 10.81 11.92 11.92 10.30 4.08
+nonbin.modem:nb_cheap2 moderate -12 dB: read 16/16, airtime 9.49 s +-0.63, 108 bit/s = 47% white, 51% ergodic, 55% path; peak/avg 0.00 dB; 4 s work/trial
+    8.89 9.81 11.36 13.80 6.64 6.02 9.34 8.89 10.81 10.30 6.97 10.81 11.92 11.92 10.30 4.08
+nonbin.modem:nb_cheap2 awgn -12 dB: read 16/16, airtime 7.60 s +-0.06, 135 bit/s = 58% white, 58% ergodic, 58% path; peak/avg 0.00 dB; 4 s work/trial
+    7.68 7.68 7.68 7.68 7.32 7.68 7.68 7.68 8.07 6.97 7.32 7.68 7.68 7.68 7.32 7.68

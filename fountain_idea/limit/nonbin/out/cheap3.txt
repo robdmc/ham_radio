@@ -1,0 +1,6 @@
+nonbin.modem:nb_cheap2 awgn 0 dB: read 16/16, airtime 2.16 s +-0.01, 474 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 3 s work/trial
+    2.16 2.16 2.16 2.16 2.16 2.16 2.27 2.06 2.16 2.16 2.16 2.27 2.16 2.16 2.06 2.16
+nonbin.modem:nb_p4 awgn -6 dB: read 16/16, airtime 3.36 s +-0.03, 304 bit/s = 46% white, 46% ergodic, 46% path; peak/avg 0.00 dB; 3 s work/trial
+    3.52 3.35 3.35 3.35 3.52 3.19 3.35 3.35 3.35 3.35 3.35 3.70 3.19 3.35 3.19 3.35
+nonbin.modem:nb_p4 awgn 0 dB: read 16/16, airtime 2.16 s +-0.01, 474 bit/s = 34% white, 34% ergodic, 34% path; peak/avg 0.00 dB; 2 s work/trial
+    2.16 2.16 2.16 2.16 2.16 2.16 2.27 2.06 2.16 2.16 2.16 2.27 2.16 2.16 2.06 2.16

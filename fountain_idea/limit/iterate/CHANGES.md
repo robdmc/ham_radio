@@ -1,3 +1,25 @@
+# For the 64-valued code (round 6): nothing to change
+
+`limit/nonbin/modem.py:loop_nb` stays as it is. Its two scalings were measured against the truth and are off by more
+than 10% in places (TRIALS.md 03:30), but correcting them does not shorten airtime (TRIALS.md 03:46), so there is no
+change to copy and no message was sent to the integrator.
+
+- Into the code (the power 0.3-1.0, in tenths, that makes the checks most likely): right to under 10% for the first
+  three passes at -12 dB; 25-33% too high from pass 4 on in tries that go on failing; 11% too low at pass 1 at -6 dB.
+- Back to the search (power 0.8 in the weak-signal loop, 1.0 in the plain loop): too small at pass 1 of the weak-signal
+  loop (best 0.9-1.1), right at passes 2-3, too large from pass 4 on in tries that do not read (best 0.67 falling to 0.5;
+  in the plain loop best 0.87 falling to 0.64).
+- The path refit keeps the rule: in the weak-signal loop `P` is the marginal of `nbc.spread(post, ll, ...)`, the code
+  symbol's posterior less the unit's own likelihood, so no symbol of a pair is refitted from its own evidence.
+
+What was tried, all in `limit/iterate/nbh.py` (a line-for-line copy of `loop_nb` on a snapshot, `limit/iterate/nsnap/`,
+with the scalings as settings and a probe): per-pass schedules for the power going back (`bweak`, `bplain`), a finer
+choice of the power going in (`ingrid`), and a late multiplier on it (`insched`). Factories `v1`-`v5`; `iterate.nbh:nb`
+reproduces `nonbin.modem:nb` signal for signal. None gained one standard error on 16 paired tuning signals a cell; the
+finer choice and the late multiplier lost 0.5-1.2% at -6 and 0 dB.
+
+---
+
 # Round 5 (residual path error as a search state): nothing to merge
 
 `limit/iterate/resid.py` holds `search_r` (the search of `limit/final/stream.py` with an extra state for one common
