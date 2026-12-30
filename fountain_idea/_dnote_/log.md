@@ -3821,3 +3821,29 @@ Words settled with Rob: a chunk is all the signal so far, as phase probabilities
 - A step can now have scenes with their own stepper.
 
 refs: explain/journey/index.html:outer, explain/journey/index.html:narrowed, _dexplain_/journey-140e/log.jsonl
+
+<!-- dnote:entry 2026-12-30.59372387
+timestamp: 2026-12-30T11:29:32-05:00
+marker: decision
+parent_commit: "2931dba"
+headline: "dexplain: a step can play in scenes, one picture that develops, with its own stepper and a check of every scene"
+-->
+## 2026-12-30.59372387 · [decision] · dexplain: a step can play in scenes, one picture that develops, with its own stepper and a check of every scene · 2931dba
+
+A step of a dexplain page can now play out in scenes: one picture that develops through a process, started scene by scene from a small stepper, each scene with its own headline. It is in the skill's rules, its template (a working two-scene step) and its check, which visits every scene and looks when it has played out.
+
+Why: Rob liked how slide 25 of the journey page came out, built scene by scene to his direction, and asked for the idea to go into the skill. A note in the style rules alone was not enough: the 1.5 second limit on reveals ruled scenes out, and check saw only the first scene.
+
+Rob's choices on slide 25, now the rule:
+- the stepper looks unlike Back and Next, and its back button on scene 1 plays the scene again
+- Back shows on the first and last scenes, Next only on the last
+- things move to their new places between scenes instead of vanishing and reappearing
+- short labels in the picture instead of a caption
+
+Added by Claude, accepted by Rob for slide 25 too: the arrow keys and a clicker go through the scenes before leaving the step.
+
+Kept as it was: what is invented must be said to be invented on the step. Slide 25's narrowed probabilities do not say so; that is an exception for that page, not a precedent.
+
+The journey page keeps its own older names (stage, stages, heads); the template's are scene, scenes, playing.
+
+refs: commit 8c2506c, commit 2931dba, .claude/skills/dexplain/references/page-shape.md, .claude/skills/dexplain/references/contract.md, .claude/skills/dexplain/assets/template.html:toScene, .claude/skills/dexplain/scripts/dexplain.py:check, 2026-12-30.58544388
