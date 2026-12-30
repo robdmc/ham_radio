@@ -3886,3 +3886,28 @@ Choices made by Claude, shown to Rob and not objected to:
 - a comment on a chunk now records the name on the picture as symbol, and the symbol's number in the traced run as inRun. Older comments have the run's number under symbol
 
 refs: commit 7659e9c, explain/journey/index.html:names, explain/journey/index.html:PROBE, comment cc53187 in _dexplain_/journey-140e/log.jsonl, 2026-12-30.58544388
+
+<!-- dnote:entry 2026-12-30.60526881
+timestamp: 2026-12-30T11:48:46-05:00
+marker: decision
+parent_commit: "1d11953"
+headline: "dexplain: every page has a corner icon for full-screen presenting, Esc leaves; step numbers, Back and Next go"
+-->
+## 2026-12-30.60526881 · [decision] · dexplain: every page has a corner icon for full-screen presenting, Esc leaves; step numbers, Back and Next go · 1d11953
+
+Every dexplain page now has a faint icon in the top right corner that fills the screen for presenting, and Esc leaves. The icon shows whenever the page is not full screen.
+
+Why: Rob wanted what Google Slides has, a discreet icon into a presentation mode and Esc out of it, and then asked for the icon on every page, not only new ones.
+
+How it behaves:
+- Full screen hides the step numbers, Back, Next and the Comments button. The headline, picture, caption and the step's own controls stay and grow with the screen. The keys or a clicker turn the steps, and right-click still comments.
+- It lives in the page, not the server, so a page opened from disk or mailed has it. The journey and modulation pages were given their own copies.
+- On any other HTML page the served comment layer adds the same icon. There it only fills the screen: nothing is hidden or resized, and it is gone when the file is opened from disk.
+
+What to keep on screen was Claude's choice, shown to Rob, who called the result great.
+
+Checked in headless Chrome (2026-12-30): one icon on all 43 and 23 steps and on a plain page, none in full screen, and no step scrolls at 1366 x 768 or 1920 x 1080. A real press of Esc was not tested: the browser handles that key itself, and a simulated press does not leave full screen.
+
+A gotcha: sizes grow through --u in the :fullscreen rules, so a new control sized in pixels needs its own rule there.
+
+refs: commit 63816e4, commit 1d11953, .claude/skills/dexplain/assets/template.html:present, .claude/skills/dexplain/scripts/client.js:presenting, .claude/skills/dexplain/references/page-shape.md
