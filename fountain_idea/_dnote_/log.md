@@ -3746,3 +3746,25 @@ Only that comment's marker goes; one belonging to another comment stays. Visitin
 Tested in Chrome on a throwaway page: resolve this one, resolve another, revisit, and resolve by command line. A page already open must be reloaded once to get it.
 
 refs: .claude/skills/dexplain/scripts/client.js:refresh
+
+<!-- dnote:entry 2026-12-30.13724712
+timestamp: 2026-12-29T22:48:44-05:00
+marker: decision
+parent_commit: "0f340cf"
+headline: "Journey page tells the code on the time grid: spare bits tie columns, the two solvers take turns; compression is an appendix"
+supersedes: ["2026-12-30.11613813"]
+-->
+## 2026-12-30.13724712 · [decision] · Journey page tells the code on the time grid: spare bits tie columns, the two solvers take turns; compression is an appendix · 0f340cf
+
+The journey page's back half is now one line that stays with the receiver and tells the code on the same grid of odds by time that the reading steps use. 38 steps. Order after reading: real-run puzzle (only spare bits grow, wrong bits still fall), message first then spare bits, one real six-bit check, two sets of checks, the two taking turns, more signal, the listen-again loop, tries, text, recap. Shrinking, the block and the scramble are an appendix after the recap.
+
+Why: Rob found the back half disjointed and asked for a linear story, starting from "something makes continuing to send help, but we have no idea how". Rejected, each after he saw it: a picture of the bits heard with the wrong ones marked (no teaching value), and toy bits (lost bit, second opinion, crossword). He asked for the time grid to be the illustration.
+
+- More symbols help through the spare bits; the loop (he asked for the mechanism the first walkthrough called EM) only gets more out of signal already heard. The page says them in that order.
+- The check, turns and more-signal steps run our code's two solvers in the page, on a steady path with noise made there: the one-check step at 0 dB, the other two at -5 dB, where it reads at about 1 s. At -9 dB on steady noise it needs about 1.7 s, too long to show the turns. These are not the recorded run.
+- The one-check step's example is searched for, a clear case.
+- Alone and Chained differ only in which dots count toward a column; the page now says so.
+
+The page's recorded run, and what else is real or made, are as in the entries this follows.
+
+refs: explain/journey/index.html:STEPS, explain/journey/index.html:solve, explore/gmsk.py:Code.soft, _dexplain_/journey-140e/log.jsonl, 2026-12-30.02194203
