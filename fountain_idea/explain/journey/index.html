@@ -58,11 +58,12 @@
     <button data-ctl="syms" class="sym" id="symC"></button>
     <label data-ctl="phase">Phase <input id="phase" type="range" min="0" max="360" step="1"></label>
     <label data-ctl="snr">Signal strength <input id="snr" type="range" min="-12" max="15" step="1"> <output id="snrOut"></output></label>
-    <button data-ctl="snr" id="again">New noise</button>
+    <button data-ctl="noise" id="again">New noise</button>
     <button data-ctl="alone" id="alone">Alone</button>
     <button data-ctl="alone" id="chain">Chained</button>
     <label data-ctl="pick">Which eight <input id="pick" type="range" min="0" max="272" step="1"></label>
-    <label data-ctl="turn">Turn <input id="turn" type="range" min="0" max="4" step="1"></label>
+    <label data-ctl="turns">Turns taken <input id="turns" type="range" min="0" max="8" step="1"> <output id="turnsOut"></output></label>
+    <label data-ctl="signal">Signal heard <input id="signal" type="range" min="0.5" max="1.95" step="0.05"> <output id="signalOut"></output></label>
     <button data-ctl="other" id="other">Another symbol</button>
     <label data-ctl="pass">Round <input id="pass" type="range" min="0" max="8" step="1"> <output id="passOut"></output></label>
     <button data-ctl="pause" id="pause">Pause</button>
@@ -120,7 +121,7 @@ const between = (A, m, part) => { let s = 0, w = 0; for (let i = Math.floor(m) -
 const odds = (p, j) => { let zero = 1e-4, one = 1e-4; p.forEach((v, i) => three(GRAY[i])[j] ? one += v : zero += v); return [zero, one, Math.log(zero / one)]; };      // chances of one bit of a symbol from the chances of its phases
 const SEEN = {}; range(0, HEARD - 1, HEARD - 1).forEach(d => [0, 1, 2].forEach(j => { const at = DATA.order[3 * d + j]; SEEN[at] = (SEEN[at] || 0) + odds(LISTENS[0][SLOT[d]], j)[2] * (FLIP[d][j] ? -1 : 1); }));      // first listen: the lean of every coded bit heard, in its own place
 const SEEN_BAD = Object.entries(SEEN).filter(([i, l]) => (l < 0) !== !!ALL[i]).length;
-const CLUES = range(0, HEARD - 1, HEARD - 1).flatMap(d => [0, 1, 2].map(j => { const at = DATA.order[3 * d + j]; return { at, bad:(SEEN[at] < 0) !== !!ALL[at], t:SLOT[d] * 3 / 800 }; }));      // the same bits in the order they came
+const SPARES = DATA.looks.map(q => { const n = Math.round(q.t * 800 / 3), d = SLOT.filter(i => i < n).length; return DATA.order.slice(0, 3 * d).filter(a => a >= K).length; });      // spare bits heard by each try; the 280 message bits are all in before the first
 const PARITY_A = '#63a7d6', PARITY_B = '#143f5e', KNOWNS = PURPLE;
 
 const M = 8, NAME = ['A', 'B', 'C'], mod = (a, n) => ((a % n) + n) % n;
@@ -276,69 +277,64 @@ const STEPS = [
   { name:'512 curves', h:'So the receiver compares the whole curve.',
     c:'During one symbol the phase depends on just three end points: the last two and the next one. That makes 8 × 8 × 8 = 512 possible curves (gray). The part of the receiver we’ll call the reader scores each on how well it fits the three dots. Darker is a better fit.',
     show:{ fan:[40, 15, 600, 490], fits:[680, 40, 300, 430] }, snr:9, ctl:['snr'] },
-  { name:'Every route', h:'Each curve must start where the last one ended.',
-    c:'The dots are measurements, three per symbol. A glide lasts two symbols (shaded), so each symbol shows in six dots and shares them with its neighbors. The circles are where it could be heading, one for each box below: darker is likelier, blue was sent. Chained, clear symbols help unclear ones.',
-    alone:'The dots are measurements, three per symbol. A glide lasts two symbols (shaded), so each symbol shows in six dots and shares them with its neighbors. The circles are where it could be heading, one for each box below: darker is likelier, blue was sent. Alone, each has only its six dots.',
+  { name:'Every route', h:'The reader gives odds for every phase of every symbol.',
+    c:'Each column is the odds of where one symbol’s glide ends (circles; darker is likelier, blue was sent). The dots are measurements, three per symbol. Alone uses only the six dots under its own glide (shaded). Chained also makes the curves join end to end, so the neighbors’ dots count too.',
     show:{ rx:[95, 6, 875, 222], odds:[95, 234, 875, 276] }, tmax:10, still:true, snr:0, ctl:['snr', 'alone', 'pause'] },
   { name:'Lean', h:'What comes out is a leaning for each bit, not a bit.',
     c:'Add up the odds of the phases where a bit is 1, and where it is 0. A symbol torn between neighbors on the dial leaves only one bit in doubt. We don’t just pick the winner, because the code repairs far more when it knows which guesses are shaky.',
     show:{ soft:[40, 15, 930, 490] }, snr:0, ctl:['snr', 'other'] },
-  { name:'Enough', h:'Keep sending until enough has been heard.',
-    c:'Back to our real run. No one can say beforehand how bad the path will be, so we don’t choose a length. The receiver keeps trying, with a little more signal each time. When a check on the result passes it can say “done”, and we stop. We’ll see what the extra signal adds in {Why a code}.',
+  { name:'Enough', part:'Repairing', h:'With more signal, the wrong bits get fewer, then none.',
+    c:'Our real run. All 280 message bits had arrived by half a second, and about 40 came out wrong. After that the sender sent only spare bits, and the receiver tried again every 0.05 s. At one second none were wrong, and a checksum inside the message passed. Next: how spare bits mend the message.',
     show:{ enough:FULL }, ctl:[] },
-
-  { name:'Why a code', part:'The code', h:'More signal brings more clues about the same message.',
-    c:'One square for each bit our reader heard in that second. Many lean the wrong way (orange), and the receiver can’t be sure which. The later signal doesn’t send the message again. It brings spare bits, which are checks on it. Making them, and using them to fix the orange ones, is the code’s job.',
-    show:{ clues:FULL }, ctl:[] },
-  { name:'Shrink', h:'First, the text shrinks to about a third.',
-    c:'The message starts as text, and shorter text needs less airtime. The compressor guesses each next letter; a good guess costs almost nothing, a surprise costs more. Bars are the cost of each letter; the dashed line is plain text.',
-    show:{ letters:FULL }, ctl:[] },
-  { name:'Block', h:'The bytes become one block of 280 bits.',
-    c:'The 31 bytes are padded to 32, because the receiver has to work out the size by itself, and every size it must consider is more work. So there are only 16. Three check bytes are added, so that it can tell a right answer from a nearly right one.',
-    show:{ block:FULL }, ctl:[] },
-  { name:'One check', h:'One spare bit can bring back a lost one.',
-    c:'The spare bit is set so that the number of 1s is even. Lose any one bit and you can work it out from the rest. That is the whole idea of error correction. Its limit: lose two bits in the same row and one check can’t help. (Made-up bits.)',
-    show:{ onecheck:FULL }, ctl:[] },
-  { name:'Crossword', h:'A turbo code is a crossword with two solvers.',
-    c:'Each bit is now in two checks: one across, one down. Across fills in what it can and gets stuck; its answers let Down carry on, and Down’s let Across. Neither could finish alone. 3G and 4G phones use turbo codes. (Made-up bits again.)',
-    show:{ cross:FULL }, ctl:['turn', 'pause'] },
-  { name:'Two orders', h:'Ours has two orders in place of rows and columns.',
-    c:'Each solver has a running check along the whole message: Across in the original order, Down in a shuffled one. If both used the same order, a stretch that beats one would beat the other. Bits within 5 places here are at least 7 apart there.',
-    show:{ twice:FULL }, ctl:['pick', 'pause'] },
   { name:'What goes first', h:'The message goes first, then spare bits as needed.',
-    c:'On a good path the message and a few spare bits are enough, so they go first. A worse path needs more, so more follow. Each part goes out in shuffled order, so that a short fade (orange) hurts bits all over the message, not one run of them.',
+    c:'Each column of the grid is one symbol, which is three bits. The columns of the first half second carry the 280 message bits. The columns after that carry spare bits, for as long as they are needed. Each part goes out in shuffled order, so that a short fade (orange) hurts bits all over the message, not one run of them.',
     show:{ order:FULL }, ctl:['pause'] },
-  { name:'Scramble', h:'A random pattern stops empty padding from fooling us.',
-    c:'Padding is zeros, and all zeros is a proper message at every size. So wrong sizes looked right, and the receiver settled on them. Flipping bits (⊕) by a random pattern, a different one for each size, leaves nothing that fits a wrong size.',
-    show:{ sizes:FULL }, ctl:[] },
-  { name:'Two decoders', h:'The two solvers trade leanings, not answers.',
-    c:'This is {Crossword} on our real message. Nothing is simply lost; every bit leans, some the wrong way (orange). Each solver nudges the leanings to fit its own checks and passes them on. After three rounds, 32 bits are still wrong. They need better leanings.',
-    show:{ beliefs:FULL }, passes:3, ctl:['pass', 'pause'] },
-
-  { name:'One pass', part:'Together', h:'One pass: fit the path, read, decode, check.',
-    c:'Here the two jobs meet: the code helps to listen. A pass is one trip round this loop, on the same stretch of signal. Bits the code is sure of act like extra known symbols, so the path fit gets all of them. The reader gets only what is new to it, so it can’t count its own evidence twice.',
+  { name:'One check', h:'A spare bit ties bits in different columns together.',
+    c:'The sender sets the spare bits so that every group like this, three message bits and three spare bits, holds an even number of 1s. So five sure bits settle the sixth. Here that mends a column the reader had torn between two phases. (A clear case from our message, at 0 dB, with noise made here.)',
+    show:{ check:FULL }, ctl:['noise'] },
+  { name:'Two orders', h:'Every message bit is in many checks, in two sets.',
+    c:'Checks like that overlap all along the message, and there are two sets of them. Across takes the message bits in their own order, Down in a shuffled one, so a bit has different neighbors in each. If both used the same order, a stretch that beats one would beat the other.',
+    show:{ twice:FULL }, ctl:['pick', 'pause'] },
+  { name:'Two decoders', h:'The two sets take turns, and the grid sharpens.',
+    c:'One second of signal at −5 dB. Across works out an opinion on every bit from all its checks and hands it to Down. Down does the same and hands it back. Each turn starts from better leanings, so it mends more, and the columns settle on what was sent. (Our real code, run here on made noise.)',
+    show:{ refine:[40, 20, 930, 480] }, refine:'turns', ctl:['turns', 'noise', 'pause'] },
+  { name:'More signal', h:'More spare bits sharpen the same columns further.',
+    c:'These 24 columns went by in the first 0.17 s and are never sent again. Later columns only add spare bits, and each one makes more checks on these bits usable. Drag the signal: with too few the code is stuck, and past a point the whole message falls into place.',
+    show:{ refine:[40, 20, 930, 480] }, refine:'signal', ctl:['signal', 'noise', 'pause'] },
+  { name:'One pass', h:'One pass: fit the path, read, decode, check.',
+    c:'On a real path the code can also help the receiver listen. Bits the decoder now believes act like extra known symbols, so the path is fitted from all of them, not just 50. The reader then reads again with a head start, but gets only what is new to it, so it can’t count its own evidence twice.',
     show:{ cycle:[30, 20, 940, 480] }, ctl:['pause'] },
   { name:'Listen again', h:'Each pass tightens the path and the odds together.',
     c:'Our real run: the same second of signal, read three times. A better path gives better odds, and better odds a better path. The reader’s gain is small, 113, then 126, then 129 of 217 symbols right, but it tips the code: 32 wrong bits fall to none.',
     show:{ loop:[40, 70, 190, 370], path:[285, 18, 695, 172], heat:[285, 266, 695, 140], wrong:[285, 428, 695, 85] }, path:'pass', passes:9, ctl:['pass', 'pause'] },
   { name:'Tries', h:'Passes repeat. Tries wait for more signal.',
-    c:'When passes stop helping, the receiver gives up on that try, waits for about 5% more signal and starts over. The sender keeps sending, so a weaker signal just takes longer. (Another message, 128 bytes, on another measured path, with made noise.)',
+    c:'When passes stop helping, the receiver gives up on that try, waits for about 5% more signal, which brings more spare bits, and starts over. So a weaker signal just takes longer. (Another message, 128 bytes, on another measured path, with made noise.)',
     show:{ tries:[40, 20, 930, 480] }, ctl:[] },
   { name:'Text again', h:'The check passes, and the bytes unfold into the text.',
-    c:'The pattern is taken off, and the receiver makes the same guesses about letters as the sender did, so the text comes out the same. It can then send “done”, a one-second signal made from its callsign and this message. (Not part of this run.)',
+    c:'The pattern is taken off, and the receiver makes the same guesses about letters as the sender did, so the text comes out the same. It can then send “done”, a one-second signal made from its callsign and this message. (Not part of this run. The appendix covers the pattern and the guessing.)',
     show:{ block:FULL }, back:true, ctl:[] },
-  { name:'All of it', h:'The whole trip', c:'Press any box to go back to that idea.', show:{ recap:[0, 0, W, H] }, recap:true, ctl:[] },
+  { name:'All of it', h:'The whole trip', c:'Press any box to go back to that idea. An appendix follows, on how the text becomes the 280 message bits.', show:{ recap:[0, 0, W, H] }, recap:true, ctl:[] },
+
+  { name:'Shrink', part:'Appendix', h:'Appendix: the text shrinks to about a third.',
+    c:'Where the message bits come from. Shorter text needs less airtime. The compressor guesses each next letter; a good guess costs almost nothing, a surprise costs more. Bars are the cost of each letter; the dashed line is plain text.',
+    show:{ letters:FULL }, ctl:[] },
+  { name:'Block', h:'The bytes become one block of 280 bits.',
+    c:'The 31 bytes are padded to 32, because the receiver has to work out the size by itself, and every size it must consider is more work. So there are only 16. Three check bytes are added, so that it can tell a right answer from a nearly right one.',
+    show:{ block:FULL }, ctl:[] },
+  { name:'Scramble', h:'A random pattern stops empty padding from fooling us.',
+    c:'Padding is zeros, and all zeros is a proper message at every size. So wrong sizes looked right, and the receiver settled on them. Flipping bits (⊕) by a random pattern, a different one for each size, leaves nothing that fits a wrong size.',
+    show:{ sizes:FULL }, ctl:[] },
 ];
 const RECAP = [['Three bits', 'Pick a phase', 'Three bits name one of eight end points.'], ['One glide', 'Glide', 'Each is reached by one smooth glide, two symbols long.'], ['Adding up', 'Sum', 'Overlapping glides add up to one phase line, so we stay narrow.'],
-  ['Path', 'Path', 'Known symbols show how the path twists the signal.'], ['512 curves', 'Curves', '512 possible curves are compared with what arrived, then chained.'], ['Enough', 'Keep sending', 'Every bit heard adds something. Stop when the check passes.'],
-  ['Crossword', 'Two solvers', 'Across and Down each fix what the other can’t.'], ['Two orders', 'Shuffle', 'Different orders keep them from getting stuck together.'], ['Listen again', 'Go round', 'What the code learns helps the receiver to listen again.']];
+  ['Path', 'Path', 'Known symbols show how the path twists the signal.'], ['512 curves', 'Curves', '512 possible curves are compared with what arrived, then chained.'], ['Enough', 'Keep sending', 'More signal brings more spare bits. Stop when the check passes.'],
+  ['One check', 'Checks', 'A spare bit ties bits in different columns of the grid together.'], ['Two decoders', 'Take turns', 'Two sets of checks take turns, and the grid sharpens.'], ['Listen again', 'Go round', 'What the code learns helps the receiver to listen again.']];
 
 /* ---------- state ---------- */
 // Everything that decides what is on screen is in S. A slider plays by itself while S.auto[its name] is true; taking hold of it sets that false.
-const S = { step:STEPS[0].name, since:0, t:0, paused:false, panels:{}, auto:{}, pick:60, pass:0, turn:0, symbol:0,
+const S = { step:STEPS[0].name, since:0, t:0, paused:false, panels:{}, auto:{}, pick:60, pass:0, turns:0, signal:0.5, symbol:0,
   tau:0, tmaxNow:4, held:false, v:[6, 0, 7], moves:movesOf([6, 0, 7]), hand:60, touched:false, lo:-30, hi:230, snr:9, snrSet:false, seed:4, chained:true };      // tau: the playhead, in symbols; v: the symbols A, B and C; moves: theirs, easing when they change
 const at = () => STEPS.findIndex(s => s.name === S.step), step = () => STEPS[at()];
-const PLAY = { turn:() => Math.min(4, Math.floor(S.since % 11 / 1.6)), pick:() => Math.floor(40 + S.since * 14) % 272, pass:() => step().passes === 3 ? Math.min(2, Math.floor(S.since % 5)) : Math.max(0, trip().rounds) };
+const PLAY = { turns:() => Math.min(TURNS, Math.floor(S.since % 13 / 1.1)), signal:() => SIGNALS[Math.min(SIGNALS.length - 1, Math.floor(S.since % 20 / 0.5))], pick:() => Math.floor(40 + S.since * 14) % 272, pass:() => step().passes === 3 ? Math.min(2, Math.floor(S.since % 5)) : Math.max(0, trip().rounds) };
 function trip() {                   // three passes over the same signal: which pass, what it is doing (0 fit, 1 read, 2 decode, -1 finished), and the last round of decoding done
   if (S.auto.pass === false) return { l:Math.floor(S.pass / 3), lit:-1, rounds:S.pass, read:Math.floor(S.pass / 3) };
   const t = S.since % 14.5, l = Math.min(2, Math.floor(t / 3.6)), u = t - 3.6 * l, lit = t > 10.8 ? -1 : u < 0.9 ? 0 : u < 1.8 ? 1 : 2; return { l, lit, rounds:lit < 0 ? 8 : 3 * l + (lit < 2 ? -1 : Math.min(2, Math.floor((u - 1.8) / 0.6))), read:lit === 0 ? l - 1 : l };
@@ -414,8 +410,57 @@ const MAGMA = [[0,0,4],[10,8,34],[29,17,71],[54,16,107],[81,18,124],[106,28,129]
 const TOP = 1.85, magma = s => { const f = clamp(s / TOP, 0, 1) * 16, i = Math.min(15, Math.floor(f)); return `rgb(${MAGMA[i].map((v, j) => Math.round(mix(v, MAGMA[i + 1][j], f - i)))})`; };      // the color of a score
 let mapPic = null;
 function finderPicture() { if (mapPic) return mapPic; const c = document.createElement('canvas'), R = DATA.map.length, C = DATA.map[0].length; c.width = C; c.height = R; const q = c.getContext('2d'); DATA.map.forEach((row, i) => { for (let j = 0; j < C; j++) { q.fillStyle = magma((row.charCodeAt(j) - 48) / 25); q.fillRect(j, R - 1 - i, 1, 1); } }); return mapPic = c; }
-const CROSS = [[1, 0, 1, 1], [0, 1, 1, 0], [1, 1, 0, 1], [0, 0, 1, 0]], SOLVED = [[1, 0, 0, 0], [2, 0, 3, 0], [0, 0, 4, 4], [0, 2, 0, 3]];      // made up: the turn on which each lost bit is found; 0: not lost
 
+/* ---------- our code's two solvers, as explore/gmsk.py: _trellis, siso, Code.soft ---------- */
+const TRELLIS = range(0, 7, 7).map(s => [0, 1].map(u => { const r0 = s >> 2 & 1, r1 = s >> 1 & 1, r2 = s & 1, f = u ^ r1 ^ r2; return { t:f << 2 | r0 << 1 | r1, p:f ^ r0 ^ r2, q:f ^ r0 ^ r1 ^ r2 }; }));
+// Leanings are log odds of a 0. One solver: leanings of the message bits and of its two spare streams in, improved ones out, everything included. Ends in any state.
+function solver(lu, lp, lq) {
+  const n = lu.length, like = (l, b) => 1 / (1 + Math.exp(b ? l : -l)), A = [Float64Array.of(1, 0, 0, 0, 0, 0, 0, 0)], out = { u:new Float64Array(n), p:new Float64Array(n), q:new Float64Array(n) };
+  const g = (i, s, u) => { const e = TRELLIS[s][u]; return like(lu[i], u) * like(lp[i], e.p) * like(lq[i], e.q); };
+  for (let i = 0; i < n; i++) { const a = new Float64Array(8); let sum = 0; for (let s = 0; s < 8; s++) if (A[i][s]) for (const u of [0, 1]) { const v = A[i][s] * g(i, s, u); a[TRELLIS[s][u].t] += v; sum += v; } A.push(a.map(v => v / sum)); }
+  let B = new Float64Array(8).fill(1);
+  for (let i = n - 1; i >= 0; i--) {
+    const C = new Float64Array(8), m = [[1e-30, 1e-30], [1e-30, 1e-30], [1e-30, 1e-30]]; let sum = 0;
+    for (let s = 0; s < 8; s++) for (const u of [0, 1]) { const e = TRELLIS[s][u], w = g(i, s, u) * B[e.t]; C[s] += w; sum += w; const v = A[i][s] * w; m[0][u] += v; m[1][e.p] += v; m[2][e.q] += v; }
+    B = C.map(v => v / sum); out.u[i] = Math.log(m[0][0] / m[0][1]); out.p[i] = Math.log(m[1][0] / m[1][1]); out.q[i] = Math.log(m[2][0] / m[2][1]);
+  }
+  return out;
+}
+// L: leanings of the 5 x 280 coded bits, by place, 0 where nothing was heard. Returns what is believed of all of them after each turn: Across, Down, Across...
+function solve(L, turns) {
+  const u = L.slice(0, K), part = i => L.slice(i * K, (i + 1) * K), seen = [], e2 = new Float64Array(K), e1 = new Float64Array(K); let a = null, b = null;
+  for (let turn = 0; turn < turns; turn++) {
+    if (turn % 2 === 0) { a = solver(u.map((v, i) => v + e2[i]), part(1), part(2)); for (let i = 0; i < K; i++) e1[i] = a.u[i] - u[i] - e2[i]; seen.push([...a.u, ...a.p, ...a.q, ...(b ? [...b.p, ...b.q] : [...part(3), ...part(4)])]); }
+    else { b = solver(DATA.perm.map(i => u[i] + e1[i]), part(3), part(4)); const t = new Float64Array(K); DATA.perm.forEach((j, i) => t[j] = b.u[i]); for (let i = 0; i < K; i++) e2[i] = t[i] - u[i] - e1[i]; seen.push([...t, ...a.p, ...a.q, ...b.p, ...b.q]); }
+  }
+  return seen;
+}
+
+// The whole two seconds of our message, read by the page's own reader and repaired by the two solvers: our symbols and our code, noise made here, a steady path.
+const CODE_SNR = -5, CHECK_SNR = 0, TURNS = 8, SIGNALS = range(0.5, 1.95, 29), PLACE_AT = [], DOF = []; DATA.order.forEach((place, i) => PLACE_AT[place] = i); SLOT.forEach((s, d) => DOF[s] = d);      // PLACE_AT: when a coded bit goes out, as 3 x its data symbol + its bit. DOF: which data symbol a symbol is
+const bitOf = (d, j, v) => three(GRAY[v])[j] ^ FLIP[d][j], like = (l, b) => 1 / (1 + Math.exp(b ? l : -l));      // coded bit j of data symbol d if phase v was sent; the chance of bit b under leaning l
+let RUNS = {}, checkCase = null;
+function heardAt(snr) {              // every symbol's odds, from the chained reader
+  const key = snr + ' ' + S.seed; if (RUNS[key]) return RUNS[key];
+  const r = randoms(S.seed - 2 + (snr === CHECK_SNR ? 50 : 0)), nv = noisePower(snr), y = samples(V, Array.from({ length:2 * PER * V.length }, r.n), nv);
+  RUNS = { [key]:{ chain:reader(y, nv, 0, V.length), solved:{} }, ...(Object.keys(RUNS).length < 6 && RUNS) }; return RUNS[key];
+}
+function solvedAt(snr, n) {          // with the first n symbols heard: the coded bits' leanings as read, then what the code believes after each turn
+  const run = heardAt(snr); if (run.solved[n]) return run.solved[n];
+  const L = new Float64Array(5 * K); let spare = 0; SLOT.forEach((s, d) => { if (s < n) [0, 1, 2].forEach(j => { const at = DATA.order[3 * d + j]; spare += at >= K; L[at] += odds(run.chain[s], j)[2] * (FLIP[d][j] ? -1 : 1); }); });
+  const seen = [L, ...solve(L, TURNS)]; return run.solved[n] = { seen, spare, wrong:seen.map(f => { let w = 0; for (let i = 0; i < K; i++) w += (f[i] < 0) !== !!U[i]; return w; }) };
+}
+// Across's first spare stream obeys p[i] + p[i-2] + p[i-3] = u[i] + u[i-1] + u[i-3], counting 1s as even or odd: checks of six bits. This finds one whose other five bits are sure and which mends a message bit the reader had wrong.
+function clearCase() {
+  if (checkCase && checkCase.seed === S.seed) return checkCase;
+  const chain = heardAt(CHECK_SNR).chain, member = place => { const at = PLACE_AT[place], d = Math.floor(at / 3), j = at % 3, s = SLOT[d], c = chain[s], one = range(0, 7, 7).map(v => bitOf(d, j, v)); return { place, s, c, one, p1:c.reduce((a, q, v) => a + q * one[v], 0), sent:ALL[place] }; };
+  let top = null;
+  for (let i = 3; i < K; i++) { const all = [i, i - 1, i - 3, K + i, K + i - 2, K + i - 3].map(member);
+    for (let m = 0; m < 3; m++) { const me = all[m], others = all.filter((_, q) => q !== m), say1 = (1 - others.reduce((s, o) => s * (1 - 2 * o.p1), 1)) / 2, after = me.c.map((q, v) => q * (me.one[v] ? say1 : 1 - say1)), sum = after.reduce((a, b) => a + b, 0), fixed = after.map(q => q / sum);
+      const score = (best(me.c) !== V[me.s] ? fixed[V[me.s]] : -1) - 2 * Math.max(...others.map(o => Math.abs(o.p1 - o.sent))) - 0.5 * Math.abs(me.c[V[me.s]] - 0.4);      // the reader had it wrong, the five are sure, and the check puts it right
+      if (!top || score > top.score) top = { score, all, m, say1, fixed, seed:S.seed }; } }
+  return checkCase = top;
+}
 const WIDE = 11.4, turnOf = () => Math.floor(S.since / 1.8) % SHOWN;      // symbols across the picture of odds, and the one being looked at
 const DRAW = {
   chain(x, y, w, h) {
@@ -442,24 +487,47 @@ const DRAW = {
     const ry = by + bh + 62; line([[x + 820, by + bh + 6], [x + 820, ry], [x + 100, ry]], SOFT, 2.5); arrow(x + 100, ry, x + 100, by + bh + 8, SOFT, 2.5); text('“not yet”: keep the bits coming.   “done”: stop.', x + 460, ry + 26, 19, INK, 'center', 700);
   },
   enough(x, y, w, h) {
-    const base = y + 330, each = (w - 60) / DATA.looks.length, X = i => x + 60 + i * each, full = 250;
-    text('how much the receiver has heard, of what the message needs (its own estimate)', x + 60, y + 4, 17, COL[2], 'left', 700); line([[x + 60, base], [x + w, base]], SOFT, 1.5); line([[x + 60, base - full], [x + w, base - full]], SOFT, 1.5, [5, 5]); text('all', x + 50, base - full, 16, SOFT, 'right'); text('half', x + 50, base - full / 2, 16, SOFT, 'right');
-    DATA.looks.forEach((q, i) => faded(smooth((S.since - i * 0.09) / 0.3), () => { const v = q.fits[32][1], ok = DATA.tries[i].ok, c = X(i) + each / 2; box(X(i) + 8, base - full * v, each - 16, full * v, ok ? COL[2] : '#a9cfc2', null, 0, 3); text(Math.round(100 * v) + '%', c, base - full * v + 18, 17, ok ? '#fff' : INK, 'center', 700); text(q.t.toFixed(2) + ' s', c, base + 20, 16, SOFT, 'center'); text(ok ? '✓' : '✗', c, base + 58, 30, ok ? COL[2] : COL[1], 'center', 700); text(ok ? 'none' : String(DATA.tries[i].wrong), c, base + 92, 17, ok ? COL[2] : COL[1], 'center', 700); }));
-    text('check', x + 52, base + 58, 16, SOFT, 'right'); text('wrong', x + 52, base + 86, 15, SOFT, 'right'); text('bits', x + 52, base + 102, 15, SOFT, 'right');
+    const base = y + 292, each = (w - 60) / DATA.looks.length, X = i => x + 60 + i * each, full = 206;
+    text('how much the receiver has heard, of what the message needs (its own estimate)', x + 60, y + 4, 17, COL[2], 'left', 700); text('Every try has all 280 message bits. Only the spare bits grow.', x + 60, y + 28, 16, SOFT);
+    line([[x + 60, base], [x + w, base]], SOFT, 1.5); line([[x + 60, base - full], [x + w, base - full]], SOFT, 1.5, [5, 5]); text('all', x + 50, base - full, 16, SOFT, 'right'); text('half', x + 50, base - full / 2, 16, SOFT, 'right');
+    DATA.looks.forEach((q, i) => faded(smooth((S.since - i * 0.09) / 0.3), () => { const v = q.fits[32][1], ok = DATA.tries[i].ok, c = X(i) + each / 2; box(X(i) + 8, base - full * v, each - 16, full * v, ok ? COL[2] : '#a9cfc2', null, 0, 3); text(Math.round(100 * v) + '%', c, base - full * v + 18, 17, ok ? '#fff' : INK, 'center', 700); text(q.t.toFixed(2) + ' s', c, base + 18, 16, SOFT, 'center'); text(String(SPARES[i]), c, base + 50, 19, INK, 'center', 700); text(ok ? '✓' : '✗', c, base + 86, 30, ok ? COL[2] : COL[1], 'center', 700); text(ok ? 'none' : String(DATA.tries[i].wrong), c, base + 122, 19, ok ? COL[2] : COL[1], 'center', 700); }));
+    text('spare bits', x + 52, base + 43, 15, SOFT, 'right'); text('heard', x + 52, base + 59, 15, SOFT, 'right'); text('checksum', x + 52, base + 86, 15, SOFT, 'right'); text('wrong bits,', x + 52, base + 115, 15, SOFT, 'right'); text('of 280', x + 52, base + 131, 15, SOFT, 'right');
   },
-  onecheck(x, y, w, h) {
-    const v = [1, 0, 1, 1], chk = 1, c = 92, L = x + 190, rows = [y + 40, y + 190, y + 340], show = i => smooth((S.since - 0.4 * i) / 0.4), big = (b, px, py, color, lost) => { box(px, py, c - 12, c - 12, lost ? '#fff' : b ? color : '#fff', lost ? COL[1] : color, lost ? 3 : 2, 8); text(lost ? '?' : String(b), px + (c - 12) / 2, py + (c - 12) / 2 + 2, 42, lost ? COL[1] : b ? '#fff' : color, 'center', 700); };
-    ['sent', 'arrives', 'worked out'].forEach((t, r) => faded(show(r), () => { const py = rows[r]; text(t, L - 24, py + 40, 21, SOFT, 'right'); v.forEach((b, i) => big(b, L + i * c, py, r === 2 && i === 2 ? COL[2] : INK, r === 1 && i === 2)); big(chk, L + 4 * c + 30, py, COL[0]); text(['four 1s: even', 'three 1s, and one lost', 'so the lost one was a 1'][r], L + 5 * c + 50, py + 40, 20, r === 2 ? COL[2] : INK, 'left', 700); }));
-    text('message', L + 2 * c - 6, y + 14, 18, INK, 'center', 700); text('spare', L + 4 * c + 70, y + 14, 18, COL[0], 'center', 700);
+  check(x, y, w, h) {
+    const q = clearCase(), me = q.all[q.m], others = q.all.filter((_, i) => i !== q.m).sort((a, b) => a.s - b.s), cw = 62, rh = 28, top = y + 64, gap = 124, need = q.say1 > 0.5 ? 1 : 0, ones = others.filter(o => o.p1 > 0.5).length, pct = p => Math.round(100 * Math.max(p, 1 - p)), sec = o => (o.s * 3 / 800).toFixed(2) + ' s';
+    const card = (o, px, col, title, color, on) => faded(on, () => {      // one column of the grid, and beside each phase the value this bit would have
+      text(title[0], px + 47, y + 26, 16, color, 'center', 700); text(title[1], px + 47, y + 45, 15, SOFT, 'center');
+      for (let v = 0; v < M; v++) { const Y = top + (M - 1 - v) * rh; text(String(o.one[v]), px + 6, Y + rh / 2, 16, o.one[v] ? INK : FAINT, 'center', o.one[v] ? 700 : 400); box(px + 16, Y + 1.5, cw, rh - 3, tint(col[v]), null, 0, 3); if (col[v] >= 0.095) text(Math.round(col[v] * 100) + '%', px + 16 + cw / 2, Y + rh / 2, 15, col[v] > 0.45 ? '#fff' : INK, 'center'); }
+      box(px + 15, top + (M - 1 - V[o.s]) * rh + 0.5, cw + 2, rh - 1, null, COL[0], 3, 4); });
+    const under = (px, p1, color, doubt, on) => faded(on, () => { text(`a ${p1 > 0.5 ? 1 : 0}${doubt ? '?' : ''}`, px + 47, top + M * rh + 20, 20, color, 'center', 700); text(`${pct(p1)}% sure`, px + 47, top + M * rh + 42, 15, color === INK ? SOFT : color, 'center'); });
+    const show = i => smooth((S.since - 0.14 * i) / 0.3), tx = x + 5 * gap + 30, ax = tx + gap + 36, mid = top + M * rh / 2;
+    text('Five bits of one check, each in its own column of the grid', x, y + 2, 17, INK, 'left', 700); faded(show(6), () => text('the sixth, as read', tx + 47, y + 2, 17, COL[1], 'center', 700)); faded(show(9), () => text('with the check', ax + 47, y + 2, 17, COL[2], 'center', 700));
+    others.forEach((o, i) => { card(o, x + i * gap, o.c, [o.place < K ? 'message bit' : 'spare bit', sec(o)], o.place < K ? INK : COL[0], show(i)); under(x + i * gap, o.p1, INK, false, show(i)); });
+    card(me, tx, me.c, ['message bit', sec(me)], INK, show(6)); under(tx, me.p1, COL[1], true, show(6));
+    faded(show(9), () => arrow(tx + 16 + cw + 12, mid, ax + 2, mid, SOFT, 3, 13)); card(me, ax, q.fixed, ['message bit', sec(me)], INK, show(9)); under(ax, q.fixed.reduce((a, p, v) => a + p * me.one[v], 0), COL[2], false, show(9));
+    faded(show(7), () => { text(`The five hold ${ones} one${ones === 1 ? '' : 's'}. For the count to come out even, the sixth must be a ${need}.`, x, y + h - 60, 20, INK, 'left', 700); text(`The check is ${pct(q.say1)}% sure of that: as sure as its five bits allow.`, x, y + h - 34, 17, SOFT); });
+    text('Small digits: what this bit would be for each of the eight phases. Blue: what was sent.', x, y + h - 8, 15, SOFT);
   },
-  cross(x, y, w, h) {
-    const k = val('turn'), c = 68, L = x + 130, T = y + 48, put = (b, px, py, color, lost, back) => { box(px, py, c - 8, c - 8, lost ? '#fff' : back ? '#e3f1ec' : '#fff', lost ? COL[1] : color, lost ? 2.5 : 1.5, 7); text(lost ? '?' : String(b), px + (c - 8) / 2, py + (c - 8) / 2 + 2, 31, lost ? COL[1] : color, 'center', 700); };
-    CROSS.forEach((row, r) => row.forEach((b, q) => { const s = SOLVED[r][q]; put(b, L + q * c, T + r * c, s && s <= k ? COL[2] : INK, s > k, s && s <= k); }));
-    CROSS.forEach((row, r) => put(row.reduce((a, b) => a ^ b), L + 4 * c + 18, T + r * c, COL[0])); [0, 1, 2, 3].forEach(q => put(CROSS.reduce((a, row) => a ^ row[q], 0), L + q * c, T + 4 * c + 18, COL[0]));
-    const across = k % 2 === 1, down = k > 0 && !across; text('Across checks', L + 4 * c + 48, T - 22, 17, COL[0], 'center', across ? 700 : 400); text('Down checks', L - 14, T + 4 * c + 48, 17, COL[0], 'right', down ? 700 : 400);
-    if (across) [0, 1, 2, 3].forEach(r => arrow(L - 40, T + r * c + 30, L - 8, T + r * c + 30, COL[2], 3)); if (down) [0, 1, 2, 3].forEach(q => arrow(L + q * c + 30, T - 38, L + q * c + 30, T - 6, COL[2], 3));
-    const lost = SOLVED.flat().filter(s => s > k).length, P = x + 570; text(['Seven bits are lost.', 'Across fills in one.', 'Down can now fill two.', 'Across gets two more.', 'Down gets the last two.'][k], P, y + 120, 27, k ? COL[2] : COL[1], 'left', 700); text(lost ? `${lost} still missing` : 'nothing missing', P, y + 160, 21, lost ? COL[1] : COL[2]);
-    ['A line can be solved only when', 'exactly one bit in it is missing:', 'the 1s must come out even.'].forEach((s, i) => text(s, P, y + 230 + i * 28, 19, SOFT));
+  refine(x, y, w, h) {               // 24 columns of the grid as the reader gives them, and after the code
+    const mode = step().refine || S.lastRefine, t = mode === 'signal' ? val('signal') : 1, n = Math.round(t * 800 / 3), turn = mode === 'signal' ? TURNS : val('turns'), run = heardAt(CODE_SNR), sol = solvedAt(CODE_SNR, n), f = sol.seen[turn];
+    const first = 20, cols = 24, cw = 28, ch = 22, tops = [y + 28, y + 270], gx = x + 40, side = gx + cols * cw + 34;
+    const after = s => { const d = DOF[s], p = range(0, 7, 7).map(v => [0, 1, 2].reduce((a, j) => a * like(f[DATA.order[3 * d + j]], bitOf(d, j, v)), 1)), sum = p.reduce((a, b) => a + b, 0); return p.map(v => v / sum); };
+    const grid = (top, get) => { let right = 0;
+      for (let k = 0; k < cols; k++) { const s = first + k, p = get(s), ok = best(p) === V[s]; right += ok;
+        for (let v = 0; v < M; v++) box(gx + k * cw + 2, top + (M - 1 - v) * ch + 1.5, cw - 4, ch - 3, tint(p[v]), null, 0, 3);
+        box(gx + k * cw + 1, top + (M - 1 - V[s]) * ch + 0.5, cw - 2, ch - 1, null, COL[0], 2.5, 4); text(ok ? '✓' : '✗', gx + (k + 0.5) * cw, top + M * ch + 13, 17, ok ? COL[2] : COL[1], 'center', 700); }
+      for (let v = 0; v < M; v++) text(bits(v), gx - 7, top + (M - v - 0.5) * ch, 15, SOFT, 'right'); return right; };
+    const a = grid(tops[0], s => run.chain[s]), b = grid(tops[1], turn ? after : s => run.chain[s]), count = (v, top) => text(`${v} of 24 right`, gx + cols * cw, top - 15, 16, v === cols ? COL[2] : SOFT, 'right', v === cols ? 700 : 400);
+    text('As the reader gives them: 24 columns of the message', gx, tops[0] - 15, 18, INK, 'left', 700); count(a, tops[0]); count(b, tops[1]);
+    text(mode === 'signal' ? `The same columns after the code, with ${t.toFixed(2)} s of signal` : turn ? `The same columns after ${turn} turn${turn > 1 ? 's' : ''}: ${turn % 2 ? 'Across' : 'Down'} went last` : 'The same columns, before the code takes a turn', gx, tops[1] - 15, 18, INK, 'left', 700);
+    if (mode !== 'signal') { text('wrong message bits', side, y + 14, 17, COL[1], 'left', 700); text('of 280, after each turn', side, y + 34, 15, SOFT);
+      sol.wrong.forEach((v, i) => { const Y = y + 64 + i * 27, on = i === turn; if (on) box(side - 8, Y - 13, 180, 26, '#fbeee4', COL[1], 2, 5); text(i ? `${i}  ${i % 2 ? 'Across' : 'Down'}` : 'as read', side, Y, 16, i <= turn ? INK : FAINT, 'left', on ? 700 : 400); text(v ? String(v) : 'none', side + 164, Y, 17, i <= turn ? v ? COL[1] : COL[2] : FAINT, 'right', 700); }); return; }
+    const all = SIGNALS.map(q => solvedAt(CODE_SNR, Math.round(q * 800 / 3)).wrong[TURNS]), now = sol.wrong[TURNS], top = y + 268, tall = 150, bw = 180 / SIGNALS.length, peak = Math.max(...all, 1);
+    text('signal heard', side, y + 14, 15, SOFT); text(t.toFixed(2) + ' s', side, y + 40, 26, INK, 'left', 700); text('spare bits heard', side, y + 76, 15, SOFT); text(String(sol.spare), side, y + 102, 26, INK, 'left', 700);
+    text('wrong message bits, of 280', side, y + 140, 15, SOFT); text(`as read: ${sol.wrong[0]}`, side, y + 164, 18, COL[1], 'left', 700); text(`after the code: ${now || 'none'}`, side, y + 190, 18, now ? COL[1] : COL[2], 'left', 700);
+    text('wrong bits after the code,', side, top - 32, 15, SOFT); text('as the signal grows', side, top - 14, 15, SOFT);
+    all.forEach((v, i) => { const tallness = Math.max(3, tall * v / peak); box(side + i * bw, top + tall - tallness, bw - 1.2, tallness, Math.abs(SIGNALS[i] - t) < 0.01 ? v ? COL[1] : COL[2] : v ? '#e9c3a8' : '#a9cfc2', null, 0, 1); });
+    line([[side, top + tall + 1], [side + 180, top + tall + 1]], LINE, 1.5); text('0.5 s', side, top + tall + 15, 14, SOFT); text('2 s', side + 180, top + tall + 15, 14, SOFT, 'right');
   },
   order(x, y, w, h) {
     const X = t => x + w * t / 2, a = y + 70, b = y + 330, sec = d => SLOT[d] * 3 / 800, now = Math.floor((S.t * 9) % 300), hit = range(now, now + 7, 7), parts = [[0, 0.495, 'message, a few spares', COL[0], '#fff'], [0.495, 1.256, 'first spare bits', PARITY_A, INK], [1.256, 2, 'second spare bits, then all again', PARITY_B, '#fff']];
@@ -476,14 +544,6 @@ const DRAW = {
     const M = x + 300, U1 = 14.2, top = y + 196, bar = (r, v, t, color, n) => { const py = top + r * 66; text(t, M - 16, py + 20, 18, color, 'right', 700); box(M, py, v * U1, 40, color, null, 0, 3); text(n, M + Math.max(v, 10) * U1 + 12, py + 21, 19, color, 'left', 700); };
     text('how strongly a size looks right', M, top - 34, 17, INK, 'left', 700); bar(0, 37, 'the right size', COL[2], '37'); bar(1, 11, 'a wrong size, zeros left in', COL[1], 'over 11'); bar(2, 5, 'a wrong size, with the pattern', '#8d9399', 'about 5');
     line([[M + 10 * U1, top - 12], [M + 10 * U1, top + 184]], INK, 2, [6, 5]); text('past 10 the receiver settles on a size', M + 10 * U1, top + 202, 16, INK, 'left'); text('37 and 5 are from a 1,024-byte block.', M + 10 * U1, top + 224, 15, SOFT); text('The coded bits get a second fixed pattern just before they become phases.', x, y + h - 4, 15, SOFT);
-  },
-  clues(x, y, w, h) {
-    const part = [CLUES.filter(c => c.at < K), CLUES.filter(c => c.at >= K)], per = 47, c = 19.4, now = 0.02 + 1.02 * clamp((S.since - 0.2) / 1.2, 0, 1);
-    [['the message', 0, y + 34], ['spare bits: checks on the message', 1, y + 206]].forEach(([t, i, top]) => {
-      const all = part[i], got = all.filter(q => q.t <= now), bad = got.filter(q => q.bad).length; text(t, x, top - 18, 19, i ? PARITY_B : COL[0], 'left', 700); text(`${got.length} heard, ${bad} lean the wrong way`, x + per * c - 2, top - 18, 17, COL[1], 'right', 600);
-      all.forEach((q, j) => { const px = x + (j % per) * c, py = top + Math.floor(j / per) * c; if (q.t <= now) box(px, py, c - 3, c - 3, q.bad ? COL[1] : i ? '#8fb3cc' : '#5b9fcd', null, 0, 3); else box(px, py, c - 3, c - 3, null, '#e4e7ea', 1, 3); });
-    });
-    const by = y + h - 40, X = t => x + (per * c - 3) * t; line([[X(0), by], [X(1), by]], LINE, 6); line([[X(0), by], [X(Math.min(1, now)), by]], SOFT, 6); for (const s of [0, 0.25, 0.5, 0.75, 1]) text(s + ' s', clamp(X(s), x + 10, X(1) - 12), by + 20, 15, SOFT, 'center'); text('signal heard so far: the message comes first, the spare bits after it', x, by - 18, 16, SOFT);
   },
   letters(x, y, w, h) {
     const per = 30, cw = w / per, rh = 124, unit = 7; let grown = smooth(S.since / 1.2);
@@ -540,13 +600,6 @@ const DRAW = {
     const kx = px + pw + 34, k0 = y + 58, kh = ph - 96, Yk = s => k0 + kh * (1 - s / TOP); for (let i = 0; i < 60; i++) { g.fillStyle = magma(TOP * (1 - (i + 0.5) / 60)); g.fillRect(kx, k0 + kh * i / 60, 22, kh / 60 + 0.6); }
     g.strokeStyle = FAINT; g.lineWidth = 1.5; g.strokeRect(kx, k0, 22, kh); text('score', kx, k0 - 40, 17, INK, 'left', 700); text('good fit', kx, k0 - 16, 16, SOFT); text('poor fit', kx, k0 + kh + 18, 16, SOFT);
     for (const s of [0, 0.5, 1, 1.5]) { line([[kx + 22, Yk(s)], [kx + 29, Yk(s)]], s === 1 ? INK : FAINT, s === 1 ? 2.5 : 1.5); text(String(s), kx + 35, Yk(s), 16, s === 1 ? INK : SOFT, 'left', s === 1 ? 700 : 400); }
-  },
-  beliefs(x, y, w, h) {
-    const p = val('pass'), n = step().passes, small = h < 300, c = small ? 20 : 20, per = 28, s = BELIEF[p], gy = y + 26; text('280 message bits', x, y + 8, 17, INK, 'left', 700); text('black 1, white 0, gray unsure', x + 152, y + 8, 15, SOFT);
-    s.forEach((l, i) => { const px = x + (i % per) * c, py = gy + Math.floor(i / per) * c; box(px, py, c - 2, c - 2, shade(l), '#aaa', 0.7, 2); if ((l < 0) !== !!U[i]) box(px, py, c - 2, c - 2, null, COL[1], 3, 2); });
-    const bx = x + 610, bh = 150, base = y + 206, each = (w - 610) / n; text('wrong bits after each round', bx, y + 8, 17, COL[1], 'left', 700); DATA.wrong.slice(0, n).forEach((v, i) => { const on = i <= p, bwid = Math.min(60, each - 8), px = bx + i * each; box(px, base - bh * v / 34, bwid, Math.max(2, bh * v / 34), on ? COL[1] : '#eeddd2', null, 0, 3); if (on) text(String(v), px + bwid / 2, base - bh * v / 34 - 12, 17, COL[1], 'center', 700); if (n > 3 && i % 3 === 0) text(`listen ${i / 3 + 1}`, px + each * 1.4, base + 18, 15, SOFT, 'center'); });
-    if (!small) { const a = (S.since % 1.0) < 0.5, by = y + 290, B = (px, t, u, on, color) => { box(px, by, 290, 100, on ? '#f4f8fb' : '#fff', on ? color : LINE, on ? 3 : 1.5); text(t, px + 18, by + 28, 20, color, 'left', 700); text(u[0], px + 18, by + 56, 16, SOFT); text(u[1], px + 18, by + 77, 16, SOFT); }; B(x + 60, 'Across', ['fits the leanings to', 'its own spare bits'], a, '#3b82b5'); B(x + 570, 'Down', ['fits the leanings to', 'its own spare bits'], !a, PARITY_B);
-      arrow(x + 358, by + 34, x + 562, by + 34, SOFT, 2.5); arrow(x + 562, by + 74, x + 358, by + 74, SOFT, 2.5); text('new opinion of each bit', x + 460, by + 16, 16, SOFT, 'center'); text('and back', x + 460, by + 94, 16, SOFT, 'center'); }
   },
   dial(x, y, w) {
     const mode = step().dial || S.lastDial, cx = x + w / 2, cy = y + w / 2, big = w > 300, labels = mode === 'pick', r = w / 2 - (labels ? 46 : big ? 38 : 24);
@@ -705,10 +758,10 @@ const DRAW = {
     const cw = w / WIDE, k = turnOf(), X = t => x + cw * t, lo = -112, hi = 292, Y = f => y + h * (hi - f) / (hi - lo), P = (S.chained ? R.chain : R.alone)[k], end = LONG_MOVES.slice(0, k + 1).reduce((a, b) => a + b, 0);
     g.fillStyle = '#e8edf3'; g.fillRect(X(k), y, 2 * cw, h); g.beginPath(); g.moveTo(X(k), y + h); g.lineTo(X(k + 2), y + h); g.lineTo(X(k + 1.5), y + h + 7); g.lineTo(X(k + 0.5), y + h + 7); g.fill();
     line(range(0, WIDE, 320).map(t => [X(t), Y(longPhase(t))]), '#8dbfe0', 3);
-    g.save(); g.beginPath(); g.rect(x - 6, y, w + 6, h); g.clip(); for (let i = 0; i < 12; i++) for (let j = 0; j < PER; j++) { const d = noisyHand(i, j), mine = d.t >= k && d.t <= k + 2; if (d.t < WIDE) dot(X(d.t), Y(d.f), mine ? 5 : 4, mine ? INK : '#a9afb5'); } g.restore();
+    g.save(); g.beginPath(); g.rect(x - 6, y, w + 6, h); g.clip(); for (let i = 0; i < 12; i++) for (let j = 0; j < PER; j++) { const d = noisyHand(i, j), mine = d.t >= k && d.t <= k + 2; if (d.t < WIDE) dot(X(d.t), Y(d.f), mine ? 5 : 4, mine || S.chained ? INK : '#a9afb5'); } g.restore();      // dark: the dots that count toward this column
     for (let j = -8; j <= 8; j++) { const f = end + 45 * j, v = mod(LONG[k] + j, 8); if (f <= -90 || f > 270) continue; dot(X(k + 2), Y(f), 8, tint(P[v]), v === LONG[k] ? COL[0] : '#8c949d', v === LONG[k] ? 3.5 : 1.3); text(bits(v), X(k + 2) + 14, Y(f), 15, v === LONG[k] ? COL[0] : SOFT, 'left', v === LONG[k] ? 700 : 400, true); }
     line([[X(k + 1), y], [X(k + 1), y + h]], '#b9c3ce', 1.5, [4, 4]); for (const i of [0, 1]) text('3 dots', X(k + i + 0.5), y + h - 9, 14, SOFT, 'center');
-    text('received', x - 10, y + h / 2, 16, DOTS, 'right', 600);
+    text('received', x - 10, y + h / 2, 16, DOTS, 'right', 600); text(S.chained ? 'Chained: every dot counts' : 'Alone: only its own six dots count', x + w, y + h - 10, 16, INK, 'right', 600, true);
   },
   odds(x, y, w, h) {
     const P = S.chained ? R.chain : R.alone, foot = 48, cw = w / WIDE, x0 = x, on = turnOf(), ch = (h - foot) / M; let hits = 0; x += cw / 2; box(x + on * cw, y - 1, cw, h - foot + 28, '#e8edf3', null, 0, 5);      // each column sits under the middle of its symbol's glide
@@ -822,12 +875,12 @@ const DRAW = {
 const say = s => (s.alone && !S.chained ? s.alone : s.c).replace(/\{(.+?)\}/g, (_, q) => 'step ' + (STEPS.findIndex(z => z.name === q) + 1));      // steps are named, so that they can move
 function goTo(to, quiet) {           // a step's name or its number from 0
   const n = typeof to === 'number' ? to : STEPS.findIndex(s => s.name === to); if (n < 0 || n >= STEPS.length) return;
-  for (const k of ['dial', 'wave', 'lanes', 'sum', 'spec', 'pitch', 'path']) if (step()[k]) S['last' + k[0].toUpperCase() + k.slice(1)] = step()[k];      // a picture that is leaving still needs to know what it was
+  for (const k of ['dial', 'wave', 'lanes', 'sum', 'spec', 'pitch', 'path', 'refine']) if (step()[k]) S['last' + k[0].toUpperCase() + k.slice(1)] = step()[k];      // a picture that is leaving still needs to know what it was
   const s = STEPS[n]; S.step = s.name; S.since = 0; S.tau = 0; S.paused = false; S.auto = {}; Object.assign(S, s.set); if (s.snr !== undefined && !S.snrSet) { S.snr = s.snr; receive(); }
   for (const [k, r] of Object.entries(s.show)) { const p = S.panels[k]; if (!p || p.a < 0.02) S.panels[k] = { a:0, r:[...r], goal:r }; else p.goal = r; }      // a picture already up glides to its new place
   const said = say(s);
   $('head').textContent = s.h; $('say').textContent = said; view.setAttribute('aria-label', s.h + ' ' + said); $('recap').hidden = !s.recap;
-  document.querySelectorAll('[data-ctl]').forEach(e => e.hidden = !s.ctl.includes(e.dataset.ctl));
+  document.querySelectorAll('[data-ctl]').forEach(e => e.hidden = !(s.ctl.includes(e.dataset.ctl) || e.dataset.ctl === 'noise' && s.ctl.includes('snr')));
   $('back').disabled = n === 0; $('go').textContent = n === STEPS.length - 1 ? 'Start over' : 'Next →';
   document.querySelectorAll('nav button').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (!quiet) history.replaceState(null, '', '#' + (n + 1)); sync();
@@ -838,9 +891,9 @@ $('pause').onclick = pause; $('back').onclick = () => goTo(at() - 1); $('go').on
 
 /* ---------- the controls ---------- */
 // A control changes S and nothing else. Taking hold of a slider stops it playing by itself; Play hands it back.
-const SLIDERS = ['pick', 'pass', 'turn'];
+const SLIDERS = ['pick', 'pass', 'turns', 'signal'];
 function sync() {
-  $('pass').max = (step().passes || 9) - 1; for (const k of SLIDERS) $(k).value = val(k); $('passOut').textContent = val('pass') + 1;
+  $('pass').max = (step().passes || 9) - 1; for (const k of SLIDERS) $(k).value = val(k); $('passOut').textContent = val('pass') + 1; $('turnsOut').textContent = val('turns'); $('signalOut').textContent = val('signal').toFixed(2) + ' s';
   $('pause').textContent = S.paused || held() ? 'Play' : 'Pause'; $('phase').value = S.hand; $('snr').value = S.snr; $('snrOut').textContent = (S.snr < 0 ? '−' : '') + Math.abs(S.snr) + ' dB';
   NAME.forEach((k, i) => { $('sym' + k).textContent = k + ': ' + bits(S.v[i]); }); $('alone').setAttribute('aria-pressed', !S.chained); $('chain').setAttribute('aria-pressed', S.chained);
 }
@@ -890,20 +943,18 @@ const cell = (p, size, n) => p >= 0 && p < size * n ? Math.floor(p / size) : -1,
 const SPILL = { heat:[54, 20], loop:[0, 45] };   // titles drawn above or below their panel
 const PROBE = {
   chain:['the whole trip', (px, py, w, h) => ({ row:py < h / 2 ? 'sending' : 'receiving', box:Math.floor(px / (w / 5)) + 1 })],
-  clues:['the bits heard', (px, py) => { const i = py < 180 ? 0 : 1, q = CLUES.filter(c => (c.at >= K) === !!i)[Math.floor(px / 19.4) + 47 * Math.floor((py - (i ? 206 : 34)) / 19.4)]; return { part:i ? 'spare bits' : 'the message', ...(q && { seconds:+q.t.toFixed(2), wrong:q.bad }) }; }],
   letters:['cost of letters', (px, py, w) => { const i = Math.floor(px / (w / 30)) + 30 * Math.floor(py / 124); return DATA.text[i] && py < 372 ? { letter:DATA.text[i], bits:DATA.cost[i] / 100 } : {}; }],
   block:['the block', px => ({ byte:Math.floor(px / 25.6) })],
   split:['the two jobs', (px, py, w) => ({ part:px < 270 ? 'the code, sending' : px < 660 ? 'the channel' : 'the code, receiving' })],
-  enough:['heard so far', (px, py, w) => { const i = Math.floor((px - 60) / ((w - 60) / DATA.looks.length)), q = DATA.looks[i]; return q ? { seconds:q.t, heard:q.fits[32][1], wrongBits:DATA.tries[i].wrong, passed:DATA.tries[i].ok } : {}; }],
-  onecheck:['one check', (px, py) => ({ row:['sent', 'arrives', 'worked out'][clamp(Math.floor((py - 30) / 150), 0, 2)] })],
-  cross:['the crossword', (px, py) => { const q = Math.floor((px - 130) / 68), r = Math.floor((py - 48) / 68); return { turn:val('turn'), ...(q >= 0 && q < 4 && r >= 0 && r < 4 && { row:r, column:q, bit:CROSS[r][q], foundOnTurn:SOLVED[r][q] }) }; }],
+  enough:['heard so far', (px, py, w) => { const i = Math.floor((px - 60) / ((w - 60) / DATA.looks.length)), q = DATA.looks[i]; return q ? { seconds:q.t, spareBits:SPARES[i], heard:q.fits[32][1], wrongBits:DATA.tries[i].wrong, passed:DATA.tries[i].ok } : {}; }],
   order:['the order on the air', (px, py, w) => py < 170 ? { seconds:+(2 * px / w).toFixed(2) } : { messageBit:Math.floor(px / w * K) }],
   sizes:['why the pattern', (px, py) => ({ part:py < 130 ? 'the pattern' : 'how right a size looks' })],
+  check:['one check', px => ({ card:px < 620 ? 'one of the five other bits' : px < 780 ? 'the sixth bit, as read' : 'the sixth bit, with the check', sixthAt:+(clearCase().all[clearCase().m].s * 3 / 800).toFixed(2), checkSays:+clearCase().say1.toFixed(2) })],
+  refine:['the grid, before and after the code', (px, py) => { const signal = (step().refine || S.lastRefine) === 'signal', k = Math.floor((px - 40) / 28); return { ...(signal ? { signalHeard:+val('signal').toFixed(2) } : { turnsTaken:val('turns') }), grid:py < 245 ? 'as the reader gives it' : 'after the code', ...(k >= 0 && k < 24 && { symbol:20 + k, seconds:+((20 + k) * 3 / 800).toFixed(3), sent:bits(V[20 + k]) }) }; }],
   twice:['the two orders', () => ({ firstOfEight:val('pick'), placesInB:range(0, 7, 7).map(i => WHERE[val('pick') + i]).join(' ') })],
   twist:['the turn at known symbols', (px, py) => { const q = TWISTS[clamp(Math.floor((py - 14) / 148), 0, 2)]; return { seconds:+(q.a * 3 / 800).toFixed(2), turn:Math.round(q.deg), strength:+q.size.toFixed(2) }; }],
   air:['the wave in the air', (px, py, w) => py > 360 ? { trace:'power over the second', seconds:+(px / w).toFixed(2) } : { trace:['our signal', 'the noise', 'the two added'][clamp(Math.floor(py / 118), 0, 2)], seconds:+((40 + (S.t * 20) % 640 + 110 * px / w) / 800).toFixed(3) }],
   finder:['the search', (px, py, w, h) => { if (px > w - 120) return { key:'score' }; const c = Math.floor((px - 70) / (w - 200) * DATA.map[0].length), r = DATA.map.length - 1 - Math.floor(py / (h - 60) * DATA.map.length), v = DATA.map[r]?.charCodeAt(c); return v ? { seconds:+(c * DATA.mapT).toFixed(2), hertz:Math.round(DATA.mapF[0] + r * DATA.mapF[1]), score:(v - 48) / 25 } : {}; }],
-  beliefs:['the message bits', (px, py) => { const i = Math.floor(px / 20) + 28 * Math.floor((py - 26) / 20), p = val('pass'); return px > 560 || i < 0 || i >= K ? { round:p + 1, wrong:DATA.wrong[p] } : { round:p + 1, bit:i, belief:BELIEF[p][i], truth:U[i] }; }],
   dial:['dial', (px, py, w) => ({ angle:Math.round(mod(Math.atan2(w / 2 - py, px - w / 2) * 180 / Math.PI, 360)) })],
   pick:['the three bits', () => ({ bits:bits(S.chosen ?? 6) })],
   wave:['transmitted wave', (px, py, w) => step().wave === 'drag' ? { time:along(px, 0, w, 2.4) } : { time:along(px, 52, w, 4) }],
