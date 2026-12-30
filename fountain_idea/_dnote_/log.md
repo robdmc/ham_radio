@@ -3768,3 +3768,56 @@ Why: Rob found the back half disjointed and asked for a linear story, starting f
 The page's recorded run, and what else is real or made, are as in the entries this follows.
 
 refs: explain/journey/index.html:STEPS, explain/journey/index.html:solve, explore/gmsk.py:Code.soft, _dexplain_/journey-140e/log.jsonl, 2026-12-30.02194203
+
+<!-- dnote:entry 2026-12-30.58543848
+timestamp: 2026-12-30T11:15:43-05:00
+marker: finding
+parent_commit: "e2e118b"
+headline: "Wave and code odds multiply: 112 and 96 of 217 symbols right alone, 141 together; the code adds little before 0.9 s of a 1.0 s read"
+-->
+## 2026-12-30.58543848 · [finding] · Wave and code odds multiply: 112 and 96 of 217 symbols right alone, 141 together; the code adds little before 0.9 s of a 1.0 s read · e2e118b
+
+In the journey page's run, neither the wave nor the code alone picks many phases right on the first pass, but their product does. The code barely helps at all until most of the signal is in.
+
+First pass at 1.00 s, likeliest phase right, of 217 data symbols: the wave alone 112, the code's own odds (from the other bits) alone 96, multiplied 141. Going into passes 1, 2, 3 the fused odds are right for 112, 140, 182; after the last decode, 217.
+
+Each try, right before the code and when the try was over:
+
+| signal | before | after | of |
+|---|---|---|---|
+| 0.50 s | 66 | 66 | 103 |
+| 0.60 s | 75 | 76 | 125 |
+| 0.70 s | 81 | 84 | 147 |
+| 0.80 s | 87 | 93 | 173 |
+| 0.90 s | 105 | 126 | 195 |
+| 0.95 s | 108 | 165 | 208 |
+| 1.00 s | 112 | 217 | 217 |
+
+Firming one symbol with the code's odds and rereading, same signal and path, puts right both its neighbors (symbol 57, at 0.21 s: neighbors 44 to 70% and 31 to 64%). Glides overlap, so this is what rereading adds that the code cannot.
+
+One run only: k3fef recording, -9 dB, seed 7. The table by try came from a throwaway script, not kept; the fused odds and the firmed symbol are recorded by the page's own script.
+
+refs: explain/journey/record.py:firmed, explain/journey/index.html:FUSED, explore/cpm.py:Cpm.attempt, explore/talk.py:hear, 2026-12-30.11613289
+
+<!-- dnote:entry 2026-12-30.58544388
+timestamp: 2026-12-30T11:15:44-05:00
+marker: decision
+parent_commit: "e2e118b"
+headline: "Journey page: slide 25 tells the outer loop in scenes, a growing chunk through a turbo black box; the code's insides are an appendix"
+supersedes: ["2026-12-30.13724712"]
+-->
+## 2026-12-30.58544388 · [decision] · Journey page: slide 25 tells the outer loop in scenes, a growing chunk through a turbo black box; the code's insides are an appendix · e2e118b
+
+Rob directed a new slide, 25, that tells the receiver's outer loop in five animated scenes, with the turbo code as a black box: wave through a phase fitter to a chunk; chunk and wave into the box; checksum fails; longer wave, all of it fitted again; passes after multiple iterations. The five steps on the inside of the code moved to an appendix, "Inside the box". 43 steps.
+
+Why: Rob's own model is a Bayesian update (flat prior, phase evidence, parity evidence, checksum, more signal), and he wanted the page to follow it. A first rebuild with the box told as bits to phases, fuse, neighbors (now steps 29 to 31) did not satisfy him.
+
+Words settled with Rob: a chunk is all the signal so far, as phase probabilities, and it grows; a try is one round of the outer loop, a pass one of the inner; a symbol is one phase, three bits.
+
+- Slide 25 teaches, it does not report: the updated probabilities are invented (narrowed), it passes on the second try, and the new stretch is drawn too large. The measured probabilities and the wave are from the run.
+- Rob is content to leave out the phase refit hidden in the box, and why more data helps; that is to come when the box is explained.
+- Each try starts from flat priors on the whole signal. The last try's conclusions are not reused, or the same checks would count twice.
+- Steps 26 to 35 still use the older words ("the reader", "spare bits", "the box") and partly repeat slide 25.
+- A step can now have scenes with their own stepper.
+
+refs: explain/journey/index.html:outer, explain/journey/index.html:narrowed, _dexplain_/journey-140e/log.jsonl
