@@ -3867,3 +3867,22 @@ Checked through a link, in a scratch project whose dependencies cannot be resolv
 Still so: the skill is on the fountain-idea branch and not on main, so a link to it breaks when this repo has main checked out. Claude suggested moving it to claude_tools, where the ddag and dviz links point; Rob has not decided.
 
 refs: commit 051edcf, .claude/skills/dexplain/scripts/dexplain.py
+
+<!-- dnote:entry 2026-12-30.59981871
+timestamp: 2026-12-30T11:39:41-05:00
+marker: decision
+parent_commit: "7659e9c"
+headline: "Journey page: slide 25 names each chunk's symbols, small and faint over the bars, not beside them"
+-->
+## 2026-12-30.59981871 · [decision] · Journey page: slide 25 names each chunk's symbols, small and faint over the bars, not beside them · 7659e9c
+
+On slide 25 of the journey page (the step named Rob), every chunk now says which symbol each part is: symbol 1 to 4, then symbol N after the dots. The names are small and faint and lie over the bars themselves, in all five scenes, and move with the chunk.
+
+Why: Rob asked for the labels in a page comment. The first try put them beside the chunk at normal size; Rob found it crowded and asked for smaller words laid faintly over the bars.
+
+Choices made by Claude, shown to Rob and not objected to:
+- when the chunk grows, the added symbols are N+1 to M, in the blue that already means new signal
+- symbols 1 to 4 are named low in their block and the rest in the middle. The places are fixed by hand for this run's odds, so that no name lies on a long bar; if the run's data or the symbols shown change, look at them again
+- a comment on a chunk now records the name on the picture as symbol, and the symbol's number in the traced run as inRun. Older comments have the run's number under symbol
+
+refs: commit 7659e9c, explain/journey/index.html:names, explain/journey/index.html:PROBE, comment cc53187 in _dexplain_/journey-140e/log.jsonl, 2026-12-30.58544388
