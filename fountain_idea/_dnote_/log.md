@@ -3628,3 +3628,47 @@ Seen and not fixed: the click mark returns to the same spot although other words
 Checked on a copy, by moving a step and reading the panel again.
 
 refs: .claude/skills/dexplain/scripts/client.js:renumber,named,place; .claude/skills/dexplain/scripts/dexplain.py:where,reply; .claude/skills/dexplain/references/contract.md; 2026-12-29.85112326
+
+<!-- dnote:entry 2026-12-30.02194203
+timestamp: 2026-12-29T19:36:34-05:00
+marker: decision
+parent_commit: "8f22e18"
+headline: "The journey page now explains sending and receiving the first walkthrough's way, one idea a step along time; the code part is unchanged"
+supersedes: ["2026-12-30.01472431"]
+-->
+## 2026-12-30.02194203 · [decision] · The journey page now explains sending and receiving the first walkthrough's way, one idea a step along time; the code part is unchanged · 8f22e18
+
+The journey page (explain/journey/) now teaches sending and receiving the way the first walkthrough (explain/modulation/) did, in 37 steps instead of 25. The order Rob chose stays: channel first with the code as a box, then the code, then where they meet.
+
+Why: Rob liked how the first walkthrough explained modulation, the glides, the missed end points and the corrections, and asked for that to be worked in, with reorganization if needed. The journey page had squeezed modulation into two steps, and he found the overlap of the glides buried there. Replaced: its frequency and phase plots, the number grid of known symbols, the eight-curves step and the bar chart of leanings.
+
+What seems to work for him, beyond the list in the entry this replaces: one idea a step, drawn against time; the same three symbols A, B and C carried through every sending step; waveforms rather than tables.
+
+What is real and what is not:
+- The path, pass and known-symbol steps are our recorded run. record.py now keeps the path fit of every listen and no longer writes z and w.
+- Noise, 512 curves, Every route and Lean use the first ten data symbols of that message but noise made in the page.
+- Spectra and the Tries chart are the first walkthrough's recordings, on the page's MORE line, which record.py does not write.
+
+Corrected: the page had set jumps at 42 kHz against our 484 Hz, two different readings of the 26 dB rule (2026-12-29.53795071). On the same reading jumps are 21.6 kHz; it now says over 20 kHz.
+
+The three comments open in the earlier entry are answered and marked changed; Rob has not resolved them yet.
+
+refs: explain/journey/index.html:STEPS, explain/journey/record.py:pack, explain/modulation/index.html, _dexplain_/journey-140e/log.jsonl
+
+<!-- dnote:entry 2026-12-30.02194717
+timestamp: 2026-12-29T19:36:34-05:00
+marker: finding
+parent_commit: "8f22e18"
+headline: "In the traced run the path fit was off by 30%, then 14%, then 13% of the signal over three listens"
+-->
+## 2026-12-30.02194717 · [finding] · In the traced run the path fit was off by 30%, then 14%, then 13% of the signal over three listens · 8f22e18
+
+In the traced run, the receiver's fit of the path was off by 30% of the signal on the first listen, 14% on the second and 13% on the third. Nearly all the gain came at the second listen, the first to use what the decoder believed.
+
+This fits the reading in 2026-12-30.01472946 that listening again helps through the path fit. It does not prove it: nothing was run with the path fit held still.
+
+- Measure: rms difference between fitted and true path, over the rms of the true one. Both are our signal through the path, compared with what was sent and smoothed over 33 samples (41 ms), all five copies together.
+- On the first listen the fitted strength is mostly too high, and more so late in the second as the signal fades. Read off the picture, not measured.
+- One run, chosen as a clear example: -9 dB, k3fef 40 m noise, seed 7, measured path.
+
+refs: explain/journey/index.html:WAY, explain/journey/record.py:pack, 2026-12-30.01472946
