@@ -32,6 +32,7 @@ This skill says how a page looks and behaves, and nothing about how to explain t
 2. **Check it, then look.** `D check PAGE --shots` loads the page in a headless browser, visits every step, reports script errors, contract faults and steps that do not fit a 1366 x 768 window, and saves a picture of each step (it prints where). Then look at the pictures yourself, every one. The check cannot see overlapping labels, a panel drawn off its rectangle, a bar that grows through its neighbour, or a caption that says blue for a line drawn green; in the trial that shaped this skill, looking found eight faults that the check had passed. Fix and repeat until it is clean and the pictures are right. Three options make the looking honest:
    - `--at SECONDS` looks later than the default 1.5 seconds after a step opens. Use it on any step whose picture builds over time, so you see it finished.
    - `--state '{"count": 64}'` changes state values before looking. Use it to see each slider at both ends and each toggle both ways, which is where labels collide.
+   - A step with scenes is checked scene by scene, each when it has played out. `--scene N --at SECONDS` looks at a moment inside one, which is where moving things collide.
    - `--step NAME` checks one step, and `--scale 2` makes its picture large enough to judge small text.
 
    `check` only reads. It never writes to the page or to `_dexplain_/`, so it is safe to run on a draft copy before you put an edit into the real page.

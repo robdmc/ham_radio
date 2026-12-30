@@ -30,10 +30,22 @@ Steps can be grouped into a few named parts: the `part` field labels the step nu
 - **Refer to steps by name.** In a caption write `{The path}`; the page shows it as "step 9". Steps can then be added and moved.
 - **A step sets what its headline needs.** If a headline is only true with a control in some position ("the average of 16"), give the step a `set` with those values. Otherwise a slider left over from another step makes it false.
 
+## Scenes: one picture that develops
+
+A step can play out in scenes when its picture goes through a process: something goes in, comes out, is tested, goes round again. The reader starts each scene with a small stepper under the picture and watches it happen. The template's 'Cancelling' step is a working example; give a step a `scenes` list and the rest is there.
+
+- **A scene is not a step.** A new idea gets a new step. Scenes are for the same few things on the same picture, where stopping between moments is what makes the process clear. Two to six is about right.
+- **Each scene starts exactly where the last one ended.** What is still needed moves to its new place; what is not fades out first, then the new things arrive. Nothing vanishes and reappears somewhere else. The reader follows the objects, so losing one loses the reader.
+- **Show the thing happening.** What goes into a box slides into it and what comes out slides out, an axis for time grows with the signal, a close-up opens out of the part it enlarges.
+- **A headline for each scene**, saying what that scene shows. Short labels beside the things usually do the caption's work; leave `c` empty then.
+- **It may take its time.** Three to ten seconds, one event after another, because the reader started it and can play it again. It ends at rest: no loop.
+- **The buttons.** A rounded blue `‹ scene 2 of 5 ›` at the left, unlike Back and Next. `‹` on the first scene plays it again. Back shows on the first and last scenes and Next on the last only, so nobody leaves half-way by accident. The arrow keys and a clicker go through the scenes, then on to the next step.
+- Draw from `S.scene` (from 0) and `playing()`, the seconds since the scene opened, and give each scene's length as `lasts`: `check` looks at every scene when it has played out. Look at moments in between too, with `--scene 2 --at 1.2`: that is where things cross and cover each other.
+
 ## What moves, and what the reader can do
 
 - A picture that changes in time plays by itself in a loop, so a reader who only watches still sees it. Pause and Play are always there when something moves.
-- A reveal or a build should be finished within about a second and a half of the step opening, or loop. A reader who steps quickly should not miss the point, and `check` looks at that moment unless told otherwise (`--at`).
+- Outside scenes, a reveal or a build should be finished within about a second and a half of the step opening, or loop. A reader who steps quickly should not miss the point, and `check` looks at that moment unless told otherwise (`--at`).
 - Let the reader put a hand in: drag the thing itself where that is natural (the dial's hand), a slider where it is not, a button for "another example" or "new noise". When they take hold, the loop stops; Play hands it back without a jump.
 - Controls change the state object and nothing else; the picture is drawn from the state. See "State" below.
 
@@ -68,7 +80,7 @@ In words: quiet page, large plain type, one picture, colour used only to mean so
 
 ## State, and why it is one object
 
-Everything that decides what is on screen lives in one object, `S`: the step's name, every control's value, the clock, the random seed, the panels' places. Random numbers come from `randoms(S.seed)`, never `Math.random`. Two things depend on this: a comment saves `S` so the exact view can be drawn again later, and the page reloads at the same view after an edit. A variable kept outside `S` breaks both without any error. `check` tests it by saving and restoring the state on every step.
+Everything that decides what is on screen lives in one object, `S`: the step's name, the scene, every control's value, the clock, the random seed, the panels' places. Random numbers come from `randoms(S.seed)`, never `Math.random`. Two things depend on this: a comment saves `S` so the exact view can be drawn again later, and the page reloads at the same view after an edit. A variable kept outside `S` breaks both without any error. `check` tests it by saving and restoring the state on every step.
 
 `window.pageContext` at the end of the template is what the comment layer talks to. When you replace the pictures, keep it and rewrite `PROBE`: one entry per panel, saying in words and numbers what is under a point. Its offsets repeat the ones in the drawing function, so when a panel's axes move, move its entry too. The full contract is in `references/contract.md`.
 

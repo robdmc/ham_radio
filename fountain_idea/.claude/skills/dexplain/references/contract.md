@@ -22,7 +22,7 @@ The server adds the comment layer to pages as it serves them. A page never loads
 
 Use region names that can be found by searching the page's source, such as the key of the function that draws the part. That is how the agent gets from a comment to the code.
 
-**Steps (for stepped pages).** `pageContext.steps` is the list of step names in order, and `pageContext.goTo(name)` shows one. With both, `check` visits every step. They are not needed for commenting. `check --state` relies on `setState` accepting the current state with a few values changed.
+**Steps (for stepped pages).** `pageContext.steps` is the list of step names in order, and `pageContext.goTo(name)` shows one. With both, `check` visits every step. They are not needed for commenting. A step that plays in scenes is listed in `pageContext.scenes`, as `{ 'step name': [seconds each scene plays] }`, and `pageContext.goToScene(n)`, counting from 0, opens one on the current step; with both, `check` visits every scene and looks when it has played out. `check --state` relies on `setState` accepting the current state with a few values changed.
 
 ```html
 <canvas id="plot" data-region="noise-plot"></canvas>

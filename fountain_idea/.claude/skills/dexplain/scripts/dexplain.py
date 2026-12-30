@@ -7,7 +7,7 @@
   replay ID [--out FILE]             a picture of what they saw, with the click marked
   reply ID TEXT [--status answered]  answer it
   status ID changed                  mark it
-  check PAGE [--shots] [--step NAME] [--at SECONDS] [--state JSON] [--scale N]
+  check PAGE [--shots] [--step NAME] [--scene N] [--at SECONDS] [--state JSON] [--scale N]
                                      load a page in a headless browser: errors, the contract, every step fits the window
   serve [--port N]                   run this project's server here (open does this for you, in the background)
   stop                               stop this project's server
@@ -480,7 +480,7 @@ def replay(a):
 
 LOOK = """() => {
   const p = window.pageContext, has = n => typeof p?.[n] === 'function';
-  return { id: p?.id ?? null, offers: ['getState', 'setState', 'describe', 'goTo'].filter(has), steps: Array.isArray(p?.steps) ? p.steps.map(String) : null };
+  return { id: p?.id ?? null, offers: ['getState', 'setState', 'describe', 'goTo'].filter(has), steps: Array.isArray(p?.steps) ? p.steps.map(String) : null, scenes: has('goToScene') && p.scenes ? p.scenes : {} };
 }"""
 PROBE = """() => {
   const p = window.pageContext, out = [], doc = document.documentElement, copy = v => JSON.parse(JSON.stringify(v));
@@ -532,18 +532,20 @@ def check(a):
         if look["steps"] and "goTo" not in look["offers"]: problems.append("the page lists steps but offers no goTo(name), so only its first view was checked")
         if look["steps"] and len(set(look["steps"])) < len(look["steps"]): problems.append("two steps have the same name")
         if a.step and a.step not in steps: sys.exit(f"no step named {a.step!r}. The steps: {', '.join(map(str, look['steps'] or []))}")
-        for i, name in enumerate(steps):
-            if a.step and name != a.step: continue
-            at[0] = f"step {i + 1} ({name})" if name is not None else "the page"
+        views = [(i, name, k, lasts) for i, name in enumerate(steps) if not a.step or name == a.step for k, lasts in (list(enumerate(look["scenes"].get(name) or [])) or [(None, None)]) if a.scene is None or k == a.scene - 1]      # every scene of a step that has them
+        if not views: sys.exit(f"no scene {a.scene} there. Scenes: " + (", ".join(f"{n} has {len(q)}" for n, q in look["scenes"].items()) or "none on this page"))
+        for i, name, k, lasts in views:
+            at[0] = (f"step {i + 1} ({name})" + (f", scene {k + 1}" if k is not None else "")) if name is not None else "the page"
             try:
                 if name is not None: tab.evaluate("n => { window.pageContext.goTo(n); }", name)
-                tab.clock.run_for(round(a.at * 1000))                    # by default a second and a half, so that anything fading in has arrived
+                if k: tab.evaluate("k => { window.pageContext.goToScene(k); }", k)
+                tab.clock.run_for(round(1000 * (a.at if a.at is not None else lasts + .5 if lasts else 1.5)))      # a second and a half, so that anything fading in has arrived; a scene is looked at when it has played out
                 if change: tab.evaluate("c => { const p = window.pageContext; p.setState({ ...JSON.parse(JSON.stringify(p.getState())), ...c }); }", change); tab.clock.run_for(700)
                 got = tab.evaluate(PROBE)
             except Exception as x: got = {"problems": [f"could not be checked: {x}"], "regions": []}
             problems += [f"{at[0]}: {m}" for m in got["problems"]]
-            if name is not None: print(f"  {i + 1:>2}  {name:<24} {'PROBLEM' if got['problems'] else 'ok':<8} {', '.join(got['regions'])}")
-            if shots: tab.screenshot(path=shots / f"{i + 1:02d}{'-' + '-'.join(re.findall('[a-z0-9]+', name.lower())) if name else ''}.png", animations="disabled")
+            if name is not None: print(f"  {i + 1:>2}  {name + (f', scene {k + 1}' if k is not None else ''):<24} {'PROBLEM' if got['problems'] else 'ok':<8} {', '.join(got['regions'])}")
+            if shots: tab.screenshot(path=shots / f"{i + 1:02d}{'-' + '-'.join(re.findall('[a-z0-9]+', name.lower())) if name else ''}{f'-scene-{k + 1}' if k is not None else ''}.png", animations="disabled")
         browser.close()
     if blocked: problems.append("the page asks for files that are not on this machine: " + ", ".join(sorted(set(blocked))[:5]))
     if shots: print(f"pictures  {shots}")
@@ -566,7 +568,7 @@ def main():
         if name == "status": s.add_argument("status", choices=STATUSES)
         if name in ("reply", "status"): s.add_argument("--by", choices=("agent", "user"), default="agent")
     s = command("check", check, "check a page in a headless browser"); s.add_argument("page"); s.add_argument("--size", default="1366x768"); s.add_argument("--shots", nargs="?", const="", metavar="DIR", help="also save a picture of each step: in DIR, or in the system's temporary folder")
-    s.add_argument("--step", help="check only the step with this name"); s.add_argument("--at", type=float, default=1.5, metavar="SECONDS", help="how long after a step opens to look at it (default 1.5)")
+    s.add_argument("--step", help="check only the step with this name"); s.add_argument("--at", type=float, metavar="SECONDS", help="how long after a step or a scene opens to look at it (default 1.5; a scene, when it has played out)"); s.add_argument("--scene", type=int, metavar="N", help="check only this scene, counting from 1")
     s.add_argument("--state", metavar="JSON", help="state values to change on each step before looking, to see a control in another position"); s.add_argument("--scale", type=float, default=1, help="pictures this many times larger, to read small text (try 2)")
     s = command("serve", serve, "run this project's server in this terminal"); s.add_argument("--port", type=int)
     command("stop", stop, "stop this project's server")

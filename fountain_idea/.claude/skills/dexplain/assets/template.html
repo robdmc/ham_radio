@@ -34,6 +34,9 @@
   #go:hover { background:#111; }
   input[type=range] { width:170px; vertical-align:middle; }
   output { display:inline-block; min-width:2.2em; }
+  /* the scene buttons: a rounded blue group, so that nobody takes them for Back and Next */
+  .scenes { display:inline-flex; align-items:center; gap:0.5em; padding:1px 4px; border:1px solid #6aa9d8; border-radius:2em; background:#eef5fa; }
+  .scenes button { width:30px; height:30px; padding:0 0 3px; font-size:22px; line-height:1; border-radius:50%; background:#fff; }
   nav { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin-top:9px; font-size:14px; color:var(--soft); }
   nav button { min-width:28px; padding:2px 5px; font-size:14px; border-color:var(--line); background:none; color:var(--soft); }
   nav button[aria-current=step] { background:#333; border-color:#333; color:#fff; }
@@ -58,6 +61,7 @@
     <label data-ctl="count">Readings averaged <input id="count" type="range" min="0" max="6" step="1"> <output id="countOut"></output></label>
     <button data-ctl="noise" id="again">New noise</button>
     <button data-ctl="pause" id="pause">Pause</button>
+    <span id="scenes" class="scenes" role="group" aria-label="Scenes of this step"><button id="sceneBack"></button><output id="sceneOut"></output><button id="sceneOn" aria-label="Next scene">›</button></span>
     <span class="gap"></span>
     <button id="back" aria-label="Back">← Back</button>
     <button id="go">Next →</button>
@@ -94,6 +98,7 @@ const count = () => 2 ** S.power, moment = i => (i + Math.floor(S.t * 14)) % N; 
 // h: the headline, a full sentence. c: what to look at, and what the colours mean.
 // show: which pictures are up and where [x, y, width, height]. ctl: which controls. set: state values the step puts in place when it opens,
 // so that its headline is true however the controls were left. {Another step's name} in a caption is shown as "step 3". Anything else is a switch the pictures read.
+// scenes: for one picture that develops through a process. Each has its own headline h and says how many seconds it plays (lasts). See "Scenes" in references/page-shape.md.
 const STEPS = [
   { name:'One reading', part:'The problem', h:'One reading is the true value plus noise.',
     c:'Green is the value we want to know. Each gray dot is one reading of it. Press New noise: the dots all change and the green line doesn’t.',
@@ -104,6 +109,8 @@ const STEPS = [
   { name:'Reveal', part:'The fix', h:'The average stays close to the true value.',      // then the picture answers
     c:'Blue is the average of the 16 readings at each moment. Every reading is as noisy as before. The noise mostly cancels in the sum, and the true value doesn’t.',
     show:{ trace:[40, 34, 920, 450] }, averaged:true, reveal:true, set:{ power:4 }, ctl:['noise', 'pause'] },
+  { name:'Cancelling', h:'Take sixteen readings of one moment.', c:'',
+    show:{ gather:[90, 24, 820, 470] }, scenes:[{ h:'Take sixteen readings of one moment.', lasts:3.6 }, { h:'Too high and too low mostly cancel in the average.', lasts:2.6 }], ctl:[] },
   { name:'How many', h:'Four times as many readings halve the noise.',
     c:'Move the slider. Each bar is the noise left in this very trace after averaging that many readings. The black marks are what theory says: one over the square root of the number. At 16 it is the blue line of {Reveal}.',
     show:{ trace:[40, 34, 570, 450], bars:[660, 34, 300, 450] }, averaged:true, ctl:['count', 'noise', 'pause'] },
@@ -113,9 +120,9 @@ const RECAP = [['One reading', 'Noise', 'One reading is the true value plus nois
 
 /* ---------- state ---------- */
 // Everything that decides what is on screen is in S, and nothing else does: the step, every control, the clock, the seed.
-// KEEP step, since, t, paused, seed and panels. REPLACE the rest (here: power) with the subject's own values.
-const S = { step:STEPS[0].name, since:0, t:0, paused:false, seed:1, power:4, panels:{} };
-const at = () => STEPS.findIndex(s => s.name === S.step), step = () => STEPS[at()];
+// KEEP step, since, scene, sceneAt, t, paused, seed and panels. scene counts from 0; sceneAt is what since was when the scene opened. REPLACE the rest (here: power) with the subject's own values.
+const S = { step:STEPS[0].name, since:0, scene:0, sceneAt:0, t:0, paused:false, seed:1, power:4, panels:{} };
+const at = () => STEPS.findIndex(s => s.name === S.step), step = () => STEPS[at()], playing = () => S.since - S.sceneAt;      // playing: seconds into this scene
 
 /* ---------- drawing ---------- */
 const view = $('view'); let g = null;
@@ -145,6 +152,17 @@ const DRAW = {
     });
     text('time →', x + w - 10, y + h - 10, 15, SOFT, 'right');
   },
+  gather(x, y, w, h) {               // two scenes. The second starts from exactly the picture the first ended with
+    make(); const k = 17, n = 16, u = playing(), X = v => x + w / 2 + (v - truth(k)) * w / 4, base = y + h - 34, row = i => y + 44 + i * 21, mean = X(truth(k) + noiseLeft(k, n));
+    line([[X(truth(k)), y + 24], [X(truth(k)), base + 14]], COL[2], 3); text('true value', X(truth(k)), y + 8, 17, COL[2], 'center', 700);
+    text('← too low', x, y + 8, 16, SOFT); text('too high →', x + w, y + 8, 16, SOFT, 'right');
+    for (let i = 0; i < n; i++) {
+      const v = X(truth(k) + READ[k][i]), come = S.scene ? 1 : smooth((u - 0.2 * i) / 0.4), fall = S.scene ? smooth((u - 0.3) / 1.2) : 0;
+      faded(come * (1 - 0.5 * fall), () => { line([[X(truth(k)), row(i)], [v, row(i)]], '#c9ced4', 2); if (fall) dot(v, row(i), 6, FAINT); });      // where it was stays, faint, to compare the average with
+      faded(come, () => dot(mix(v, mean, fall), mix(row(i), base, fall), 6, SOFT));
+    }
+    if (S.scene) faded((u - 1.5) / 0.4, () => { const left = mean < X(truth(k)); dot(mean, base, 9, COL[0]); text('average of 16', mean + (left ? -18 : 18), base, 18, COL[0], left ? 'right' : 'left', 700); });
+  },
   bars(x, y, w, h) {
     make(); const base = y + h - 50, each = (w - 20) / 7, Y = v => base - (base - y - 44) * v / (NOISE * 1.15);
     text('Noise left', x + w / 2, y + 12, 17, INK, 'center', 700);
@@ -163,21 +181,27 @@ const DRAW = {
 /* ---------- moving between steps ---------- */
 function goTo(to, quiet) {           // a step's name or its number from 0
   const n = typeof to === 'number' ? to : STEPS.findIndex(s => s.name === to); if (n < 0 || n >= STEPS.length) return;
-  const s = STEPS[n]; S.step = s.name; S.since = 0; S.paused = false; Object.assign(S, s.set);
+  const s = STEPS[n]; S.step = s.name; S.since = S.scene = S.sceneAt = 0; S.paused = false; Object.assign(S, s.set);
   for (const [k, r] of Object.entries(s.show)) { const p = S.panels[k]; if (!p || p.a < 0.02) S.panels[k] = { a:0, r:[...r], goal:r }; else p.goal = r; }      // a picture already up glides to its new place
   const say = s.c.replace(/\{(.+?)\}/g, (_, q) => 'step ' + (STEPS.findIndex(z => z.name === q) + 1));      // steps are named, so that they can move
-  $('head').textContent = s.h; $('say').textContent = say; view.setAttribute('aria-label', s.h + ' ' + say); $('recap').hidden = !s.recap;
+  $('say').textContent = say; view.setAttribute('aria-label', s.h + ' ' + say); $('recap').hidden = !s.recap;
   document.querySelectorAll('[data-ctl]').forEach(e => e.hidden = !s.ctl.includes(e.dataset.ctl));
   $('back').disabled = n === 0; $('go').textContent = n === STEPS.length - 1 ? 'Start over' : 'Next →';
   document.querySelectorAll('nav button').forEach((b, i) => i === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   if (!quiet) history.replaceState(null, '', '#' + (n + 1)); sync();
 }
+function toScene(n) { S.scene = clamp(n, 0, (step().scenes?.length || 1) - 1); S.sceneAt = S.since; S.paused = false; sync(); }      // back from the first scene plays it again
+const onward = d => { const n = S.scene + d; n >= 0 && n < (step().scenes?.length || 1) ? toScene(n) : goTo(at() + d); };      // what the keys do: through the scenes, then on to the next step
+$('sceneBack').onclick = () => toScene(S.scene - 1); $('sceneOn').onclick = () => toScene(S.scene + 1);
 const pause = () => { S.paused = !S.paused; sync(); };
 $('pause').onclick = pause; $('back').onclick = () => goTo(at() - 1); $('go').onclick = () => goTo((at() + 1) % STEPS.length);
 
 /* ---------- the controls (REPLACE) ---------- */
 // A control changes S and nothing else. sync makes every control say what S says: after a step opens, after a control moves, after a saved view is put back.
 function sync() {
+  const s = step(), last = S.scene >= (s.scenes?.length || 1) - 1;      // KEEP these three lines: the headline, the scene buttons, and Back and Next, which stay away in the middle of a step's scenes
+  $('head').textContent = s.scenes?.[S.scene].h || s.h; $('scenes').hidden = !s.scenes; $('sceneOut').textContent = `scene ${S.scene + 1} of ${s.scenes?.length}`; $('sceneOn').disabled = last;
+  $('sceneBack').textContent = '‹'; $('sceneBack').setAttribute('aria-label', S.scene ? 'Previous scene' : 'Play this scene again'); $('back').style.visibility = last || !S.scene ? '' : 'hidden'; $('go').style.visibility = last ? '' : 'hidden';
   $('count').value = S.power; $('countOut').textContent = count(); $('pause').textContent = S.paused ? 'Play' : 'Pause';
 }
 $('count').oninput = e => { S.power = +e.target.value; sync(); };
@@ -189,7 +213,7 @@ RECAP.forEach(([to, name, what], i) => { const b = document.createElement('butto
 document.addEventListener('keydown', e => {   // Page Up and Page Down are what a slide clicker sends
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const slider = e.target.type === 'range', move = { ArrowRight:1, PageDown:1, ArrowLeft:-1, PageUp:-1 }[e.key];
-  if (move && !e.repeat && !(slider && e.key.startsWith('Arrow'))) { e.preventDefault(); goTo(at() + move); }
+  if (move && !e.repeat && !(slider && e.key.startsWith('Arrow'))) { e.preventDefault(); onward(move); }
   if (e.code === 'Space' && !e.repeat && !['BUTTON', 'INPUT'].includes(e.target.tagName)) { e.preventDefault(); pause(); }
 });
 document.addEventListener('click', e => { if (e.detail && e.target.closest('button')) document.activeElement?.blur(); });   // after a mouse click, Space pauses again
@@ -209,12 +233,15 @@ function size() { const d = Math.max(2, window.devicePixelRatio || 1); view.widt
 const PROBE = {
   trace:['the trace', (px, py, w) => { const i = Math.round((px - 50) / (w - 60) * (N - 1)); if (i < 0 || i >= N) return {}; const k = moment(i); return { moment:k, truth:+truth(k).toFixed(2), reading:+(truth(k) + READ[k][0]).toFixed(2), ...(step().averaged && { average:+(truth(k) + noiseLeft(k, count())).toFixed(2) }) }; }],
   recap:['the whole trip', () => ({})],
+  gather:['readings of one moment', (px, py) => { const i = Math.round((py - 44) / 21); return S.scene || i < 0 || i > 15 ? {} : { reading:i + 1, error:+READ[17][i].toFixed(2) }; }],
   bars:['noise left', (px, py, w) => { const p = Math.floor((px - 10) / ((w - 20) / 7)); return p < 0 || p > 6 ? {} : { readings:2 ** p, measured:+measured(2 ** p).toFixed(3), theory:+(NOISE / Math.sqrt(2 ** p)).toFixed(3) }; }],
 };
 window.pageContext = {
   id:'averaging',                                 // (REPLACE) a short name for this page
   steps:STEPS.map(s => s.name),
   goTo:name => goTo(name),
+  scenes:Object.fromEntries(STEPS.filter(s => s.scenes).map(s => [s.name, s.scenes.map(q => q.lasts)])),      // how long each scene of a step plays, so that check can look at its end
+  goToScene:n => toScene(n),
   getState:() => JSON.parse(JSON.stringify(S)),
   setState(saved, { hold = false } = {}) {        // hold: stay at that moment instead of playing on
     const was = JSON.parse(JSON.stringify(saved)), n = Math.max(0, STEPS.findIndex(s => s.name === was.step));      // a step that no longer exists falls back to the first
@@ -224,14 +251,14 @@ window.pageContext = {
     sync();
   },
   describe(clientX, clientY) {
-    const n = at() + 1, title = `step ${n}, ${S.step}`, box = view.getBoundingClientRect(), x = (clientX - box.left) * W / box.width, y = (clientY - box.top) * H / box.height;
+    const n = at() + 1, scene = step().scenes && { scene:S.scene + 1 }, title = `step ${n}, ${S.step}` + (scene ? `, scene ${scene.scene}` : ''), box = view.getBoundingClientRect(), x = (clientX - box.left) * W / box.width, y = (clientY - box.top) * H / box.height;
     if (step().recap || x < 0 || y < 0 || x > W || y > H) {       // off the picture: the headline, the caption, a control, a box of the last step
       const e = document.elementFromPoint(clientX, clientY), id = e?.closest('[id]')?.id || 'page', words = (e?.closest('button, label')?.innerText || '').replace(/\s+/g, ' ').trim();
-      return { region:id, label:`${title}: ${words || { head:'headline', say:'caption' }[id] || id}`, data:{ step:S.step }, order:n };
+      return { region:id, label:`${title}: ${words || { head:'headline', say:'caption' }[id] || id}`, data:{ step:S.step, ...scene }, order:n };
     }
     const near = Object.keys(step().show).map(k => { const [a, b, w, h] = S.panels[k].r; return { k, a, b, w, h, off:Math.hypot(Math.max(a - x, 0, x - a - w), Math.max(b - y, 0, y - b - h)) }; }).sort((p, q) => p.off - q.off)[0];
     const [name, read] = PROBE[near.k], found = Object.entries(read(x - near.a, y - near.b, near.w, near.h));
-    return { region:near.k, label:`${title}: ${[name, ...found.map(([key, v]) => `${key} ${v}`)].join(', ')}`, data:{ step:S.step, ...Object.fromEntries(found) }, order:n };
+    return { region:near.k, label:`${title}: ${[name, ...found.map(([key, v]) => `${key} ${v}`)].join(', ')}`, data:{ step:S.step, ...scene, ...Object.fromEntries(found) }, order:n };
   },
 };
 
