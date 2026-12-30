@@ -61,7 +61,8 @@ style.textContent = `
   button:focus-visible, textarea:focus-visible, .item:focus-visible { outline:2px solid #6aa9d8; outline-offset:1px; }
   textarea { display:block; width:100%; resize:vertical; border:1px solid #bbb; border-radius:5px; padding:6px 8px; background:#fff; }
   .main, .main:hover { background:#333; border-color:#333; color:#fff; } .row { display:flex; gap:6px; align-items:center; } .gap { flex:1; } .soft { color:#666; font-size:12px; } .bad { color:#b3261e; }
-  .tab { position:fixed; right:10px; bottom:10px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,0.25); font-size:13px; opacity:0.85; } .tab:hover { opacity:1; } .tab.off { color:#b3261e; }
+  .tab { position:fixed; right:10px; bottom:10px; background:#fff; box-shadow:0 1px 5px rgba(0,0,0,0.25); font-size:13px; opacity:0.85; } .tab:hover { opacity:1; } .tab.off { color:#b3261e; } .away { display:none; }
+  .full { position:fixed; top:10px; right:12px; padding:5px; line-height:0; border-color:transparent; background:rgba(255,255,255,0.7); color:#5a5a5a; opacity:0.5; } .full:hover, .full:focus-visible { opacity:1; }
   .ask { position:fixed; width:340px; padding:10px; background:#fff; border:1px solid #999; border-radius:8px; box-shadow:0 6px 24px rgba(0,0,0,0.3); display:grid; gap:8px; }
   .kinds button[aria-pressed=true] { background:#0072B2; border-color:#0072B2; color:#fff; }
   .drawer { position:fixed; top:0; bottom:0; right:0; width:min(360px, 90vw); background:#fff; border-left:1px solid #999; box-shadow:0 0 20px rgba(0,0,0,0.25); display:flex; flex-direction:column; }
@@ -116,7 +117,10 @@ async function save() {
 /* ---------- the drawer ---------- */
 const tab = make('button', { type:'button', className:'tab', onclick:() => toggle() }), list = make('div', { className:'list' }), resolvedToo = make('button', { type:'button', onclick:() => { showResolved = !showResolved; draw(); } });
 const drawer = make('div', { className:'drawer', hidden:true, role:'complementary', 'aria-label':'Comments on this page' }, make('div', { className:'row top' }, make('b', { textContent:'Comments' }), make('span', { className:'gap' }), resolvedToo, make('button', { type:'button', textContent:'Close', onclick:() => toggle(false) })), list);
-root.append(tab, drawer);
+const full = make('button', { type:'button', className:'full', title:'Present full screen (Esc leaves)', 'aria-label':'Present full screen', hidden:!document.fullscreenEnabled || !!document.getElementById('present'), onclick:() => { full.blur(); document.documentElement.requestFullscreen().catch(() => {}); } });      // for a page without the starter's own button
+full.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg>';
+root.append(full, tab, drawer);
+const presenting = () => { for (const b of [tab, full]) b.classList.toggle('away', !!document.fullscreenElement); }; document.addEventListener('fullscreenchange', presenting); presenting();      // an audience need not see the buttons; right-click still comments
 let comments = [], stamp = '', showResolved = false, chosen = null, offline = false; const drafts = {}, trouble = {};
 function toggle(on = drawer.hidden) { drawer.hidden = !on; tab.hidden = on; if (!on) { hideMark(); drawer.classList.remove('left'); } draw(); }
 function visit(c) {

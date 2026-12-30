@@ -9,6 +9,7 @@ One HTML file that explains one thing by stepping through it. The reader presses
 - **One file, nothing fetched.** Styles, script and data are all inside it. It opens from disk with no internet, and it can be mailed or dropped in any folder.
 - **One window, no scrolling.** Everything fits 1366 x 768 at every step. A clicker cannot scroll, and a picture half off the screen explains nothing. The stylesheet does this by making the picture as wide as the window's height allows (the `.main` rule); if you add rows of page furniture, raise the 262 in that rule to match.
 - **Steps drive everything.** Next and Back, the arrow keys, Page Up and Page Down (what a clicker sends), numbered buttons along the bottom, and the step number in the address bar. Space pauses.
+- **Presenting.** A faint icon in the top right corner fills the screen, as in Google Slides, and Esc leaves. The step numbers, Back, Next and the Comments button go; the headline, picture, caption and the step's own controls stay and grow with the screen, and the keys or a clicker turn the steps. It is all in the template: the `#present` button, its line of script and the `:fullscreen` rules. To give it to a page made before it existed, copy those three. On a page without the button the comment layer puts the same icon there, but only while the page is served, and it only fills the screen: nothing is hidden or resized. A page that adds a control with a size in pixels needs a `:fullscreen` rule for it.
 
 ## Each step
 

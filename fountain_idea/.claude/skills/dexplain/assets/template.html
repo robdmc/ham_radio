@@ -6,7 +6,7 @@
 <title>Averaging pulls a steady value out of noise</title>
 <!--
   dexplain starter page: a working stepped explanation. Copy it, keep the frame, replace the subject.
-  KEEP:    the stylesheet, the page's layout, the drawing helpers, goTo, the keys, the clock, window.pageContext.
+  KEEP:    the stylesheet, the page's layout, the drawing helpers, goTo, the keys, the full-screen button, the clock, window.pageContext.
   REPLACE: every block marked (REPLACE): the title, the controls in the row, the subject, STEPS, RECAP, S's own values, DRAW,
            sync and the control handlers, PROBE, and the id in window.pageContext.
   Why each part is as it is: references/page-shape.md. What window.pageContext must do: references/contract.md.
@@ -41,6 +41,19 @@
   nav button { min-width:28px; padding:2px 5px; font-size:14px; border-color:var(--line); background:none; color:var(--soft); }
   nav button[aria-current=step] { background:#333; border-color:#333; color:#fff; }
   nav span { margin:0 4px 0 10px; } nav span:first-child { margin-left:0; }
+  /* Presenting: the button in the corner fills the screen, and the browser's own Esc leaves. Step numbers, Back and Next go (the keys and a clicker turn the steps);
+     the step's own controls stay. --u is one pixel of a 1366 x 768 window, so the words grow with the screen. 226 is the 262 above without the step numbers. */
+  #present { position:fixed; top:10px; right:12px; padding:5px; line-height:0; border-color:transparent; background:none; color:var(--soft); opacity:0.5; }
+  #present:hover, #present:focus-visible { opacity:1; }
+  :root:fullscreen { --u:min(100vw / 1366, 100vh / 768); }
+  :fullscreen body { min-height:100vh; padding:calc(10 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u)); display:grid; align-content:center; }
+  :fullscreen :is(nav, #back, #go, #present) { display:none; }
+  :fullscreen .main { width:min(100%, calc((100vh - 226 * var(--u)) * 1000 / 520)); }
+  :fullscreen h1 { margin-bottom:calc(8 * var(--u)); font-size:calc(33 * var(--u)); }
+  :fullscreen #say { margin:calc(9 * var(--u)) auto calc(6 * var(--u)); font-size:calc(20 * var(--u)); }
+  :fullscreen .row { min-height:calc(36 * var(--u)); font-size:calc(17 * var(--u)); }
+  :fullscreen input[type=range] { width:calc(170 * var(--u)); }
+  :fullscreen .scenes button { width:calc(30 * var(--u)); height:calc(30 * var(--u)); font-size:calc(22 * var(--u)); }
   /* the last step's boxes, laid over the picture and sized with it */
   #recap { position:absolute; inset:3cqw 2.5cqw; display:grid; grid-template-columns:repeat(3, 1fr); grid-auto-rows:min-content; gap:2cqw 2.4cqw; }
   #recap button { display:flex; flex-direction:column; gap:0.6cqw; padding:1.4cqw; text-align:left; font-size:2.15cqw; line-height:1.25; background:#fff; border:0.2cqw solid var(--at); border-radius:0.9cqw; }
@@ -68,6 +81,7 @@
   </div>
   <nav id="nav" aria-label="Steps"></nav>
 </div>
+<button id="present" title="Present full screen (Esc leaves)" aria-label="Present full screen"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
 
 <script>
 'use strict';
@@ -195,6 +209,7 @@ const onward = d => { const n = S.scene + d; n >= 0 && n < (step().scenes?.lengt
 $('sceneBack').onclick = () => toScene(S.scene - 1); $('sceneOn').onclick = () => toScene(S.scene + 1);
 const pause = () => { S.paused = !S.paused; sync(); };
 $('pause').onclick = pause; $('back').onclick = () => goTo(at() - 1); $('go').onclick = () => goTo((at() + 1) % STEPS.length);
+$('present').hidden = !document.fullscreenEnabled; $('present').onclick = () => document.documentElement.requestFullscreen().catch(() => {});      // the stylesheet's :fullscreen rules do the rest
 
 /* ---------- the controls (REPLACE) ---------- */
 // A control changes S and nothing else. sync makes every control say what S says: after a step opens, after a control moves, after a saved view is put back.
