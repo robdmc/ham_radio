@@ -3847,3 +3847,23 @@ Kept as it was: what is invented must be said to be invented on the step. Slide 
 The journey page keeps its own older names (stage, stages, heads); the template's are scene, scenes, playing.
 
 refs: commit 8c2506c, commit 2931dba, .claude/skills/dexplain/references/page-shape.md, .claude/skills/dexplain/references/contract.md, .claude/skills/dexplain/assets/template.html:toScene, .claude/skills/dexplain/scripts/dexplain.py:check, 2026-12-30.58544388
+
+<!-- dnote:entry 2026-12-30.59595796
+timestamp: 2026-12-30T11:33:15-05:00
+marker: finding
+parent_commit: "051edcf"
+headline: "dexplain works through a symlink in another project, once uv is kept from taking that project's environment"
+-->
+## 2026-12-30.59595796 · [finding] · dexplain works through a symlink in another project, once uv is kept from taking that project's environment · 051edcf
+
+The dexplain skill can be symlinked into another directory's .claude/skills/ and used there. Its records go to that project's own _dexplain_/, and nothing in the skill is tied to this project.
+
+It needed one fix. When the other directory has a pyproject.toml, `uv run` on the linked script took that project as its own: it made .venv and uv.lock there and installed its dependencies, and if they could not be resolved dexplain did not run at all. dexplain.py now opens with an inline script block (requires-python >= 3.10, no dependencies), so uv runs it apart from any project.
+
+A gotcha for testing this (uv 0.12.21): uv goes by the script's path as typed. Called by its real path from inside the same project, the unfixed script ran fine; only the path through the link showed the fault.
+
+Checked through a link, in a scratch project whose dependencies cannot be resolved (2026-12-30): open, check on every step and scene, and stop all work, and no .venv or uv.lock appears. Commenting in the browser was not tried there.
+
+Still so: the skill is on the fountain-idea branch and not on main, so a link to it breaks when this repo has main checked out. Claude suggested moving it to claude_tools, where the ddag and dviz links point; Rob has not decided.
+
+refs: commit 051edcf, .claude/skills/dexplain/scripts/dexplain.py
