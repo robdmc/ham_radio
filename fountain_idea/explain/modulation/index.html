@@ -37,6 +37,18 @@
   #recap button { position:relative; display:flex; flex-direction:column; gap:0.6cqw; padding:1.4cqw; text-align:left; font-size:2.15cqw; line-height:1.25; background:#fff; border:0.2cqw solid var(--at); border-radius:0.9cqw; }
   #recap button:hover { background:#f4f8fb; }
   #recap b { font-size:2.7cqw; line-height:1.15; color:var(--at); }
+  /* Presenting: the button in the corner fills the screen, and the browser's own Esc leaves. Step numbers, Back and Next go (the keys and a clicker turn the steps);
+     the step's own controls stay. --u is one pixel of a 1366 x 768 window, so the words grow with the screen. 226 is the 262 above without the step numbers. */
+  #present { position:fixed; top:10px; right:12px; padding:5px; line-height:0; border-color:transparent; background:none; color:var(--soft); opacity:0.5; }
+  #present:hover, #present:focus-visible { opacity:1; }
+  :root:fullscreen { --u:min(100vw / 1366, 100vh / 768); }
+  :fullscreen body { min-height:100vh; padding:calc(10 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u)); display:grid; align-content:center; }
+  :fullscreen :is(nav, #back, #go, #present) { display:none; }
+  :fullscreen .main { width:min(100%, calc((100vh - 226 * var(--u)) * 1000 / 520)); }
+  :fullscreen h1 { margin-bottom:calc(8 * var(--u)); font-size:calc(33 * var(--u)); }
+  :fullscreen #say { margin:calc(9 * var(--u)) auto calc(6 * var(--u)); font-size:calc(20 * var(--u)); }
+  :fullscreen .row { min-height:calc(36 * var(--u)); font-size:calc(17 * var(--u)); }
+  :fullscreen input[type=range] { width:calc(170 * var(--u)); }
 </style>
 </head>
 <body>
@@ -66,6 +78,7 @@
   </div>
   <nav id="nav" aria-label="Steps"></nav>
 </div>
+<button id="present" title="Present full screen (Esc leaves)" aria-label="Present full screen"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
 
 <script>
 'use strict';
@@ -575,6 +588,7 @@ $('another').onclick = () => { S.pick++; };
 $('pass').onclick = () => { S.pass = (S.pass + 1) % 6; S.passAge = 0; S.paused = true; sync(); };
 const pause = () => { if (stopped()) S.paused = S.touched = false; else S.paused = true; sync(); };      // on the first step Play also lets go of a hand that was dragged
 $('pause').onclick = pause; $('back').onclick = () => goTo(S.now - 1); $('go').onclick = () => goTo((S.now + 1) % STEPS.length);
+$('present').hidden = !document.fullscreenEnabled; $('present').onclick = () => document.documentElement.requestFullscreen().catch(() => {});      // the stylesheet's :fullscreen rules do the rest
 STEPS.forEach((s, i) => { if (s.part) { const e = document.createElement('span'); e.textContent = s.part; $('nav').append(e); } const b = document.createElement('button'); b.textContent = i + 1; b.title = s.short; b.setAttribute('aria-label', `Step ${i + 1}: ${s.short}`); b.onclick = () => goTo(i); $('nav').append(b); });
 RECAP.forEach(([to, name, what], i) => { const b = document.createElement('button'), t = document.createElement('b'), p = document.createElement('span'); t.textContent = `${i + 1}. ${name}`; p.textContent = what; b.style.setProperty('--at', i < 4 ? COL[0] : PURPLE); b.append(t, p); b.onclick = () => goTo(STEPS.findIndex(z => z.short === to)); $('recap').append(b); });
 document.addEventListener('keydown', e => {   // Page Up and Page Down are what a slide clicker sends

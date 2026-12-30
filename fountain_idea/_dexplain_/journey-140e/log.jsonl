@@ -141,3 +141,4 @@
 {"type": "status", "time": "2026-12-30T11:36:52-05:00", "comment": "cc53187", "status": "resolved", "by": "user", "version": "fd4bfc8383e0dd95"}
 {"type": "reply", "id": "r632da1", "time": "2026-12-30T11:38:29-05:00", "comment": "cc53187", "author": "agent", "text": "Changed again, because names beside the chunk looked crowded. In {Rob}, the names are now small and faint, written over the bars themselves, on rows that have no bar. They move with the chunk, and the arrows are back where they were."}
 {"type": "status", "time": "2026-12-30T11:38:29-05:00", "comment": "cc53187", "status": "changed", "by": "agent", "version": "4aef6528fae70db5"}
+{"type": "status", "time": "2026-12-30T11:40:00-05:00", "comment": "cc53187", "status": "resolved", "by": "user", "version": "4aef6528fae70db5"}

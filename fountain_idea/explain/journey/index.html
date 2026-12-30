@@ -44,6 +44,19 @@
   .sym { color:#fff; border-color:transparent; font-weight:600; }
   .sym:hover { filter:brightness(1.12); }
   #symA, #symA:hover { background:var(--A); } #symB, #symB:hover { background:var(--B); } #symC, #symC:hover { background:var(--C); }
+  /* Presenting: the button in the corner fills the screen, and the browser's own Esc leaves. Step numbers, Back and Next go (the keys and a clicker turn the steps);
+     the step's own controls stay. --u is one pixel of a 1366 x 768 window, so the words grow with the screen. 237 is the 273 above without the step numbers. */
+  #present { position:fixed; top:10px; right:12px; padding:5px; line-height:0; border-color:transparent; background:none; color:var(--soft); opacity:0.5; }
+  #present:hover, #present:focus-visible { opacity:1; }
+  :root:fullscreen { --u:min(100vw / 1366, 100vh / 768); }
+  :fullscreen body { min-height:100vh; padding:calc(10 * var(--u)) calc(20 * var(--u)) calc(14 * var(--u)); display:grid; align-content:center; }
+  :fullscreen :is(nav, #back, #go, #present) { display:none; }
+  :fullscreen .main { width:min(100%, calc((100vh - 237 * var(--u)) * 1000 / 520)); }
+  :fullscreen h1 { margin-bottom:calc(8 * var(--u)); font-size:calc(33 * var(--u)); }
+  :fullscreen #say { margin:calc(9 * var(--u)) auto calc(6 * var(--u)); font-size:calc(20 * var(--u)); }
+  :fullscreen .row { min-height:calc(36 * var(--u)); font-size:calc(17 * var(--u)); }
+  :fullscreen input[type=range] { width:calc(170 * var(--u)); }
+  :fullscreen .stepper button { width:calc(30 * var(--u)); height:calc(30 * var(--u)); font-size:calc(22 * var(--u)); }
 </style>
 </head>
 <body>
@@ -77,6 +90,7 @@
   </div>
   <nav id="nav" aria-label="Steps"></nav>
 </div>
+<button id="present" title="Present full screen (Esc leaves)" aria-label="Present full screen"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6V2h4M12 2h4v4M16 12v4h-4M6 16H2v-4"/></svg></button>
 
 <script>
 'use strict';
@@ -1051,6 +1065,7 @@ function goTo(to, quiet) {           // a step's name or its number from 0
 const held = () => Object.values(S.auto).includes(false) || step().dial === 'drag' && S.touched;      // the reader has hold of something
 const pause = () => { if (held()) { S.auto = {}; S.touched = S.paused = false; } else S.paused = !S.paused; sync(); };
 $('pause').onclick = pause; $('back').onclick = () => goTo(at() - 1); $('go').onclick = () => goTo((at() + 1) % STEPS.length);
+$('present').hidden = !document.fullscreenEnabled; $('present').onclick = () => document.documentElement.requestFullscreen().catch(() => {});      // the stylesheet's :fullscreen rules do the rest
 
 /* ---------- the controls ---------- */
 // A control changes S and nothing else. Taking hold of a slider stops it playing by itself; Play hands it back.
