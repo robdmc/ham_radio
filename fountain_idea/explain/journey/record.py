@@ -69,7 +69,7 @@ def pack(r, rec):
     return dict(text=r["text"], cost=ints(r["cost"], 100), squeezed=r["raw"].hex(), mask=mask(bytes(r["size"])).hex(), block=r["block"].hex(), crc=f"{gmsk.crc24(r['block']):06x}", k=m.code.k, perm=ints(m.code.perm), order=ints(m.code.order[:1400]),
         v="".join(map(str, r["v"][:534])), known="".join(str(int(x)) for x in m.known[:534]), flip=["".join(map(str, f)) for f in m.flip[:470]], n=n, snr=r["snr"], band=int(re.search(r"_(\d+)_", Path(rec).name)[1]), t0=round(r["t0"], 4), off=round(r["off"], 1), hit=[round(float(x), 4) for x in hit],
         map=["".join(chr(48 + min(74, int(x * 25))) for x in row) for row in A], mapF=[float(F[0]), find.STEP * 4], mapT=16 / find.RATE,
-        air=pair(good["raw"][:N] * unit, 100), clean=pair(clean * unit, 100), z=[pair(s[0][:N] * unit, 100) for s in (seen[0], seen[-1])], H=[pair(s[1][:N] * unit, 100) for s in (seen[0], seen[-1])], w=[ints(s[2][:N] / unit ** 2, 100) for s in (seen[0], seen[-1])],
+        air=pair(good["raw"][:N] * unit, 100), clean=pair(clean * unit, 100), H=[pair(s[1][:N] * unit, 100) for s in seen],      # the path as fitted at every listen
         Q=["".join(chr(48 + int(round(x * 70))) for x in Q[:n].ravel()) for Q in good["Q"]], soft=[ints(np.clip(s[1], -20, 20), 10) for s in good["soft"]], wrong=[errs(r, s[1]) for s in good["soft"]],
         tries=[dict(t=round(t["n"] / m.rate, 2), wrong=errs(r, t["soft"][-1][1]), ok=t["ok"]) for t in own], looks=[dict(t=round(q["n"] / m.rate, 2), fits={s: [round(a, 1), round(b, 2)] for s, (a, b) in q["fits"].items()}) for q in L["looks"]],
         psd=[round(float(10 * np.log10(S[j % 800])), 1) for j in range(-150, 151)], psdStep=10)
