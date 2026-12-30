@@ -292,7 +292,7 @@ const STEPS = [
   { name:'Lean', h:'What comes out is a leaning for each bit, not a bit.',
     c:'Add up the odds of the phases where a bit is 1, and where it is 0. A symbol torn between neighbors on the dial leaves only one bit in doubt. We don’t just pick the winner, because the code repairs far more when it knows which guesses are shaky.',
     show:{ soft:[40, 15, 930, 490] }, snr:0, ctl:['snr', 'other'] },
-  { name:'Rob', part:'Repairing', h:'The receiver turns the wave into phase probabilities.', c:'', stages:5,
+  { name:'Rob', part:'Repairing', h:'The receiver turns the wave into phase probabilities.', c:'', stages:5, lasts:[9.6, 5.9, 2.8, 7.8, 7.7],
     heads:{ 1:'The turbo code updates every probability.', 2:'The checksum fails: some bits are still wrong.', 3:'So listen longer, and measure the whole signal again.', 4:'The checksum passes after multiple iterations.' },
     set:{ stage:0, stagedAt:0 }, show:{ outer:[0, 0, W, H] }, ctl:['stage'] },
   { name:'Enough', h:'With more signal, the wrong bits get fewer, then none.',
@@ -1034,7 +1034,7 @@ const say = s => (s.alone && !S.chained ? s.alone : s.c).replace(/\{(.+?)\}/g, (
 function goTo(to, quiet) {           // a step's name or its number from 0
   const n = typeof to === 'number' ? to : STEPS.findIndex(s => s.name === to); if (n < 0 || n >= STEPS.length) return;
   for (const k of ['dial', 'wave', 'lanes', 'sum', 'spec', 'pitch', 'path', 'refine']) if (step()[k]) S['last' + k[0].toUpperCase() + k.slice(1)] = step()[k];      // a picture that is leaving still needs to know what it was
-  const s = STEPS[n]; S.step = s.name; S.since = 0; S.tau = 0; S.paused = false; S.auto = {}; Object.assign(S, s.set); if (s.snr !== undefined && !S.snrSet) { S.snr = s.snr; receive(); }
+  const s = STEPS[n]; S.step = s.name; S.since = S.stage = S.stagedAt = 0; S.tau = 0; S.paused = false; S.auto = {}; Object.assign(S, s.set); if (s.snr !== undefined && !S.snrSet) { S.snr = s.snr; receive(); }
   for (const [k, r] of Object.entries(s.show)) { const p = S.panels[k]; if (!p || p.a < 0.02) S.panels[k] = { a:0, r:[...r], goal:r }; else p.goal = r; }      // a picture already up glides to its new place
   const said = say(s);
   $('head').textContent = s.h; $('say').textContent = said; view.setAttribute('aria-label', s.h + ' ' + said); $('recap').hidden = !s.recap;
@@ -1059,7 +1059,8 @@ function sync() {
   NAME.forEach((k, i) => { $('sym' + k).textContent = k + ': ' + bits(S.v[i]); }); $('alone').setAttribute('aria-pressed', !S.chained); $('chain').setAttribute('aria-pressed', S.chained);
 }
 for (const k of SLIDERS) $(k).oninput = e => { S[k] = +e.target.value; S.auto[k] = false; sync(); };
-const toStage = d => { S.stage = clamp(S.stage + d, 0, (step().stages || 1) - 1); S.stagedAt = S.since; sync(); }; $('stageBack').onclick = () => toStage(-1); $('stageOn').onclick = () => toStage(1);      // steps within one picture
+const toStage = d => { S.stage = clamp(S.stage + d, 0, (step().stages || 1) - 1); S.stagedAt = S.since; sync(); }; const onward = d => { const n = S.stage + d; n >= 0 && n < (step().stages || 1) ? toStage(d) : goTo(at() + d); };      // the keys go through a slide's scenes, then on
+$('stageBack').onclick = () => toStage(-1); $('stageOn').onclick = () => toStage(1);      // steps within one picture
 $('other').onclick = () => { if (step().show.soft) S.symbol = (S.symbol + 1) % SHOWN; else S.slot = (S.slot + 1) % CASES.length; };
 NAME.forEach((k, i) => $('sym' + k).onclick = () => { S.v[i] = (S.v[i] + 1) % 8; sync(); });
 $('phase').oninput = e => { S.hand = +e.target.value; S.touched = true; sync(); };
@@ -1078,7 +1079,7 @@ RECAP.forEach(([to, name, what], i) => { const b = document.createElement('butto
 document.addEventListener('keydown', e => {   // Page Up and Page Down are what a slide clicker sends
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const slider = e.target.type === 'range', move = { ArrowRight:1, PageDown:1, ArrowLeft:-1, PageUp:-1 }[e.key];
-  if (move && !e.repeat && !(slider && e.key.startsWith('Arrow'))) { e.preventDefault(); goTo(at() + move); }
+  if (move && !e.repeat && !(slider && e.key.startsWith('Arrow'))) { e.preventDefault(); onward(move); }
   if (e.code === 'Space' && !e.repeat && !['BUTTON', 'INPUT'].includes(e.target.tagName)) { e.preventDefault(); pause(); }
 });
 document.addEventListener('click', e => { if (e.detail && e.target.closest('button')) document.activeElement?.blur(); });   // after a mouse click, Space pauses again
@@ -1152,6 +1153,8 @@ window.pageContext = {
   id:'journey',
   steps:STEPS.map(s => s.name),
   goTo:name => goTo(name),
+  scenes:Object.fromEntries(STEPS.filter(s => s.lasts).map(s => [s.name, s.lasts])),      // how long each scene plays, for dexplain check
+  goToScene:n => { S.stage = n; S.stagedAt = S.since; sync(); },
   getState:() => JSON.parse(JSON.stringify(S)),
   setState(saved, { hold = false } = {}) {        // hold: stay at that moment instead of playing on
     const was = JSON.parse(JSON.stringify(saved)), n = Math.max(0, STEPS.findIndex(s => s.name === was.step));      // a step that no longer exists falls back to the first
