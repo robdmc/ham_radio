@@ -33,9 +33,12 @@ function capture(el, x, y, selected) {
     click:{ x:+x.toFixed(1), y:+y.toFixed(1), fx:part(x - r.left, r.width), fy:part(y - r.top, r.height) }, viewport:{ width:innerWidth, height:innerHeight, dpr:devicePixelRatio }, scroll:scrollState(el),
     ...(regions.length && { regions }), ...(described && { describe:described }), ...(state !== undefined && { state }), ...(errors.length && { errors }) };
 }
-const place = c => { const x = c.context; return Number.isFinite(x.describe?.order) ? x.describe.order : x.state === undefined ? x.scroll.y + x.click.y : 0; };      // where a comment comes in the page: what the page says, or how far down a plain page
-const where = c => c.describe?.label || [c.regions?.[0], c.element.text && `“${squeeze(c.element.text, 60)}”`].filter(Boolean).join(': ') || `<${c.element.tag}>`;
-const gone = c => { const s = c.state?.step, all = window.pageContext?.steps; return typeof s === 'string' && Array.isArray(all) && !all.includes(s) ? s : ''; };      // the step a comment was made on, if the page no longer has it
+// Steps are known by name: a page's steps move, so a number is worked out when it is shown, never taken from the log.
+const steps = () => Array.isArray(window.pageContext?.steps) ? window.pageContext.steps : null, stepOf = c => typeof c.state?.step === 'string' ? c.state.step : '';
+const place = c => { const x = c.context, s = stepOf(x), n = s && steps() ? steps().indexOf(s) : null; return n !== null ? (n < 0 ? Infinity : n + 1) : Number.isFinite(x.describe?.order) ? x.describe.order : x.state === undefined ? x.scroll.y + x.click.y : 0; };      // where a comment comes in the page: what the page says, or how far down a plain page; a step that is gone comes last
+const renumber = (label, s) => { const old = label?.match(/^step \d+, /)?.[0]; if (!old || !s || !label.startsWith(s, old.length) || !steps()) return label; const n = steps().indexOf(s); return (n < 0 ? '' : `step ${n + 1}, `) + label.slice(old.length); };
+const where = c => renumber(c.describe?.label, stepOf(c)) || [c.regions?.[0], c.element.text && `“${squeeze(c.element.text, 60)}”`].filter(Boolean).join(': ') || `<${c.element.tag}>`;
+const gone = c => { const s = stepOf(c); return s && steps() && !steps().includes(s) ? s : ''; };      // the step a comment was made on, if the page no longer has it
 const find = selector => { try { return document.querySelector(selector); } catch { return null; } };
 function restore(c, hold) {          // returns what went wrong, if anything
   let wrong = '';
@@ -125,6 +128,7 @@ function visit(c) {
   }));
 }
 const act = (id, event) => send(event).then(() => { trouble[id] = ''; }, e => { trouble[id] = `Not saved: ${e.message}`; }).then(draw);
+const named = text => text.replace(/\{([^{}]+)\}/g, (all, s) => steps()?.includes(s) ? `step ${steps().indexOf(s) + 1}` : steps() && comments.some(c => stepOf(c.context) === s) ? `“${s}” (no longer in the page)` : all);      // {A step's name} in an agent's reply, as in a caption; other braces stay as typed
 function item(c) {
   const shut = c.status === 'resolved', words = make('textarea', { rows:2, placeholder:'Reply', 'aria-label':'Reply', value:drafts[c.id] || '', id:'reply-' + c.id, oninput:() => drafts[c.id] = words.value });
   const reply = () => { const text = words.value.trim(); if (text) act(c.id, { type:'reply', comment:c.id, text }).then(() => { if (!trouble[c.id]) { delete drafts[c.id]; draw(); } }); };
@@ -132,7 +136,7 @@ function item(c) {
   return make('div', { className:`item${c.id === chosen ? ' on' : ''}${shut ? ' done' : ''}`, tabIndex:0, 'data-id':c.id, onclick:e => { if (!e.target.closest('button, textarea') && !String(root.getSelection?.() || '')) visit(c); } },
     make('div', { className:'row' }, make('span', { className:'chip ' + c.status, textContent:c.status }), make('span', { className:'soft', textContent:c.kind }), make('span', { className:'gap' }), make('span', { className:'soft', textContent:new Date(c.time).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) })),
     make('div', { className:'words', textContent:c.text }), make('div', { className:'soft', textContent:where(c.context) }), c.version !== VERSION && make('div', { className:'soft', textContent:gone(c.context) ? `The step “${gone(c.context)}” is no longer in the page.` : 'The page has changed since this comment.' }),
-    ...c.replies.map(r => make('div', { className:'said ' + r.author }, make('div', { className:'soft', textContent:r.author === 'agent' ? 'Agent' : 'You' }), make('div', { className:'words', textContent:r.text }))),
+    ...c.replies.map(r => make('div', { className:'said ' + r.author }, make('div', { className:'soft', textContent:r.author === 'agent' ? 'Agent' : 'You' }), make('div', { className:'words', textContent:r.author === 'agent' ? named(r.text) : r.text }))),
     trouble[c.id] && make('div', { className:'bad', textContent:trouble[c.id] }), c.id === chosen && words,
     make('div', { className:'row' }, c.id === chosen && make('button', { type:'button', className:'main', textContent:'Reply', onclick:reply }), make('span', { className:'gap' }), make('button', { type:'button', textContent:shut ? 'Reopen' : 'Resolve', onclick:() => act(c.id, { type:'status', comment:c.id, status:shut ? 'open' : 'resolved' }) })));
 }

@@ -371,7 +371,9 @@ def open_page(a):
 
 def where(c):
     x = c["context"]; el = x.get("element", {})
-    return (x.get("describe") or {}).get("label") or " / ".join(x.get("regions", [])) or f"<{el.get('tag')}> {el.get('text', '')[:70]}".strip()
+    label, step = (x.get("describe") or {}).get("label"), x["state"].get("step") if isinstance(x.get("state"), dict) else None
+    if label and isinstance(step, str) and (old := re.match(r"step \d+, ", label)) and label.startswith(step, old.end()): label = "step " + label[old.end():]      # steps move, so the number it had then would mislead
+    return label or " / ".join(x.get("regions", [])) or f"<{el.get('tag')}> {el.get('text', '')[:70]}".strip()
 
 
 def short(path): return str(path).removeprefix(os.getcwd() + os.sep) if path else "(the page's file is missing)"
@@ -419,6 +421,7 @@ def reply(a):
     c = find(project_of(a), a.id); text = (sys.stdin.read() if a.text == "-" else a.text).strip()
     if not text: sys.exit("no text")
     if a.status == "resolved" and a.by != "user": sys.exit("Only the user resolves a comment. If they told you to, add --by user.")
+    if a.by == "agent" and isinstance(c["context"].get("state"), dict) and c["context"]["state"].get("step") and (n := re.search(r"\bsteps? \d+", text, re.I)): print(f"note: the reply says {n[0]!r}, which goes stale when steps move; next time write the step's name in braces, {{Its name}}")
     append(Path(c["folder"]), reply_event(c, a.by, text)); print(f"replied to {c['id']}")
     if a.status: set_status(a)
 

@@ -97,7 +97,7 @@ Everything in `_dexplain_/` is committed by default except what `.gitignore` the
 | `D list [PAGE or PAGE-ID] [--status all] [--json]` | Open comments, on every page or one |
 | `D show ID [--json]` | The words, the thread, the region, the data, the state, and whether the page has changed since |
 | `D replay ID [--out FILE]` | Draws what they saw from the saved copy, with the click marked; prints the PNG's path |
-| `D reply ID "text" --status answered` | Replies and marks (`answered`, `changed`, `declined`). `-` as the text reads standard input |
+| `D reply ID "text" --status answered` | Replies and marks (`answered`, `changed`, `declined`). `{A step's name}` in the text is shown in the panel as that step's number at the time of reading. `-` as the text reads standard input |
 | `D status ID changed` | Marks without a reply. `resolved` needs `--by user` and is the user's to give |
 | `D check PAGE` | Loads the page in a headless browser and reports script errors, contract faults, and any step that does not fit the window. Exit 1 if it found a problem. It only reads: nothing is written to the page or to `_dexplain_/` |
 | `  --shots [DIR]` | Also saves one picture of each step, in DIR or else in the system's temporary folder; prints where |
@@ -113,6 +113,8 @@ Everything in `_dexplain_/` is committed by default except what `.gitignore` the
 **The server.** One for each project, on the first free port from 8778, on this machine only. It serves the project folder (never `_dexplain_/`, hidden files, or anything outside). Each run has a fresh token that every write must carry, and writes must come from its own pages: otherwise any website open in the browser could plant comments an agent would read as requests. Its errors go to `_dexplain_/server.log`.
 
 **In the browser.** Right-click opens the comment box (Shift+right-click gives the browser's own menu). Cmd or Ctrl+Enter saves, Esc cancels. The corner button lists the page's comments in page order; clicking one brings back that view and marks the spot. When the page's file changes, the open page reloads at the same view, but never over a half-written comment.
+
+**Step numbers.** The log keeps a comment's label as it was, number and all, but nothing shows that number again. For a page with steps, the panel finds the step by its name (`state.step` in `pageContext.steps`) and uses its number now, for the label and for the order of the list; comments on steps that are gone come last, without a number. `list` and `show` cannot see the page's steps, so they give the name alone.
 
 ## Limits
 
