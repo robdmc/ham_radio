@@ -3672,3 +3672,77 @@ This fits the reading in 2026-12-30.01472946 that listening again helps through 
 - One run, chosen as a clear example: -9 dB, k3fef 40 m noise, seed 7, measured path.
 
 refs: explain/journey/index.html:WAY, explain/journey/record.py:pack, 2026-12-30.01472946
+
+<!-- dnote:entry 2026-12-30.11613289
+timestamp: 2026-12-29T22:13:33-05:00
+marker: finding
+parent_commit: "ded9360"
+headline: "The path fit from known symbols alone is 14% off, not 30%; refits on the reader's guesses make our signal look a third too strong"
+supersedes: ["2026-12-30.02194717"]
+-->
+## 2026-12-30.11613289 · [finding] · The path fit from known symbols alone is 14% off, not 30%; refits on the reader's guesses make our signal look a third too strong · ded9360
+
+The path fit the receiver makes from the known symbols alone is off by 14% of the signal in the traced run, not 30%. The 30% in the entry this replaces belongs to a later fit: before its first decode, cpm.begin fits the path three times, the last two with the reader's own softened guesses at the unknown symbols, and record.py had kept only the third.
+
+Those two refits overestimate our signal's strength by about a third. Traced run (-9 dB, k3fef 40 m noise, seed 7):
+
+| Fit | Off by | Strength, times true | Twist off by |
+|---|---|---|---|
+| known symbols only | 14% | 0.93 | 7.7° |
+| after the two refits (pass 1) | 30% | 1.33 | 8.5° |
+| pass 2 | 13% | 1.11 | 5.0° |
+| pass 3 | 12% | 1.12 | 2.9° |
+
+- Not only this run: with 30 made noises of the same power on the same signal and path, the third fit read 1.33 times too strong on average, and was further off than the first in all 30.
+- With no noise the strength came out right (1.00).
+- Softening the guesses is part of the cause: with them unsoftened the traced run gave 1.21, not 1.33. The rest is not explained.
+- Reading hardly changed: 112, 115, 114 of 217 symbols right after the three fits; 102, 104, 104 on average over the made noises. Whether a fix would help decoding was not tried.
+- So twist, which falls steadily over the passes, describes the gain from listening again better than the percentages do. Still not proof that the path fit is what helps.
+
+Made noise and no-noise runs used one signal and one path. The scripts were throwaway.
+
+refs: explore/cpm.py:begin, explore/cpm.py:listen, explain/journey/record.py:pack, 2026-12-30.01472946
+
+<!-- dnote:entry 2026-12-30.11613813
+timestamp: 2026-12-29T22:13:33-05:00
+marker: decision
+parent_commit: "ded9360"
+headline: "Journey page reshaped by Rob's comments: a step for how the path turns our phase, and one leading from the channel to the code"
+supersedes: ["2026-12-30.02194203"]
+-->
+## 2026-12-30.11613813 · [decision] · Journey page reshaped by Rob's comments: a step for how the path turns our phase, and one leading from the channel to the code · ded9360
+
+The journey page (explain/journey/) is now 39 steps, reshaped by two rounds of Rob's comments and his replies. The order stands: channel first, then the code, then where they meet. What is recorded and what is made in the page is as in the entry this replaces.
+
+Two steps are new:
+- Twist: at three known stretches the expected wave turns until it lies on what arrived, and that angle is what the path did to our phase. Rob asked for this apart from the noise, so The air is now only about band noise.
+- Why a code: all 651 bits heard in the traced second, wrong ones marked, message first and spare bits after. Rob found the jump from the channel to the code abrupt, and nothing had said why more signal helps.
+
+Corrected:
+- Path drew the receiver's third fit but called it the one from the known symbols. It now draws the real first fit, and Listen again gives twist error in degrees (see the finding logged with this entry).
+- Twist first showed all five known symbols, and Rob saw that they differ. The first two bend to meet what came before; only the last three are the same every time.
+
+What Rob's comments asked for, useful for later pages:
+- Say what every color, axis and dot is, on the picture.
+- Keep labels off the thing they point at, and keep the fits that matter away from where a circle of phases is cut open.
+- Tie two pictures of the same thing together: Every route now marks which dots and which places belong to a column of odds.
+- Plain sentences. He called a caption that asked a question and then answered it "the most claude sounding sentence ever"; that habit is gone from the captions.
+
+The search map is in matplotlib's magma, his suggestion, tried without being sure he would like it.
+
+refs: explain/journey/index.html:STEPS, explain/journey/record.py:pack, _dexplain_/journey-140e/log.jsonl
+
+<!-- dnote:entry 2026-12-30.11614338
+timestamp: 2026-12-29T22:13:34-05:00
+parent_commit: "ded9360"
+headline: "dexplain: resolving a comment takes its marker off the page"
+-->
+## 2026-12-30.11614338 · dexplain: resolving a comment takes its marker off the page · ded9360
+
+In dexplain, resolving a comment now takes its marker off the page, whether it is resolved in the browser or from the command line. Rob asked for it: the circle stayed after he clicked Resolve.
+
+Only that comment's marker goes; one belonging to another comment stays. Visiting a comment that is already resolved, through Show resolved, still shows where it was.
+
+Tested in Chrome on a throwaway page: resolve this one, resolve another, revisit, and resolve by command line. A page already open must be reloaded once to get it.
+
+refs: .claude/skills/dexplain/scripts/client.js:refresh
