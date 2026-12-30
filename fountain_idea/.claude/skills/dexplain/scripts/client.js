@@ -74,10 +74,10 @@ style.textContent = `
 root.append(style);
 function make(name, props = {}, ...inside) { const e = document.createElement(name), { data, ...rest } = props; for (const [k, v] of Object.entries(rest)) k in e ? e[k] = v : e.setAttribute(k, v); e.append(...inside.filter(x => x !== null && x !== false && x !== undefined)); return e; }
 
-const mark = make('div', { className:'mark', hidden:true }); root.append(mark); let marked = null;
+const mark = make('div', { className:'mark', hidden:true }); root.append(mark); let marked = null, markedFor = null;      // what the mark points at, and the id of the comment it belongs to, if it is a saved one
 function placeMark() { if (!marked) return; const [x, y] = spot(marked); mark.style.left = x + 'px'; mark.style.top = y + 'px'; mark.classList.toggle('flip', x > innerWidth - 160); return [x, y]; }
-function showMark(c, label = '') { marked = c; mark.replaceChildren(...label ? [make('span', {}, label)] : []); mark.hidden = false; return placeMark(); }
-function hideMark() { marked = null; mark.hidden = true; }
+function showMark(c, label = '', id = null) { marked = c; markedFor = id; mark.replaceChildren(...label ? [make('span', {}, label)] : []); mark.hidden = false; return placeMark(); }
+function hideMark() { marked = markedFor = null; mark.hidden = true; }
 document.documentElement.append(host);
 
 if (REPLAY) { window.dexplainReplay = { restore:c => restore(c, false), mark:(c, label) => showMark(c, label) }; return; }
@@ -124,7 +124,7 @@ function visit(c) {
   chosen = c.id; const wrong = restore(c.context, true); trouble[c.id] = wrong; draw();
   requestAnimationFrame(() => requestAnimationFrame(() => {   // after the page has drawn itself again
     let [x, y] = spot(c.context); if (y < 0 || y > innerHeight) { find(c.context.selector)?.scrollIntoView({ block:'center', behavior:'instant' }); [x, y] = spot(c.context); }
-    drawer.classList.toggle('left', x > innerWidth - drawer.offsetWidth - 24); showMark(c.context, c.kind);
+    drawer.classList.toggle('left', x > innerWidth - drawer.offsetWidth - 24); showMark(c.context, c.kind, c.id);
   }));
 }
 const act = (id, event) => send(event).then(() => { trouble[id] = ''; }, e => { trouble[id] = `Not saved: ${e.message}`; }).then(draw);
@@ -182,7 +182,12 @@ window.addEventListener('scroll', placeMark, { capture:true, passive:true }); wi
 let waiting = null;                  // a view from before a reload that the page could not take back yet
 async function refresh() {
   const d = await api(`poll?page=${encodeURIComponent(PAGE)}&stamp=${encodeURIComponent(stamp)}`);
-  if (d.comments) { comments = d.comments; stamp = d.stamp; draw(); } return d;
+  if (d.comments) {
+    const shut = (all, id) => all.find(c => c.id === id)?.status === 'resolved';
+    if (markedFor && !shut(comments, markedFor) && shut(d.comments, markedFor)) hideMark();      // just resolved, here or from the command line; one already resolved keeps its mark when visited
+    comments = d.comments; stamp = d.stamp; draw();
+  }
+  return d;
 }
 function reload() {
   let state; try { state = plain(window.pageContext?.getState?.()); } catch { /* the old page may be broken; its view is lost, the reload is not */ }
