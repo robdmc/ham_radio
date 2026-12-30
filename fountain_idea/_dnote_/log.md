@@ -3555,3 +3555,76 @@ Left in: the template's sample still has an ask-then-reveal pair. Rob's way of e
 Rob also said dnote is the canonical memory for this project, not Claude's own memory files; not yet a ground rule.
 
 refs: .claude/skills/dexplain/SKILL.md ("Making a page"), .claude/skills/dexplain/references/page-shape.md, .claude/skills/dexplain/scripts/client.js:gone, .claude/skills/dexplain/references/contract.md
+
+<!-- dnote:entry 2026-12-30.01472431
+timestamp: 2026-12-29T19:24:32-05:00
+marker: decision
+parent_commit: "0df39d1"
+headline: "Explanation page explain/journey: channel first with the code as a black box, then the code; they meet at listening again"
+-->
+## 2026-12-30.01472431 · [decision] · Explanation page explain/journey: channel first with the code as a black box, then the code; they meet at listening again · 0df39d1
+
+A second explanation page, explain/journey/, follows one real message from text to text in 25 steps. Its order is Rob's: overview, then the channel with the code as a box that says "not yet" or "done", then the code, then the one place they meet (listening again).
+
+Why: the first draft went text, coding, modulation, demodulation, and Rob found the coding came too early and too dense. Rejected: that order, and the encoder wiring diagram and 5 x 280 cell grid that went with it. The turbo code is now a crossword with Across and Down solvers.
+
+What Rob's comments asked for, useful for any later page:
+- say WHY each thing is done, in the caption
+- introduce a term before using it (the glide)
+- simple pictures; busy ones lose him
+- a question in a comment is often a request to change the page
+
+State: 10 comments handled; 3 open from 19:20-19:22 on 2026-12-29 (steps One glide, Glide, Known symbols: he wants waveform time series there).
+
+The page is built from a real run (k3fef 40 m recording, -9 dB, seed 7, measured path); record.py rewrites its DATA line and nothing else. index.html is edited by hand.
+
+The size-dependent scramble (2026-12-27.63480894, never put to Rob then) has now been explained to him; he resolved that comment without objecting, which is not a recorded decision. The reason the page's replies gave for the per-symbol scramble (Cpm.flip) is Claude's inference; no reason is recorded.
+
+refs: explain/journey/index.html:STEPS, explain/journey/record.py:pack, explore/talk.py:hear, _dexplain_/journey-140e/log.jsonl, 2026-12-29.53794607
+
+<!-- dnote:entry 2026-12-30.01472946
+timestamp: 2026-12-29T19:24:32-05:00
+marker: finding
+parent_commit: "0df39d1"
+headline: "In one traced run listening again read few more symbols (113 to 129 of 217) but took 32 wrong bits to none"
+-->
+## 2026-12-30.01472946 · [finding] · In one traced run listening again read few more symbols (113 to 129 of 217) but took 32 wrong bits to none · 0df39d1
+
+In one traced run, listening again improved the symbol readings only a little, yet took the message from 32 wrong bits to none.
+
+| listen | likeliest phase right, of 217 | coded bits leaning wrong, of 651 | message bits wrong after its three decoder rounds, of 280 |
+|---|---|---|---|
+| 1 | 113 | 120 | 29, 26, 32 |
+| 2 | 126 | 110 | 20, 13, 12 |
+| 3 | 129 | 102 | 3, 0, 0 |
+
+- Decoder rounds alone went nowhere on the first listen.
+- Earlier tries on less signal ended at 16 to 43 wrong bits; the receiver's own estimate of what it had heard rose from 60% of need at 0.50 s to 98% at 1.00 s, where the check passed.
+- One run only: 88 characters, 31 bytes in a 32-byte block, -9 dB, a measured path, 40 m noise. Chosen from eight seeds because it makes a clear example, so not typical.
+- The readings leave out what the decoder already believed of the same symbol, so the gain comes from the path fit and the neighbours.
+
+Rerun: uv run explain/journey/record.py "explore/recordings/k3fef_7060000_2026-12-25T19:57:10.554Z.wav" --snr -9 --seed 7 (about 4 s).
+
+refs: explain/journey/record.py:run, explore/cpm.py:Cpm.attempt, explore/cpm.py:Cpm.listen
+
+<!-- dnote:entry 2026-12-30.01473442
+timestamp: 2026-12-29T19:24:33-05:00
+marker: decision
+parent_commit: "0df39d1"
+headline: "dexplain shows steps by name: labels, panel order and replies follow a step when it moves"
+-->
+## 2026-12-30.01473442 · [decision] · dexplain shows steps by name: labels, panel order and replies follow a step when it moves · 0df39d1
+
+dexplain now finds a comment's step by its name and works out the number when it shows it. An agent's reply names a step in braces, {Crossword}, and the panel shows its number at that moment.
+
+Why: the journey page was reordered with ten comments on it. None was lost, comments on moved steps opened the right one, and replay still drew the deleted steps. But labels, panel order and replies kept the old step numbers. Rejected: rewriting the log, which is only ever added to.
+
+- Comments on deleted steps come last, without a number. `list` and `show` give the name only, since they can't see the live page.
+- `reply` prints a note when the text has a bare step number.
+- Not covered: replies already written, and the first walkthrough's three comments, whose page keeps its step under `short` instead of `step`.
+
+Seen and not fixed: the click mark returns to the same spot although other words may be there now; clicking a comment on a deleted step changes nothing in the page, and the panel doesn't offer the saved picture.
+
+Checked on a copy, by moving a step and reading the panel again.
+
+refs: .claude/skills/dexplain/scripts/client.js:renumber,named,place; .claude/skills/dexplain/scripts/dexplain.py:where,reply; .claude/skills/dexplain/references/contract.md; 2026-12-29.85112326
