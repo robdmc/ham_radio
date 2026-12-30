@@ -500,6 +500,11 @@ function stack(x, top, w, list, get, scale = 1) {
 const OPENING = [SLOT[0], SLOT[1], SLOT[2], SLOT[3], null, CHUNK.length - 1], ADDED = [133, null, 145];      // the first chunk, and what the next 0.05 s brings
 const measured = s => (S.stage > 2 ? LISTENS[0] : CHUNK)[s];      // the first try's odds; once the signal has grown, all of it measured again
 const BIGGER = [...OPENING, ...ADDED], INPUT = 92, OUTPUT = 688, COLUMN = 84, TOPS = 44, MIDDLE = 229;      // the outer loop's scenes: where a column goes in, where one comes out, and the height the arrows run at
+const NAMES = ['1', '2', '3', '4', null, 'N', 'N+1', null, 'M'];      // what the symbols of BIGGER are called on the picture
+function names(x) {                  // written faintly over a column of odds: which symbol each part is, the new ones in blue. Symbols 1 to 4 are named low down, where none of them has a bar
+  const [list, scale] = symbolsNow(); let Y = TOPS;
+  list.forEach((s, i) => { if (s !== null) { const old = i < OPENING.length; g.save(); g.globalAlpha *= old ? 0.55 : 0.8; text('symbol ' + NAMES[i], x + COLUMN / 2, Y + (i < 4 ? 62 : 40) * scale, 13, old ? INK : COL[0], 'center'); g.restore(); } Y += (s === null ? 46 : 80) * scale; });
+}
 const symbolsNow = () => S.stage > 2 ? [BIGGER, 0.66] : [OPENING, 1], heading = (words, x, a = 1) => faded(a, () => text(words, x + COLUMN / 2, 24, 18, INK, 'center', 700));
 const received = (u, k = 2) => { const a = TAU * k * u; return (between(AIR, 3 * u, 0) * Math.cos(a) - between(AIR, 3 * u, 1) * Math.sin(a)) / 3.4; };      // what arrived, on a slow carrier; u counts symbols
 function waves(x, top, list, scale = 1, color = '#5f6b77') {      // the received wave, running down the page, beside where its symbols' odds would be. Returns where it ends
@@ -522,7 +527,7 @@ function checksum(u, ok) {
   show(1.5, () => { arrow(x + w / 2, my + 46, x + w / 2, my + 82, tone, 4, 14); text(ok ? '✓' : '✗', x + w / 2, my + 116, 54, tone, 'center', 700); text(ok ? 'passes' : 'fails', x + w / 2, my + 158, 24, tone, 'center', 700); });
   if (!ok) show(2.3, () => ['so try again', 'with more data'].forEach((q, i) => text(q, x + w / 2, my + 190 + 23 * i, 18, INK, 'center')));
 }
-const odd = (x, get = measured) => { const [list, scale] = symbolsNow(); return stack(x, TOPS, COLUMN, list, get, scale); }, FITTER = [['Phase', 'Fitter'], '#1f4e79'], TURBO = [['Turbo Code', 'Probability', 'Update'], '#15191f'];
+const odd = (x, get = measured) => { const [list, scale] = symbolsNow(), end = stack(x, TOPS, COLUMN, list, get, scale); names(x); return end; }, FITTER = [['Phase', 'Fitter'], '#1f4e79'], TURBO = [['Turbo Code', 'Probability', 'Update'], '#15191f'];
 const LYING = 468;                   // the height of the wave once it lies under the turbo box
 function waveTurned(f, up = 0) {     // the received wave on its way from standing at the left (f 0) to lying under the turbo box (f 1); the newest stretch is blue. up: lifted by this much
   const [list, scale] = symbolsNow(), all = list.reduce((a, s) => a + (s === null ? 46 : 80), 0); let q = 0;
@@ -1107,7 +1112,7 @@ const SPILL = { heat:[54, 20], loop:[0, 45] };   // titles drawn above or below 
 const PROBE = {
   outer:['the outer loop', (px, py) => { const [list, scale] = symbolsNow(), n = S.stage, sees = { scene:n + 1 }, right = px >= OUTPUT && px <= OUTPUT + COLUMN, left = px >= INPUT && px <= INPUT + COLUMN, wave = left && (n === 0 || n === 3);
     if (!left && !right) return { ...sees, part:n === 0 && px > 806 && py < 370 ? 'one symbol, large' : px > 330 && px < 560 ? n === 0 || n === 3 ? 'phase fitter' : 'turbo code probability update' : px > 800 && (n === 2 || n === 4) ? 'checksum' : undefined };
-    let q = (py - TOPS) / scale; for (const s of list) { const tall = s === null ? 46 : 80; if (q >= 0 && q < tall) { if (s === null) break; const v = 7 - Math.floor(q / 10), p = (right && n % 3 ? narrowed(s, n > 2 ? 7 : 1) : measured(s))[v]; return { ...sees, part:wave ? 'received signal' : right && n % 3 ? 'updated chunk' : 'chunk', symbol:s, sent:bits(V[s]), ...(!wave && { phase:bits(v), odds:percent(p) }) }; } q -= tall; } return sees; }],
+    let q = (py - TOPS) / scale; for (const [i, s] of list.entries()) { const tall = s === null ? 46 : 80; if (q >= 0 && q < tall) { if (s === null) break; const v = 7 - Math.floor(q / 10), p = (right && n % 3 ? narrowed(s, n > 2 ? 7 : 1) : measured(s))[v]; return { ...sees, part:wave ? 'received signal' : right && n % 3 ? 'updated chunk' : 'chunk', symbol:NAMES[i], inRun:s, sent:bits(V[s]), ...(!wave && { phase:bits(v), odds:percent(p) }) }; } q -= tall; } return sees; }],
   chain:['the whole trip', (px, py, w, h) => ({ row:py < h / 2 ? 'sending' : 'receiving', box:Math.floor(px / (w / 5)) + 1 })],
   letters:['cost of letters', (px, py, w) => { const i = Math.floor(px / (w / 30)) + 30 * Math.floor(py / 124); return DATA.text[i] && py < 372 ? { letter:DATA.text[i], bits:DATA.cost[i] / 100 } : {}; }],
   block:['the block', px => ({ byte:Math.floor(px / 25.6) })],
