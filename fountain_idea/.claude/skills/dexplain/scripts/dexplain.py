@@ -1,3 +1,7 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
 """dexplain: comments on local HTML pages, kept in the project's _dexplain_ folder. See references/contract.md.
 
   open PAGE                          take a page on, start this project's server if needed, open the page in the browser
